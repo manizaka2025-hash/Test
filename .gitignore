@@ -1,3 +1,5 @@
 animation/output/*.wav
 animation/output/stills/
 __pycache__/
+animation/subway_walk/node_modules/
+animation/subway_walk/frames/
