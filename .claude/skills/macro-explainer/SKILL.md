@@ -84,7 +84,7 @@ Build the score from these layers, timed to the picture:
 
 ## 6. Technical approach
 - **Stack:** Python 3 + numpy + Pillow + ffmpeg only. No scipy, OpenCV, Blender or ML models. Multiprocessing `Pool` over frames, piping raw RGB into ffmpeg.
-- **Start from the template:** `animation/mosquito_macro.py` already contains reusable, tested building blocks. Copy and adapt them rather than rewriting:
+- **Start from the template:** `template/mosquito_macro.py` in this skill's folder (also at `animation/mosquito_macro.py` if the project has it) already contains reusable, tested building blocks. Copy and adapt them rather than rewriting:
   - easing: `smooth`, `prog`, `ramp`, `ease_out`
   - noise: `hash2`, `vnoise`, `fbm`, `voronoi`
   - numpy blur: `blur`, `_box`, `resize_f`
@@ -104,7 +104,7 @@ Build the score from these layers, timed to the picture:
 - **Encode:** `libx264 -preset slow -crf 21 -maxrate 16M -bufsize 32M -pix_fmt yuv420p`, AAC 192k, `+faststart`.
 
 ## 7. Workflow (follow in order)
-1. **Plan:** write `<slug>-shot.md` in the repo root, in the same format as `mosquito-macro-shot.md`:
+1. **Plan:** write `<slug>-shot.md` in the repo root, in the same format as `template/mosquito-macro-shot.md` in this skill's folder:
    - a **Look** section
    - a timecoded table with columns TIME | SHOT / VISUAL | CAMERA | SFX
    - an optional VO line
