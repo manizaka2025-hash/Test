@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solar system helix</title>
+<meta name="claude:search" content="Interactive photorealistic 3D view of the solar system moving through the Milky Way, with the Sun in the lead frame and each planet tracing a glowing helix behind it. Drag to orbit, zoom, fly to any planet, and adjust forward speed, time, trails, tilt, glow and framing. Dark space scene with real NASA-based planet maps. Also known as a solar system vortex, spiral orbit simulator or orrery.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4efe8;--dim:#b9b2ab;--sun:#ffb45e;--pane:#0b0a0ee0;--line:#ffffff24}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 16px/1.45 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center}
+#frame{position:relative;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#labels button{position:absolute;left:0;top:0;visibility:hidden;border:0;background:none;padding:2px 8px;min-height:0;font-size:14px;color:#fff;opacity:.8;text-shadow:0 0 6px #000,0 0 2px #000}
+#labels button:hover{opacity:1;background:none}
+header{position:fixed;left:24px;top:20px;width:min(400px,calc(100% - 170px));pointer-events:none;text-shadow:0 1px 10px #000,0 0 3px #000}
+h1{font-weight:500;font-size:clamp(24px,3.2vw,34px);line-height:1.05;margin:0 0 8px}
+p{margin:0}
+button,select{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{background:#ffffff1a}
+option{background:#121016}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+#tools{position:fixed;right:24px;top:20px;display:flex;gap:8px}
+#tools button{background:var(--pane)}
+#panel{position:fixed;right:24px;top:76px;width:292px;max-height:calc(100% - 196px);overflow-y:auto;background:var(--pane);border-radius:10px;padding:16px 18px;display:none;scrollbar-width:thin}
+.open #panel{display:block}
+#panel label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:15px}
+#panel output{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0 0 4px;accent-color:var(--sun);cursor:pointer}
+#panel .tick{grid-template-columns:22px 1fr;gap:10px;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--sun)}
+small{display:block;font-size:14px;line-height:1.4;color:var(--dim)}
+#panel small{margin-bottom:10px}
+#panel .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+details{border-top:1px solid var(--line);padding-top:4px}summary{min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--dim);cursor:pointer}
+footer{position:fixed;left:0;right:0;bottom:0;padding:40px 24px 16px;background:linear-gradient(#0000,#000c);display:grid;gap:6px;pointer-events:none}
+footer>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;width:fit-content;max-width:100%}
+footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)}
+footer button[aria-pressed=true]{color:#fff;background:#ffffff24}
+#bodies button{display:flex;align-items:center;gap:8px;padding:0 12px 0 8px}
+#bodies i{width:24px;height:24px;border-radius:50%;background:#444 center/200% 100%;box-shadow:inset -6px -4px 8px #000c}
+#hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--pane);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .5s;pointer-events:none}
+#hint.on{opacity:1}
+.clean header,.clean #tools,.clean #panel,.clean footer{display:none}
+#load{position:fixed;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:16px;transition:opacity 1.2s;text-align:center;padding:24px}
+#load div{width:220px;height:2px;background:#ffffff26}#bar{display:block;height:100%;width:0;background:var(--sun)}
+.ready #load{opacity:0;pointer-events:none}
+@media(max-width:700px){
+ header{left:16px;top:14px;width:calc(100% - 32px)}h1{padding-right:150px;min-height:44px;display:flex;align-items:center}#fact{font-size:15px}
+ #tools{right:16px;top:14px}footer{padding:32px 12px 12px}
+ #panel{left:12px;right:12px;top:auto;bottom:124px;width:auto;max-height:41%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<div id="stage"><div id="frame"><canvas id="view" aria-label="3D view of the solar system travelling through the galaxy. Drag to orbit, scroll or pinch to zoom."></canvas><div id="labels"></div></div></div>
+
+<header><h1>Solar system helix</h1><p id="fact" aria-live="polite"></p></header>
+
+<div id="tools"><button id="play">Pause</button><button id="adjust" aria-expanded="false" aria-controls="panel">Adjust</button></div>
+
+<section id="panel" aria-label="Adjust the scene">
+  <label for="drift">Forward speed <output id="driftV"></output><input type="range" id="drift" min="0" max="60" step=".5" value="12"></label>
+  <small id="note"></small>
+  <label for="rate">Time <output id="rateV"></output><input type="range" id="rate" min="-2.3" max="0" step=".05" value="-1"></label>
+  <label for="trail">Trail length <output id="trailV"></output><input type="range" id="trail" min="40" max="1000" step="10" value="420"></label>
+  <label for="size">Planet size <output id="sizeV"></output><input type="range" id="size" min=".5" max="3" step=".1" value="1"></label>
+  <label for="glow">Glow <output id="glowV"></output><input type="range" id="glow" min="0" max="2.5" step=".05" value="1"></label>
+  <label for="expo">Exposure <output id="expoV"></output><input type="range" id="expo" min="-2" max="2" step=".1" value="0"></label>
+  <label class="tick" for="tilt"><input type="checkbox" id="tilt" checked>Real tilt</label>
+  <small id="tiltN"></small>
+  <label class="tick" for="real"><input type="checkbox" id="real">Real orbital periods</label>
+  <small>Off shortens the outer planets' years so their coils show.</small>
+  <label class="tick" for="orbit"><input type="checkbox" id="orbit" checked>Slow camera drift</label>
+  <label class="tick" for="names"><input type="checkbox" id="names" checked>Planet names</label>
+  <div class="row"><select id="aspect" aria-label="Frame shape"><option value="0">Fill window</option><option value="1.777778">16:9</option><option value="2.39">2.39:1</option><option value="1">1:1</option><option value=".5625">9:16</option></select><button id="hide">Clean view</button></div>
+  <button id="reset" style="width:100%">Reset</button>
+  <small style="margin-top:12px">Keys: space pauses, H hides the controls, 0 to 9 fly to the Sun and planets.</small>
+  <details><summary>Image credits</summary><small>Saturn, Neptune and Sun maps: Solar System Scope. Mercury: Shady Tex and Solar System Scope. Jupiter, Uranus and Saturn's poles: Nestaeric. All CC BY 4.0; Uranus and Neptune regraded. Milky Way: ESO/S. Brunier, CC BY 4.0. Earth, Moon, Mars, Pluto and Saturn's rings: NASA, JPL, USGS. Venus's cloud tops are generated.</small></details>
+</section>
+
+<footer><div id="shots" role="group" aria-label="Camera"></div><div id="bodies" role="group" aria-label="Fly to"></div></footer>
+<div id="hint">Tap or press H to bring the controls back</div>
+<div id="load"><p>Loading the planets</p><div><span id="bar"></span></div></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
