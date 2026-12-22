@@ -1,0 +1,20 @@
+"""Narration, one entry per phrase: (scene, spoken text, caption text, pause after in seconds)."""
+LINES = [
+ (1, "January, twenty thirteen.", "January 2013.", .10),
+ (1, "A seventy-five year old man walks out of a Moscow restaurant.", "A 75-year-old man walks out of a Moscow restaurant.", .18),
+ (1, "Across the street, a sniper is waiting.", "Across the street, a sniper is waiting.", .40),
+ (2, "His name was Aslan Oosoyan.", "His name was Aslan Usoyan.", .12),
+ (2, "The underworld called him Grandpa Hassan.", "The underworld called him Grandpa Hassan.", .38),
+ (3, "He was a thief-in-law. The highest rank in the Russian mafia.", "He was a thief-in-law. The highest rank in the Russian mafia.", .38),
+ (4, "In twenty ten, he was shot from a window in central Moscow.", "In 2010, he was shot from a window in central Moscow.", .15),
+ (4, "He survived.", "He survived.", .45),
+ (5, "Three years later, someone tried again.", "Three years later, someone tried again.", .2),
+ (5, "A stairwell. A folding chair. A silenced rifle.", "A stairwell. A folding chair. A silenced rifle.", .38),
+ (6, "Two thirty P.M. The door opens.", "2:30 PM. The door opens.", 1.9),
+ (7, "Six shell casings. And Grandpa Hassan was dead.", "Six shell casings. And Grandpa Hassan was dead.", .42),
+ (8, "Suspicion fell on a rival boss.", "Suspicion fell on a rival boss.", .12),
+ (8, "In twenty sixteen, he was gunned down too, in Istanbul.", "In 2016, he was gunned down too, in Istanbul.", .42),
+ (9, "But the shooter? Investigators couldn't identify him.", "But the shooter? Investigators couldn't identify him.", .15),
+ (9, "The case was suspended.", "The case was suspended.", .3),
+ (9, "And the man in the folding chair, just walked away.", "And the man in the folding chair just walked away.", 1.5),
+]
