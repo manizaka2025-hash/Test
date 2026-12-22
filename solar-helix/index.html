@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Solar system helix</title>
-<meta name="claude:search" content="Interactive photorealistic 3D view of the solar system moving through the Milky Way, with the Sun in the lead frame and each planet tracing a glowing helix behind it. Drag to orbit, zoom, fly to any planet, and adjust forward speed, time, trails, tilt, glow and framing. Dark space scene with real NASA-based planet maps. Also known as a solar system vortex, spiral orbit simulator or orrery.">
+<meta name="claude:search" content="Interactive photorealistic 3D view of the solar system moving through the Milky Way, with the Sun in the lead frame and each planet tracing a glowing helix behind it. Drag to orbit, zoom, slide through a planet carousel to fly to any planet, set how many days pass per second, and adjust forward speed, trails, tilt, glow and framing. Dark space scene with real NASA-based planet maps. Also known as a solar system vortex, spiral orbit simulator or orrery.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
 <style>
@@ -25,7 +25,7 @@ option{background:#121016}
 :focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 #tools{position:fixed;right:24px;top:20px;display:flex;gap:8px}
 #tools button{background:var(--pane)}
-#panel{position:fixed;right:24px;top:76px;width:292px;max-height:calc(100% - 196px);overflow-y:auto;background:var(--pane);border-radius:10px;padding:16px 18px;display:none;scrollbar-width:thin}
+#panel{position:fixed;right:24px;top:76px;width:292px;max-height:calc(100% - 236px);overflow-y:auto;background:var(--pane);border-radius:10px;padding:16px 18px;display:none;scrollbar-width:thin}
 .open #panel{display:block}
 #panel label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:15px}
 #panel output{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
@@ -36,12 +36,24 @@ small{display:block;font-size:14px;line-height:1.4;color:var(--dim)}
 #panel small{margin-bottom:10px}
 #panel .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 details{border-top:1px solid var(--line);padding-top:4px}summary{min-height:40px;display:flex;align-items:center;font-size:14px;color:var(--dim);cursor:pointer}
-footer{position:fixed;left:0;right:0;bottom:0;padding:40px 24px 16px;background:linear-gradient(#0000,#000c);display:grid;gap:6px;pointer-events:none}
-footer>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;width:fit-content;max-width:100%}
+footer{position:fixed;left:0;right:0;bottom:0;padding:44px 24px 12px;background:linear-gradient(#0000,#000d 60%);display:grid;gap:6px;pointer-events:none}
+footer>div{pointer-events:auto}
 footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)}
-footer button[aria-pressed=true]{color:#fff;background:#ffffff24}
-#bodies button{display:flex;align-items:center;gap:8px;padding:0 12px 0 8px}
-#bodies i{width:24px;height:24px;border-radius:50%;background:#444 center/200% 100%;box-shadow:inset -6px -4px 8px #000c}
+#shots button[aria-pressed=true]{color:#fff;background:#ffffff24}
+#top{display:flex;justify-content:space-between;align-items:center;gap:4px 24px;flex-wrap:wrap}
+#shots{display:flex;gap:4px}
+#speed{display:flex;align-items:center;gap:12px;flex:0 1 430px;font-size:15px;white-space:nowrap}
+#speed input{flex:1;height:44px;margin:0}#speed output{width:3ch;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+#pick{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;width:100%;max-width:820px;margin:auto}
+#pick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#prev,#next{padding:0;width:44px;display:grid;place-items:center;color:#fff}#prev:disabled,#next:disabled{opacity:.25;cursor:default;background:none}
+#bodies{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc(50% - 46px);cursor:grab;-webkit-mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000);mask:linear-gradient(90deg,#0000,#000 18% 82%,#0000)}
+#bodies::-webkit-scrollbar{display:none}
+#bodies.drag{scroll-snap-type:none;cursor:grabbing;user-select:none}
+#bodies button{width:92px;scroll-snap-align:center;display:grid;justify-items:center;gap:2px;padding:6px 0 4px;font-size:15px;cursor:inherit}#bodies button:hover{background:none;color:#fff}
+#bodies button:focus-visible{outline-offset:-3px}
+#bodies i{width:46px;height:46px;border-radius:50%;background:#444 center/200% 100%;box-shadow:inset -10px -7px 13px #000d;transform:scale(.68);transition:transform .25s}
+#bodies .mid{color:#fff}#bodies .mid i{transform:none}
 #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--pane);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .5s;pointer-events:none}
 #hint.on{opacity:1}
 .clean header,.clean #tools,.clean #panel,.clean footer{display:none}
@@ -50,8 +62,8 @@ footer button[aria-pressed=true]{color:#fff;background:#ffffff24}
 .ready #load{opacity:0;pointer-events:none}
 @media(max-width:700px){
  header{left:16px;top:14px;width:calc(100% - 32px)}h1{padding-right:150px;min-height:44px;display:flex;align-items:center}#fact{font-size:15px}
- #tools{right:16px;top:14px}footer{padding:32px 12px 12px}
- #panel{left:12px;right:12px;top:auto;bottom:124px;width:auto;max-height:41%}
+ #tools{right:16px;top:14px}footer{padding:32px 12px 8px;gap:0}#top{gap:0}#shots,#speed{flex:1 1 100%}#shots{justify-content:space-between}#shots button{padding:0 10px}
+ #panel{left:12px;right:12px;top:auto;bottom:182px;width:auto;max-height:36%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -67,7 +79,6 @@ footer button[aria-pressed=true]{color:#fff;background:#ffffff24}
 <section id="panel" aria-label="Adjust the scene">
   <label for="drift">Forward speed <output id="driftV"></output><input type="range" id="drift" min="0" max="60" step=".5" value="12"></label>
   <small id="note"></small>
-  <label for="rate">Time <output id="rateV"></output><input type="range" id="rate" min="-2.3" max="0" step=".05" value="-1"></label>
   <label for="trail">Trail length <output id="trailV"></output><input type="range" id="trail" min="40" max="1000" step="10" value="420"></label>
   <label for="size">Planet size <output id="sizeV"></output><input type="range" id="size" min=".5" max="3" step=".1" value="1"></label>
   <label for="glow">Glow <output id="glowV"></output><input type="range" id="glow" min="0" max="2.5" step=".05" value="1"></label>
@@ -80,11 +91,12 @@ footer button[aria-pressed=true]{color:#fff;background:#ffffff24}
   <label class="tick" for="names"><input type="checkbox" id="names" checked>Planet names</label>
   <div class="row"><select id="aspect" aria-label="Frame shape"><option value="0">Fill window</option><option value="1.777778">16:9</option><option value="2.39">2.39:1</option><option value="1">1:1</option><option value=".5625">9:16</option></select><button id="hide">Clean view</button></div>
   <button id="reset" style="width:100%">Reset</button>
-  <small style="margin-top:12px">Keys: space pauses, H hides the controls, 0 to 9 fly to the Sun and planets.</small>
+  <small style="margin-top:12px">Keys: space pauses, H hides the controls, left and right arrows change planet, 0 to 9 fly to the Sun and planets.</small>
   <details><summary>Image credits</summary><small>Saturn, Neptune and Sun maps: Solar System Scope. Mercury: Shady Tex and Solar System Scope. Jupiter, Uranus and Saturn's poles: Nestaeric. All CC BY 4.0; Uranus and Neptune regraded. Milky Way: ESO/S. Brunier, CC BY 4.0. Earth, Moon, Mars, Pluto and Saturn's rings: NASA, JPL, USGS. Venus's cloud tops are generated.</small></details>
 </section>
 
-<footer><div id="shots" role="group" aria-label="Camera"></div><div id="bodies" role="group" aria-label="Fly to"></div></footer>
+<footer><div id="top"><div id="shots" role="group" aria-label="Camera"></div><label id="speed" for="rate"><span>Days per second</span><input type="range" id="rate" min="1" max="365" step="1" value="36"><output id="rateV" for="rate"></output></label></div>
+<div id="pick"><button id="prev" aria-label="Previous planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="bodies" role="group" aria-label="Slide to choose a planet"></div><button id="next" aria-label="Next planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></footer>
 <div id="hint">Tap or press H to bring the controls back</div>
 <div id="load"><p>Loading the planets</p><div><span id="bar"></span></div></div>
 <script type="module" src="./app.js"></script>

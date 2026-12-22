@@ -41,7 +41,8 @@ function setFrame(real) {
 const ecl = (x, y, z, out = V3()) => out.set(0, 0, 0).addScaledVector(frame.X, x).addScaledVector(frame.Y, y).addScaledVector(frame.Z, z);
 
 /* ---------- State ---------- */
-const S = { drift: 12, rate: .1, trail: 420, size: 1, glow: 1, expo: 1, tilt: 1, real: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+const DAY = 1 / 365.25;
+const S = { drift: 12, rate: 36 * DAY, trail: 420, size: 1, glow: 1, expo: 1, tilt: 1, real: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 const now = { drift: 12, tilt: 1, real: 0, size: 1, trail: 420 };        // eased towards S
 let clock = 0, years = 0, focus = 'Sun', shot = 'Helix', fly = null, clean = false;
 
@@ -246,7 +247,7 @@ function drawLabels(w, h) {
   for (const n of [...names].sort((a, b) => camD(a) - camD(b))) {
     const b = bodyOf(n), el = labels[n], p = tmp.copy(b.pos).project(camera), d = camD(n), r = b.R.value / (d * U.px.value);
     const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h + Math.min(r, h) + 4;
-    let ok = $('names').checked && !clean && p.z < 1 && n !== focus && x > 30 && x < w - 30 && y > 0 && y < h - 130 && !(x < 440 && y < 125) && !placed.some(q => Math.abs(q[0] - x) < 58 && Math.abs(q[1] - y) < 22);
+    let ok = $('names').checked && !clean && p.z < 1 && n !== focus && x > 30 && x < w - 30 && y > 0 && y < h - footH && !(x < 440 && y < 125) && !placed.some(q => Math.abs(q[0] - x) < 58 && Math.abs(q[1] - y) < 22);
     if (ok) for (const m of ['Sun', focus]) if (m !== n && ok) {           // hidden behind something?
       const c = bodyOf(m), v = tmp2.copy(b.pos).sub(camera.position).normalize(), along = tmp.copy(c.pos).sub(camera.position).dot(v);
       if (along > 0 && along < d && tmp.copy(camera.position).addScaledVector(v, along).distanceTo(c.pos) < c.R.value * 1.15) ok = false;
@@ -259,12 +260,44 @@ function drawLabels(w, h) {
 const fmt = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 for (const n of ['Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
   const b = document.createElement('button'), i = document.createElement('i'); b.dataset.k = n;
-  i.style.backgroundImage = `url(./tex/${n === 'Earth' ? 'earth.jpg' : n.toLowerCase() + '.webp'})`; b.append(i, n); b.onclick = () => goBody(n); $('bodies').append(b);
+  i.style.backgroundImage = `url(./tex/${n === 'Earth' ? 'earth.jpg' : n.toLowerCase() + '.webp'})`; b.append(i, n); $('bodies').append(b);
 }
 for (const n in SHOTS) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = n; b.onclick = () => goShot(n); $('shots').append(b); }
+/* Planet carousel: swipe, drag, wheel, arrows or tap. Whatever settles in the middle is where the camera goes */
+const reel = { at: '', touched: false, timer: 0, el: $('bodies'), items: [...$('bodies').children] };
+reel.centre = () => { const x = reel.el.scrollLeft + reel.el.clientWidth / 2; return reel.items.reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - x) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - x) ? b : a); };
+reel.mark = b => {
+  for (const c of reel.items) { c.classList.toggle('mid', c === b); c.setAttribute('aria-pressed', c === b); }
+  $('prev').disabled = b === reel.items[0]; $('next').disabled = b === reel.items.at(-1);
+};
+reel.show = (name, smooth = true) => {
+  const b = reel.items.find(c => c.dataset.k === name); reel.at = name; reel.touched = false; reel.mark(b);
+  reel.el.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - reel.el.clientWidth / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+};
+reel.settle = () => { if (!reel.touched || drag) return; const n = reel.centre().dataset.k; reel.touched = false; if (n !== focus) goBody(n); else reel.show(n); };
+reel.step = d => { const b = reel.items[reel.items.findIndex(c => c.dataset.k === reel.at) + d]; if (b) goBody(b.dataset.k); };
+let drag = null, dragged = false, wheeled = 0;
+reel.el.addEventListener('scroll', () => { if (reel.touched) reel.mark(reel.centre()); clearTimeout(reel.timer); reel.timer = setTimeout(reel.settle, 160); });
+reel.el.addEventListener('touchstart', () => reel.touched = true, { passive: true });
+reel.el.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { reel.touched = true; return; }        // trackpads scroll it directly
+  e.preventDefault(); if (e.timeStamp - wheeled > 260 && e.deltaY) { wheeled = e.timeStamp; reel.step(Math.sign(e.deltaY)); }
+}, { passive: false });
+reel.el.addEventListener('pointerdown', e => { dragged = false; if (e.pointerType === 'mouse' && e.button === 0) drag = { x: e.clientX, left: reel.el.scrollLeft }; });
+addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x; if (!dragged && Math.abs(dx) < 5) return;
+  dragged = reel.touched = true; reel.el.classList.add('drag'); reel.el.scrollLeft = drag.left - dx;
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => {
+  if (!drag) return; drag = null; if (!dragged) return;
+  const n = reel.centre().dataset.k; reel.el.classList.remove('drag'); reel.touched = false; if (n !== focus) goBody(n); else reel.show(n);
+});
+reel.el.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !(dragged && e.detail)) goBody(b.dataset.k); });
+$('prev').onclick = () => reel.step(-1); $('next').onclick = () => reel.step(1);
+const reelSize = new ResizeObserver(() => reel.show(reel.at || focus, false)); reelSize.observe(reel.el);
+
 function sync() {
-  for (const b of $('bodies').children) b.setAttribute('aria-pressed', b.dataset.k === focus && !shot);
-  const on = $('bodies').querySelector('[aria-pressed=true]'); if (on) $('bodies').scrollLeft = on.offsetLeft - $('bodies').clientWidth / 2;
+  if (reel.at !== focus) reel.show(focus);
   for (const b of $('shots').children) b.setAttribute('aria-pressed', b.dataset.k === shot);
   const b = bodyOf(focus);
   if (focus === 'Sun') $('fact').textContent = `The Sun carries everything along at about ${GALAXY_KMS} km/s, so each orbit is drawn out into a helix.`;
@@ -274,19 +307,19 @@ function sync() {
   $('driftV').textContent = S.drift < .3 ? 'off: plain orbits' : fmt(S.drift);
   const stretch = 48.5 * spread(1) / Math.max(S.drift, .01);
   $('note').textContent = (S.drift < .3 ? 'With no forward motion the helix closes into ordinary orbits. ' : `Earth's real helix is about ${fmt(stretch)} times more stretched than this. `) + 'Sizes and distances are compressed to fit one frame.';
-  $('rateV').textContent = S.rate < .1 ? `${fmt(S.rate * 365)} days/s` : `${fmt(S.rate, 2)} years/s`;
+  $('rateV').textContent = fmt(S.rate / DAY);
   $('trailV').textContent = fmt(S.trail); $('sizeV').textContent = fmt(S.size, 1) + '×'; $('glowV').textContent = fmt(S.glow * 100) + '%'; $('expoV').textContent = (S.expo >= 1 ? '+' : '') + fmt(Math.log2(S.expo), 1) + ' EV';
   $('tiltN').textContent = S.tilt ? 'Orbits lean as they really do: about 60° to the direction of travel.' : 'Orbits square to travel, as in the viral videos. Striking, but not how it is.';
 }
 const slide = (id, get) => $(id).addEventListener('input', e => { get(+e.target.value); sync(); });
-slide('drift', v => S.drift = v); slide('rate', v => S.rate = 10 ** v); slide('trail', v => S.trail = v); slide('size', v => S.size = v); slide('glow', v => S.glow = v); slide('expo', v => S.expo = 2 ** v);
+slide('drift', v => S.drift = v); slide('rate', v => S.rate = v * DAY); slide('trail', v => S.trail = v); slide('size', v => S.size = v); slide('glow', v => S.glow = v); slide('expo', v => S.expo = 2 ** v);
 $('tilt').onchange = e => { S.tilt = +e.target.checked; sync(); }; $('real').onchange = e => { S.real = +e.target.checked; sync(); };
 $('play').onclick = () => { S.playing = !S.playing; sync(); };
 $('adjust').onclick = () => { const o = document.body.classList.toggle('open'); $('adjust').setAttribute('aria-expanded', o); $('adjust').textContent = o ? 'Close' : 'Adjust'; resize(); };
 $('aspect').onchange = resize;
 $('reset').onclick = () => {
-  Object.assign(S, { drift: 12, rate: .1, trail: 420, size: 1, glow: 1, expo: 1, tilt: 1, real: 0 });
-  Object.assign($('drift'), { value: 12 }); $('rate').value = -1; $('trail').value = 420; $('size').value = 1; $('glow').value = 1; $('expo').value = 0; $('tilt').checked = true; $('real').checked = false; goShot('Helix');
+  Object.assign(S, { drift: 12, rate: 36 * DAY, trail: 420, size: 1, glow: 1, expo: 1, tilt: 1, real: 0 });
+  Object.assign($('drift'), { value: 12 }); $('rate').value = 36; $('trail').value = 420; $('size').value = 1; $('glow').value = 1; $('expo').value = 0; $('tilt').checked = true; $('real').checked = false; goShot('Helix');
 };
 function setClean(v) { clean = v; document.body.classList.toggle('clean', v); if (v) { $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 2200); } resize(); }
 $('hide').onclick = () => setClean(true);
@@ -303,12 +336,15 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || /SELECT/.test(e.target.tagName) || e.target.type === 'range') return;
   if (e.key === ' ') { if (e.target.tagName === 'BUTTON' || e.target.type === 'checkbox') return; e.preventDefault(); $('play').click(); }
   else if (e.key.toLowerCase() === 'h') setClean(!clean); else if (e.key === 'Escape' && clean) setClean(false);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); reel.step(e.key === 'ArrowLeft' ? -1 : 1); }
   else if (/^\d$/.test(e.key)) goBody(names[+e.key]);
 });
 
 /* ---------- Size and quality ---------- */
+let footH = 170;
 let quality = Math.min(devicePixelRatio || 1, 2), W = 1, H = 1;
 function resize() {
+  footH = clean ? 0 : document.querySelector('footer').offsetHeight - 24;
   const bw = stage.clientWidth, bh = stage.clientHeight, a = +$('aspect').value; W = bw; H = bh;
   if (a) { if (bw / bh > a) W = bh * a; else H = bw / a; }
   W = Math.max(2, Math.round(W)); H = Math.max(2, Math.round(H));
