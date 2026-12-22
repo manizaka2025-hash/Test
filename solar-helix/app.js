@@ -6,6 +6,7 @@ import { UnrealBloomPass } from './lib/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './lib/postprocessing/OutputPass.js';
 import { ShaderPass } from './lib/postprocessing/ShaderPass.js';
 import * as GL from './shaders.js';
+import { maps, approach, zoomFor } from './maps.js';
 
 const $ = id => document.getElementById(id);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -44,7 +45,7 @@ const ecl = (x, y, z, out = V3()) => out.set(0, 0, 0).addScaledVector(frame.X, x
 const DAY = 1 / 365.25;
 const S = { drift: 12, rate: 36 * DAY, trail: 420, size: 1, glow: 1, expo: 1, tilt: 1, real: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 const now = { drift: 12, tilt: 1, real: 0, size: 1, trail: 420 };        // eased towards S
-let clock = 0, years = 0, focus = 'Sun', shot = 'Helix', fly = null, clean = false;
+let clock = 0, years = 0, hold = 1, focus = 'Sun', shot = 'Helix', fly = null, clean = false;
 
 /* ---------- Renderer ---------- */
 const stage = $('stage'), canvas = $('view');
@@ -174,7 +175,7 @@ function step(dt) {
   const k = 1 - Math.exp(-dt * 3.2);
   for (const p in now) now[p] = Math.abs(S[p] - now[p]) < 1e-4 ? S[p] : lerp(now[p], S[p], k);
   setFrame(now.tilt);
-  const dy = S.playing ? S.rate * dt : 0; years += dy; if (S.playing) clock += dt;
+  const go = S.playing ? hold : 0, dy = S.rate * dt * go; years += dy; clock += dt * go;      // time eases to a stop just above Earth
   U.time.value = clock; U.drift.value.copy(TRAVEL).multiplyScalar(now.drift);
   for (const b of BODIES) {
     orbitBasis(b); const T = period(b), n = TAU / T; b.M = (b.M + n * dy) % TAU; kepler(b, b.M, b.pos);
@@ -210,7 +211,7 @@ function goShot(name) {
   flyTo(V3(...s.o).sub(V3(...s.t)).multiplyScalar(fit()), V3(...s.t)); sync();
 }
 function goBody(name) {
-  const b = bodyOf(name); focus = name; shot = ''; lastPos.copy(b.pos); controls.minDistance = b.R.value * 1.5;
+  const b = bodyOf(name); focus = name; shot = ''; lastPos.copy(b.pos); controls.minDistance = b.R.value * (name === 'Earth' ? 1.4 : 1.5);
   const R = b.R.value, s = tmp.copy(b.pos).negate().normalize(), side = tmp2.crossVectors(s, frame.Z).normalize();
   const off = name === 'Sun' ? V3(-6, 2.5, -9) : s.clone().multiplyScalar(.5).addScaledVector(side, .8).addScaledVector(frame.Z, name === 'Saturn' ? .42 : .22).normalize().multiplyScalar(R * (name === 'Saturn' ? 8.5 : 5.4) * fit());
   flyTo(off, V3(0, 0, 0), 3); sync();
@@ -221,7 +222,8 @@ let lastDir = null;
 function moveCamera(dt) {
   const b = bodyOf(focus);
   // Level the horizon to the orbits up close, to the galaxy in the wide shots
-  up.lerp(focus === 'Sun' ? upY : frame.Z, 1 - Math.exp(-dt * 2.2)).normalize(); camera.up.copy(up);
+  const low = focus === 'Earth' && hold < .5;                             // near Earth, north is up, as on a map
+  up.lerp(low ? tmp.copy(upY).applyQuaternion(b.tiltG.quaternion) : focus === 'Sun' ? upY : frame.Z, 1 - Math.exp(-dt * 2.2)).normalize(); camera.up.copy(up);
   controls._quat.setFromUnitVectors(up, upY); controls._quatInverse.copy(controls._quat).invert();
   // Swing round with the planet, so the lit side stays in view as it orbits
   const host = focus === 'Moon' ? BODIES[2] : b, dir = focus === 'Sun' ? null : host.pos.clone().normalize();
@@ -236,7 +238,21 @@ function moveCamera(dt) {
     tmp.copy(fly.from).normalize().lerp(tmp2.copy(fly.to).normalize(), k); if (tmp.lengthSq() < .02) tmp.y += .3;
     camera.position.copy(controls.target).addScaledVector(tmp.normalize(), L); if (fly.t === 1) fly = null;
   }
-  controls.autoRotate = !fly && S.playing && $('orbit').checked; controls.update(dt);
+  controls.autoRotate = !fly && S.playing && hold > .9 && $('orbit').checked; controls.update(dt);
+}
+
+/* ---------- Down to Earth ---------- */
+const turn = new THREE.Quaternion();
+function overEarth() {
+  const E = BODIES[2], near = focus === 'Earth', d = near ? camera.position.distanceTo(E.pos) / E.R.value : 99;
+  hold = near && !fly ? THREE.MathUtils.smoothstep(d, 2.3, 3.6) : 1;
+  turn.copy(E.tiltG.quaternion).multiply(E.mesh.quaternion);
+  const p = camera.position.clone().sub(E.pos).normalize().applyQuaternion(turn.clone().invert());
+  const lat = Math.asin(THREE.MathUtils.clamp(p.y, -1, 1)) / rad, lng = Math.atan2(-p.z, p.x) / rad;
+  approach(near && !clean, { lat, lng, dist: d, zoom: zoomFor(Math.max(d, 1.01), lat, H, camera.fov), h: H, fov: camera.fov }, (la, ln, dist) => {
+    fly = null; const c = Math.cos(la * rad);              // come back up over wherever the map was left
+    camera.position.set(c * Math.cos(ln * rad), Math.sin(la * rad), -c * Math.sin(ln * rad)).applyQuaternion(turn).multiplyScalar(dist * E.R.value).add(E.pos); controls.target.copy(E.pos);
+  });
 }
 
 /* ---------- Labels ---------- */
@@ -333,7 +349,8 @@ canvas.addEventListener('pointerup', e => {                               // a t
   if (best) goBody(best);
 });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /SELECT/.test(e.target.tagName) || e.target.type === 'range') return;
+  if (maps.open && e.key === 'Escape' && !e.defaultPrevented) return maps.close();
+  if (e.ctrlKey || e.metaKey || e.altKey || maps.open || /SELECT/.test(e.target.tagName) || e.target.type === 'text' || e.target.type === 'range') return;
   if (e.key === ' ') { if (e.target.tagName === 'BUTTON' || e.target.type === 'checkbox') return; e.preventDefault(); $('play').click(); }
   else if (e.key.toLowerCase() === 'h') setClean(!clean); else if (e.key === 'Escape' && clean) setClean(false);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); reel.step(e.key === 'ArrowLeft' ? -1 : 1); }
@@ -365,7 +382,8 @@ function render(ms) {
   draw(dt);
 }
 function draw(dt) {
-  step(dt); moveCamera(dt); camera.updateMatrixWorld();
+  if (maps.open) return;                                   // the map covers the view, so rest the GPU
+  step(dt); moveCamera(dt); camera.updateMatrixWorld(); overEarth();
   const near = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * .02, .01, .5); if (Math.abs(near - camera.near) > near * .1) { camera.near = near; camera.updateProjectionMatrix(); }
   U.sun.value = lerp(1, .42, THREE.MathUtils.smoothstep(SUN_R / camera.position.length(), .04, .3));   // the iris closes as the Sun fills the frame
   bloom.strength = .34 * S.glow; renderer.toneMappingExposure = S.expo; lens.uniforms.uTime.value = clock;

@@ -95,6 +95,7 @@ void main(){
     vec2 cu=vUv+vec2(uCloud,0.);
     float cl=smoothstep(.12,.95,texture2D(uAux,cu).r);
     float sh=smoothstep(.12,.95,texture2D(uAux,cu+vec2(dot(L,T),dot(L,B))*.0022).r);
+    float clear=mix(.22,1.,smoothstep(1.6,2.9,length(cameraPosition-uCenter)/uR)); cl*=clear; sh*=clear;   // clouds part on the way down
     float sea=smoothstep(.4,.9,aux.b);
     alb=mix(alb*1.25,alb*1.1+vec3(.002,.008,.02),sea);
     col=alb*diff*(1.-.55*sh*(1.-cl));
