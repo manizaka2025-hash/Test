@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8>
+<style>@font-face{font-family:Pop;font-weight:800;src:url(fonts/poppins-latin-800-normal.woff2)}
+html,body{margin:0;background:transparent;overflow:hidden}svg{display:block;position:absolute;left:0;top:0}</style>
+<div id=r></div><script src=scene.js></script>
+<script>
+// Open in a browser to preview (without the paint filter); render.py drives it frame by frame.
+if(!location.hash){const go=n=>{const t=(n/1000)%3;r.innerHTML=scene(t)+captions(t);requestAnimationFrame(go)};requestAnimationFrame(go)}
+</script>
