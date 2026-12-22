@@ -6,7 +6,8 @@ import { UnrealBloomPass } from './lib/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './lib/postprocessing/OutputPass.js';
 import { ShaderPass } from './lib/postprocessing/ShaderPass.js';
 import * as GL from './shaders.js';
-import { maps, approach, zoomFor } from './maps.js';
+import { ground, approach } from './map.js';
+import { blob, url, single } from './files.js';
 
 const $ = id => document.getElementById(id);
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -66,12 +67,17 @@ composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); compos
 const FILES = { 'earth.jpg': 861375, 'earth-aux.jpg': 2534016, 'milkyway.webp': 1445544, 'jupiter.webp': 95812, 'mars.webp': 93484, 'mercury.webp': 43908, 'moon.webp': 62428, 'neptune.webp': 6192, 'pluto.webp': 84512, 'ring.webp': 2470, 'saturn.webp': 11034, 'sun.webp': 84862, 'uranus.webp': 4510, 'venus.webp': 25142 };
 const total = Object.values(FILES).reduce((a, b) => a + b); let got = 0;
 async function loadTex(name) {
-  const res = await fetch('./tex/' + name); if (!res.ok) throw new Error(name + ' ' + res.status);
-  const parts = [], rd = res.body.getReader();
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('bar').style.width = Math.min(100, got / total * 100) + '%'; }
-  const bmp = await createImageBitmap(new Blob(parts, { type: name.endsWith('jpg') ? 'image/jpeg' : 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  let data;
+  if (single) data = await blob('tex/' + name);
+  else {
+    const res = await fetch('./tex/' + name); if (!res.ok) throw new Error(name + ' ' + res.status);
+    const parts = [], rd = res.body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('bar').style.width = Math.min(100, got / total * 100) + '%'; }
+    data = new Blob(parts, { type: name.endsWith('jpg') ? 'image/jpeg' : 'image/webp' });
+  }
+  const bmp = await createImageBitmap(data, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const t = new THREE.Texture(bmp); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const data = name === 'earth-aux.jpg' || name === 'ring.webp'; if (!data) t.colorSpace = THREE.SRGBColorSpace;
+  const raw = name === 'earth-aux.jpg' || name === 'ring.webp'; if (!raw) t.colorSpace = THREE.SRGBColorSpace;
   if (name === 'milkyway.webp' || name === 'ring.webp') { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; if (name === 'ring.webp') t.wrapS = THREE.ClampToEdgeWrapping; }
   t.needsUpdate = true; return t;
 }
@@ -249,7 +255,7 @@ function overEarth() {
   turn.copy(E.tiltG.quaternion).multiply(E.mesh.quaternion);
   const p = camera.position.clone().sub(E.pos).normalize().applyQuaternion(turn.clone().invert());
   const lat = Math.asin(THREE.MathUtils.clamp(p.y, -1, 1)) / rad, lng = Math.atan2(-p.z, p.x) / rad;
-  approach(near && !clean, { lat, lng, dist: d, zoom: zoomFor(Math.max(d, 1.01), lat, H, camera.fov), h: H, fov: camera.fov }, (la, ln, dist) => {
+  approach(near && !clean, { lat, lng, dist: d, h: H, fov: camera.fov }, (la, ln, dist) => {
     fly = null; const c = Math.cos(la * rad);              // come back up over wherever the map was left
     camera.position.set(c * Math.cos(ln * rad), Math.sin(la * rad), -c * Math.sin(ln * rad)).applyQuaternion(turn).multiplyScalar(dist * E.R.value).add(E.pos); controls.target.copy(E.pos);
   });
@@ -276,7 +282,7 @@ function drawLabels(w, h) {
 const fmt = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 for (const n of ['Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
   const b = document.createElement('button'), i = document.createElement('i'); b.dataset.k = n;
-  i.style.backgroundImage = `url(./tex/${n === 'Earth' ? 'earth.jpg' : n.toLowerCase() + '.webp'})`; b.append(i, n); $('bodies').append(b);
+  i.style.backgroundImage = `url(${url('tex/' + (n === 'Earth' ? 'earth.jpg' : n.toLowerCase() + '.webp'))})`; b.append(i, n); $('bodies').append(b);
 }
 for (const n in SHOTS) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = n; b.onclick = () => goShot(n); $('shots').append(b); }
 /* Planet carousel: swipe, drag, wheel, arrows or tap. Whatever settles in the middle is where the camera goes */
@@ -349,8 +355,8 @@ canvas.addEventListener('pointerup', e => {                               // a t
   if (best) goBody(best);
 });
 addEventListener('keydown', e => {
-  if (maps.open && e.key === 'Escape' && !e.defaultPrevented) return maps.close();
-  if (e.ctrlKey || e.metaKey || e.altKey || maps.open || /SELECT/.test(e.target.tagName) || e.target.type === 'text' || e.target.type === 'range') return;
+  if (ground.open && e.key === 'Escape' && !e.defaultPrevented) return ground.close();
+  if (e.ctrlKey || e.metaKey || e.altKey || ground.open || /SELECT/.test(e.target.tagName) || e.target.type === 'text' || e.target.type === 'range') return;
   if (e.key === ' ') { if (e.target.tagName === 'BUTTON' || e.target.type === 'checkbox') return; e.preventDefault(); $('play').click(); }
   else if (e.key.toLowerCase() === 'h') setClean(!clean); else if (e.key === 'Escape' && clean) setClean(false);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); reel.step(e.key === 'ArrowLeft' ? -1 : 1); }
@@ -370,7 +376,7 @@ function resize() {
   camera.aspect = W / H; camera.fov = camera.aspect < 1 ? 50 : 40;
   if (document.body.classList.contains('open') && !clean) { const phone = bw <= 700; camera.setViewOffset(W, H, phone ? 0 : 150, phone ? H * .2 : 0, W, H); } else camera.clearViewOffset();   // keep the subject clear of the panel
   camera.updateProjectionMatrix();
-  U.px.value = 2 * Math.tan(camera.fov * rad / 2) / H; U.pr.value = quality;
+  U.px.value = 2 * Math.tan(camera.fov * rad / 2) / H; U.pr.value = quality; ground.resize();
 }
 const sizer = new ResizeObserver(resize); sizer.observe(stage);
 
@@ -382,7 +388,7 @@ function render(ms) {
   draw(dt);
 }
 function draw(dt) {
-  if (maps.open) return;                                   // the map covers the view, so rest the GPU
+  if (ground.open) return;                                   // the map covers the view, so rest the GPU
   step(dt); moveCamera(dt); camera.updateMatrixWorld(); overEarth();
   const near = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * .02, .01, .5); if (Math.abs(near - camera.near) > near * .1) { camera.near = near; camera.updateProjectionMatrix(); }
   U.sun.value = lerp(1, .42, THREE.MathUtils.smoothstep(SUN_R / camera.position.length(), .04, .3));   // the iris closes as the Sun fills the frame
@@ -395,5 +401,5 @@ try {
   build(tex); resize(); step(0);
   const s = SHOTS.Helix; controls.target.set(...s.t); camera.position.set(...s.t).add(V3(...s.o).sub(V3(...s.t)).multiplyScalar(fit() * 1.7)).add(V3(0, 30, 0)); goShot('Helix'); if (!S.playing) fly.secs = .01;
   draw(0); document.body.classList.add('ready'); requestAnimationFrame(t => { last = t; render(t); });
-  window.helix = { S, now, goBody, goShot, draw, camera, controls, bodyOf };   // for scripting shots from the console
+  window.helix = { ground, S, now, goBody, goShot, draw, camera, controls, bodyOf };   // for scripting shots from the console
 } catch (e) { console.error(e); $('load').querySelector('p').textContent = 'The planet maps did not load. Reload to try again.'; }

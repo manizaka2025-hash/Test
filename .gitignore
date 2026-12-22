@@ -1,3 +1,6 @@
 animation/output/*.wav
 animation/output/stills/
 __pycache__/
+
+solar-helix/dist/
+node_modules/

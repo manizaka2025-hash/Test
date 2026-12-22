@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Solar system helix</title>
-<meta name="claude:search" content="Interactive photorealistic 3D view of the solar system moving through the Milky Way, with the Sun in the lead frame and each planet tracing a glowing helix behind it. Drag to orbit, zoom, slide through a planet carousel to fly to any planet, set how many days pass per second, and adjust forward speed, trails, tilt, glow and framing. Close to Earth it gives the coordinates below and opens Google Maps there. Dark space scene with real NASA-based planet maps. Also known as a solar system vortex, spiral orbit simulator or orrery.">
+<meta name="claude:search" content="Interactive photorealistic 3D view of the solar system moving through the Milky Way, with the Sun in the lead frame and each planet tracing a glowing helix behind it. Drag to orbit, zoom, slide through a planet carousel to fly to any planet, set how many days pass per second, and adjust forward speed, trails, tilt, glow and framing. Zooming into Earth lands on a searchable map in the same view. Dark space scene with real NASA-based planet maps. Also known as a solar system vortex, spiral orbit simulator or orrery.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="./lib/maplibre-gl.css">
 <style>
 :root{color-scheme:dark;--ink:#f4efe8;--dim:#b9b2ab;--sun:#ffb45e;--pane:#0b0a0ee0;--line:#ffffff24}
 *{box-sizing:border-box;min-width:0}
@@ -54,16 +55,20 @@ footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)
 #bodies button:focus-visible{outline-offset:-3px}
 #bodies i{width:46px;height:46px;border-radius:50%;background:#444 center/200% 100%;box-shadow:inset -10px -7px 13px #000d;transform:scale(.68);transition:transform .25s}
 #bodies .mid{color:#fff}#bodies .mid i{transform:none}
-#geo{position:fixed;left:24px;top:136px;width:min(292px,calc(100% - 32px));background:var(--pane);border-radius:10px;padding:14px 16px;display:none;gap:10px}
-.overearth #geo{display:grid}.clean #geo,.map #geo{display:none}
-#spot{font-size:18px;font-variant-numeric:tabular-nums}
-#glink{display:grid;place-items:center;min-height:44px;border-radius:6px;background:var(--sun);color:#1c1005;font-weight:500;text-decoration:none}#glink:hover{background:#ffc47f}
-#keyform{display:flex;gap:8px}#keyform[hidden]{display:none}#gkey{flex:1;font:inherit;color:var(--ink);background:#0006;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 10px}
-#unkey{font-size:14px;color:var(--dim)}
-#gwrap{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}#gmap{position:absolute;inset:0;background:#0b1a2b}
+#geo{position:fixed;left:24px;top:132px;display:none;text-shadow:0 1px 8px #000,0 0 3px #000}
+.overearth #geo{display:block}.clean #geo,.map #geo{display:none!important}
+#spot{font-size:20px;font-variant-numeric:tabular-nums}#geonote{color:var(--ink)}
+#gwrap{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}#gmap{position:absolute!important;inset:0;background:#000;font:inherit}
 .map #gwrap{opacity:1;visibility:visible;transition:opacity .7s}
-#gbar{position:absolute;left:10px;top:60px;right:60px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#gbar>*{pointer-events:auto}
-#gbar button{background:#0b0a0e;border-color:#ffffff40}#gbar button[aria-pressed=true]{background:var(--sun);color:#1c1005}#find{flex:0 1 320px}
+#gbar{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#gbar>*{pointer-events:auto}
+#gbar button,#q{background:#0b0a0ef2;border-color:#ffffff40}#gbar button:hover{background:#2a2730}#gbar button[aria-pressed=true]{background:var(--sun);color:#1c1005}
+#search{position:relative;flex:1 1 220px;max-width:400px;margin-right:auto}#q{width:100%;font:inherit;color:var(--ink);border:1px solid #ffffff40;border-radius:6px;min-height:44px;padding:0 14px}
+#results{position:absolute;z-index:2;left:0;right:0;top:48px;background:#0b0a0ef2;border-radius:6px;overflow:auto;max-height:50vh}
+#results button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:8px 14px}#results>small{padding:12px 14px}
+#bases{display:flex}#bases button:first-child{border-radius:6px 0 0 6px}#bases button:last-child{border-radius:0 6px 6px 0;border-left:0}
+body:not(.streets) :is(#bases,#three){display:none}
+#limit{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#0b0a0ef2;color:var(--ink);padding:10px 16px;border-radius:6px;white-space:nowrap}#limit[hidden]{display:none}
+.maplibregl-ctrl-attrib{font-size:12px;color:#222}
 .map header,.map #tools,.map #panel,.map footer{display:none}
 #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--pane);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .5s;pointer-events:none}
 #hint.on{opacity:1}
@@ -73,7 +78,7 @@ footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)
 .ready #load{opacity:0;pointer-events:none}
 @media(max-width:700px){
  header{left:16px;top:14px;width:calc(100% - 32px)}h1{padding-right:150px;min-height:44px;display:flex;align-items:center}#fact{font-size:15px}
- #tools{right:16px;top:14px}#geo{left:16px;top:142px}.open #geo{display:none}footer{padding:32px 12px 8px;gap:0}#top{gap:0}#shots,#speed{flex:1 1 100%}#shots{justify-content:space-between}#shots button{padding:0 10px}
+ #tools{right:16px;top:14px}#geo{left:16px;top:146px}#search{order:5;flex-basis:100%;max-width:none}#leave{margin-right:auto}.open #geo{display:none}footer{padding:32px 12px 8px;gap:0}#top{gap:0}#shots,#speed{flex:1 1 100%}#shots{justify-content:space-between}#shots button{padding:0 10px}
  #panel{left:12px;right:12px;top:auto;bottom:182px;width:auto;max-height:36%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -81,17 +86,13 @@ footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
 <body>
-<div id="stage"><div id="frame"><canvas id="view" aria-label="3D view of the solar system travelling through the galaxy. Drag to orbit, scroll or pinch to zoom."></canvas><div id="labels"></div><div id="gwrap"><div id="gmap"></div><div id="gbar"><button id="leave">Back to space</button><button id="traffic" aria-pressed="false">Traffic</button><div id="find"></div></div></div></div></div>
+<div id="stage"><div id="frame"><canvas id="view" aria-label="3D view of the solar system travelling through the galaxy. Drag to orbit, scroll or pinch to zoom."></canvas><div id="labels"></div><div id="gwrap"><div id="gmap"></div><div id="gbar"><button id="leave">Back to space</button>
+<form id="search" role="search"><input id="q" type="text" placeholder="Search a city, street or place" aria-label="Search the map" autocomplete="off" spellcheck="false"><div id="results"></div></form>
+<div id="bases" role="group" aria-label="Map type"><button data-base="sat" aria-pressed="true">Satellite</button><button data-base="map" aria-pressed="false">Map</button></div><button id="three" aria-pressed="false">3D</button></div><a id="limit" hidden target="_blank" rel="noopener">Closer detail in Google Maps</a></div></div></div>
 
 <header><h1>Solar system helix</h1><p id="fact" aria-live="polite"></p></header>
 
-<section id="geo" aria-label="Google Maps">
-  <p id="spot"></p>
-  <a id="glink" target="_blank" rel="noopener" href="https://www.google.com/maps">Open in Google Maps</a>
-  <small id="geonote"></small>
-  <form id="keyform" hidden><input id="gkey" type="text" aria-label="Google Maps API key" placeholder="Google Maps API key" autocomplete="off" spellcheck="false"><button>Save</button></form>
-  <button id="unkey" hidden>Remove key</button>
-</section>
+<section id="geo"><p id="spot"></p><small id="geonote">Keep zooming in to land.</small></section>
 
 <div id="tools"><button id="play">Pause</button><button id="adjust" aria-expanded="false" aria-controls="panel">Adjust</button></div>
 
@@ -111,8 +112,8 @@ footer button{flex:none;border-color:transparent;padding:0 12px;color:var(--dim)
   <div class="row"><select id="aspect" aria-label="Frame shape"><option value="0">Fill window</option><option value="1.777778">16:9</option><option value="2.39">2.39:1</option><option value="1">1:1</option><option value=".5625">9:16</option></select><button id="hide">Clean view</button></div>
   <button id="reset" style="width:100%">Reset</button>
   <small style="margin-top:12px">Keys: space pauses, H hides the controls, left and right arrows change planet, 0 to 9 fly to the Sun and planets.</small>
-  <small>Zoom in close to Earth for Google Maps.</small>
-  <details><summary>Image credits</summary><small>Saturn, Neptune and Sun maps: Solar System Scope. Mercury: Shady Tex and Solar System Scope. Jupiter, Uranus and Saturn's poles: Nestaeric. All CC BY 4.0; Uranus and Neptune regraded. Milky Way: ESO/S. Brunier, CC BY 4.0. Earth, Moon, Mars, Pluto and Saturn's rings: NASA, JPL, USGS. Venus's cloud tops are generated.</small></details>
+  <small>Zoom in on Earth to land on a map you can search.</small>
+  <details><summary>Image credits</summary><small>Saturn, Neptune and Sun maps: Solar System Scope. Mercury: Shady Tex and Solar System Scope. Jupiter, Uranus and Saturn's poles: Nestaeric. All CC BY 4.0; Uranus and Neptune regraded. Milky Way: ESO/S. Brunier, CC BY 4.0. Earth, Moon, Mars, Pluto and Saturn's rings: NASA, JPL, USGS. Venus's cloud tops are generated. Bundled Earth map: NASA Blue Marble and Natural Earth.</small></details>
 </section>
 
 <footer><div id="top"><div id="shots" role="group" aria-label="Camera"></div><label id="speed" for="rate"><span>Days per second</span><input type="range" id="rate" min="1" max="365" step="1" value="36"><output id="rateV" for="rate"></output></label></div>
