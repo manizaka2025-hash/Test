@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Inside the body, by mouth</title>
-<meta name="claude:search" content="Interactive 3D fly-through of the human body that starts at the lips, like a virtual endoscopy or a Fantastic Voyage ride. The viewer picks one of 15 destinations (intestines, lungs, nostrils, ear, eye, sinus, glands, brain), chooses a way at each fork, and reads where they are and what comes next. Wet red tissue fills the screen, with a glass body map showing the position.">
+<meta name="claude:search" content="Interactive 3D fly-through of the human body that starts at the lips, like a virtual endoscopy or a Fantastic Voyage ride. The viewer zooms in (scroll, pinch or plus button) to go deeper and zooms out to go back, picks one of 15 destinations (intestines, lungs, nostrils, ear, eye, sinus, glands, brain), chooses a way at each fork, and reads where they are and what comes next. Wet red tissue fills the screen, with a glass body map showing the position.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #gl:active{cursor:grabbing}
 #cut{position:fixed;inset:0;background:#0d0203;opacity:0;pointer-events:none;transition:opacity .3s}
-#sign{position:fixed;left:20px;top:18px;width:min(430px,calc(100% - 150px));text-shadow:0 1px 10px #2a0506,0 0 2px #2a0506}
+#sign{pointer-events:none;position:fixed;left:20px;top:18px;width:min(430px,calc(100% - 150px));text-shadow:0 1px 10px #2a0506,0 0 2px #2a0506}
 #sign::before{content:'';position:fixed;z-index:-1;inset:0 0 auto;height:250px;pointer-events:none;background:linear-gradient(rgba(28,4,5,.8),rgba(28,4,5,.55) 55%,transparent)}
 #sign p{margin:0}
 h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:800;margin:2px 0 8px;letter-spacing:-.01em}
@@ -23,7 +23,8 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:800;margin:2px 
 #map{position:fixed;right:16px;top:14px;width:104px;height:212px;border-radius:14px;padding:0;background:none;box-shadow:inset 0 0 0 1px rgba(255,220,205,.25)}
 #map span{position:absolute;inset:auto 0 6px;font-size:13px;font-weight:600;text-shadow:0 0 6px #000}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-#tags button{position:absolute;left:0;top:0;pointer-events:auto;background:var(--scrub);color:#062423;font-weight:800;padding:4px 14px 2px;border-radius:7px;white-space:nowrap;box-shadow:0 3px 0 #2f7f78;opacity:0;visibility:hidden}
+#tags button{touch-action:none;position:absolute;left:0;top:0;pointer-events:auto;background:var(--scrub);color:#062423;font-weight:800;padding:4px 14px 2px;border-radius:7px;white-space:nowrap;box-shadow:0 3px 0 #2f7f78;opacity:0;visibility:hidden}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;width:max-content;max-width:88%;text-align:center;font-size:20px;font-weight:800;line-height:1.3;background:var(--pane);padding:14px 22px 11px;border-radius:12px;pointer-events:none;transition:opacity .4s}#hint span{font-size:16px;font-weight:400;color:var(--soft)}#hint.off{opacity:0}
 #foot{position:fixed;left:0;right:0;bottom:0;padding:26px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(20,3,4,.9) 45%)}
 #in{max-width:980px;margin:auto}
 #fork{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:10px;min-height:44px}
@@ -43,7 +44,7 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:800;margin:2px 
 #speed,#snd,#hide{padding-top:3px!important}
 #keys button:hover{background:rgba(255,220,205,.14)}
 #keys svg{width:24px;height:24px;fill:currentColor;display:block}
-#play{background:var(--ink)!important;color:#3a0b0d;width:52px}
+#zin,#zout{background:var(--ink)!important;color:#3a0b0d;width:52px;touch-action:none;user-select:none;-webkit-user-select:none}#zout{margin-right:2px}
 #pick{background:var(--scrub)!important;color:#062423;font-weight:800!important;padding:3px 18px 0!important;margin-left:auto}
 [aria-pressed=true]{color:var(--scrub)}
 #cm{font-variant-numeric:tabular-nums}
@@ -62,25 +63,26 @@ h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:800;margin:2px 
 #wait h2{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800}
 #wait p{margin:0 0 18px;color:var(--soft);max-width:46ch}
 #wait progress{width:220px;accent-color:var(--scrub)}
-.clean :is(#sign,#map,#foot,#tags),.asking :is(#sign,#map,#foot,#tags){display:none}
-#back{position:fixed;inset:0;display:none;width:100%;height:100%}.clean #back{display:block}
+.clean :is(#sign,#map,#foot,#tags,#hint),.asking :is(#sign,#map,#foot,#tags,#hint){display:none}
+#back{position:fixed;inset:0;display:none;width:100%;height:100%}.clean #back{display:block;pointer-events:none}
 @media(max-width:640px){#sign{left:16px;top:14px;width:calc(100% - 120px)}#map{width:78px;height:158px;right:12px}#sign p{font-size:15px}
  #panel{width:100%;bottom:42%}#list{padding-bottom:20px}
- #keys{gap:0}#keys button{padding:0 5px}#pick{margin-left:0;order:-1;flex:1 0 100%}#fork{margin-bottom:4px}#keys{justify-content:space-between}}
+ #keys{gap:0}#keys button{padding:0 3px;min-width:40px}#zin,#zout{width:46px}#pick{margin-left:0;order:-1;flex:1 0 100%}#fork{margin-bottom:4px}#keys{justify-content:space-between}}
 @media(max-height:560px){#sign #txt{display:none}#map{width:70px;height:140px}#fork{margin-bottom:0}}
 </style></head><body>
-<canvas id="gl" tabindex="0" aria-label="View from inside the body. Drag to look around, scroll to move."></canvas>
-<div id="tags"></div>
+<canvas id="gl" tabindex="0" aria-label="View from inside the body. Zoom in to go deeper, zoom out to go back, drag to look around."></canvas>
+<div id="tags"></div><p id="hint">Zoom in to go deeper. Zoom out to go back.<br><span>Scroll up, pinch, or hold +</span></p>
 <section id="sign"><p id="go"></p><p id="cm"></p><h1 id="name" aria-live="polite">Lips</h1><p id="txt"></p><p id="next"></p></section>
 <button id="map" aria-label="Open the body map and destinations"><span>Map</span></button>
 <div id="foot"><div id="in">
  <div id="fork"></div>
  <div id="line"><div id="ticks"></div><input id="pos" type="range" min="0" max="1000" value="0" aria-label="Position along the route"></div>
  <div id="keys">
-  <button id="play" aria-label="Pause"></button>
+  <button id="zout" aria-label="Zoom out: go back"><svg viewBox="0 0 24 24"><path d="M4 10h16v4H4z"/></svg></button>
+  <button id="zin" aria-label="Zoom in: go deeper"><svg viewBox="0 0 24 24"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg></button>
+  <button id="play" aria-label="Autoplay"></button>
   <button id="prev" aria-label="Previous stop"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button>
   <button id="nxt" aria-label="Next stop"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg></button>
-  <button id="rev" aria-pressed="false" aria-label="Travel backwards"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
   <button id="speed" aria-label="Speed">1×</button>
   <button id="snd" aria-pressed="false">Sound</button>
   <button id="hide" aria-label="Clean view: hide all controls">Clean</button>

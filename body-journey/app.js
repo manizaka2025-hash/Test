@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id), esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S = {u: 0, play: !calm, dir: 1, speed: 1, yaw: 0, pitch: 0, drag: null, panel: false, hover: null, tilt: .5, spin: .5};
+const S = {u: 0, play: false, dir: 1, speed: 1, yaw: 0, pitch: 0, drag: null, panel: false, hover: null, tilt: .5, spin: .5};
 let R, ren, scene, cam, cells, T = 0, last = 0, sound = null, stNow = null, forkKey = '', jump = 0;
 const routes = {}, routeOf = id => routes[id] ||= makeRoute(DEST.find(d => d.id === id));
 
@@ -43,7 +43,7 @@ function show(t, i, budget, seen) {
 function setDest(id, keep = true) {
   const n = routeOf(id), o = R; if (o === n && keep) return; let u = 0, cut = false;
   if (o && keep) { let i = 0; while (i < Math.min(o.n, n.n) && o.P[i].distanceToSquared(n.P[i]) < 1e-10) i++; const v = o.u[Math.max(0, i - 1)]; u = Math.min(S.u, v); cut = S.u > v + .3; if (cut) u = Math.max(0, v - 1.6); }
-  const go = () => { R = n; S.u = u; S.dir = 1; S.play = true; stNow = null; forkKey = ''; $('rev').setAttribute('aria-pressed', false); ticks(); drawLine(n); ui(); };
+  const go = () => { R = n; S.u = u; jump = 0; stNow = null; forkKey = ''; ticks(); drawLine(n); ui(); };
   if (cut) fade(go); else go();
   try { if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch {}
 }
@@ -59,7 +59,7 @@ function ui() {
     $('go').textContent = end ? 'You have arrived' : `Heading to: ${R.dest.name}`; $('name').textContent = c.name; $('txt').textContent = c.text; $('next').textContent = n ? `Next: ${n.name}` : end ? 'Pick another destination to keep going.' : 'Last stop on this route'; }
   const cm = n ? lerp(c.cm, n.cm, clamp((S.u - c.u) / (n.u - c.u || 1), 0, 1)) : c.cm; $('cm').textContent = `${dist(cm)} from the lips`;
   const v = S.u / R.len * 1000; if (document.activeElement !== $('pos') || !S.scrub) $('pos').value = v; $('pos').style.setProperty('--p', v / 10 + '%'); $('pos').setAttribute('aria-valuetext', `${c.name}, ${dist(cm)}`);
-  const ic = end && S.dir > 0 ? 'again' : S.play ? 'pause' : 'play'; if (ic !== playShown) { playShown = ic; $('play').innerHTML = ICON[ic]; $('play').setAttribute('aria-label', {again: 'Start again from the lips', pause: 'Pause', play: 'Play'}[ic]); }
+  const ic = end && S.dir > 0 ? 'again' : S.play ? 'pause' : 'play'; if (ic !== playShown) { playShown = ic; $('play').innerHTML = ICON[ic]; $('play').setAttribute('aria-label', {again: 'Start again from the lips', pause: 'Stop autoplay', play: 'Autoplay'}[ic]); }
   const near = R.forks.filter(f => f.u > S.u - .4 && f.u < S.u + 4.5), key = end ? 'end' + R.dest.id : near.map(f => f.c.id + f.taken).join();
   if (key !== forkKey) { forkKey = key;
     $('fork').innerHTML = end ? '<b>Travel next to</b>' + sug().map(d => `<button data-d="${d.id}">${esc(d.name)}</button>`).join('')
@@ -95,7 +95,7 @@ function tick(dt) {
   T += dt; U.time.value = T;
   if (S.play && !S.panel) { const near = R.forks.some(f => Math.abs(f.u - S.u - 1) < 1.8); S.u += dt * S.dir * S.speed * 1.75 * (near ? .5 : 1) * smooth(0, 1, Math.min(1, .25 + (S.dir > 0 ? R.len - S.u : S.u))); if (S.u >= R.len || S.u <= 0) { S.u = clamp(S.u, 0, R.len); S.play = false; } }
   if (jump) { const d = jump * dt * 6; S.u = clamp(S.u + d, 0, R.len); jump *= Math.exp(-dt * 6); if (Math.abs(jump) < .02) jump = 0; }
-  if (!S.drag && S.play) { S.yaw *= Math.exp(-dt * 1.1); S.pitch *= Math.exp(-dt * 1.1); }
+  if (!S.drag && (S.play || Math.abs(jump) > .15)) { S.yaw *= Math.exp(-dt * 1.1); S.pitch *= Math.exp(-dt * 1.1); }
   const [a, b, f] = at(S.u), rad = lerp(R.R[a], R.R[b], f), t = R.tube[a];
   ren.setScissorTest(false); ren.setViewport(0, 0, W, H);
   // inside view
@@ -143,24 +143,29 @@ function startSound() {
 
 /* ---------- controls ---------- */
 const stop = k => { const i = R.st.findIndex(s => s === stNow || s.u === stNow.u), n = k > 0 ? R.st.find(s => s.u > S.u + .3) : [...R.st].reverse().find(s => s.u < S.u - 1.2); const u = n ? n.u : k > 0 ? R.len : 0; fade(() => { S.u = u; jump = 0; }); };
-const toggle = () => { if (S.u >= R.len - .05 && S.dir > 0) fade(() => { S.u = 0; S.play = true; }); else { if (S.u <= 0 && S.dir < 0) flip(); S.play = !S.play; } };
-const flip = () => { S.dir *= -1; S.play = true; S.yaw = S.pitch = 0; $('rev').setAttribute('aria-pressed', S.dir < 0); };
+const toggle = () => { if (S.u >= R.len - .05 && S.dir > 0) fade(() => { S.u = 0; jump = 0; }); else S.play = !S.play; };
+// zooming is travelling: d > 0 goes deeper, d < 0 backs out
+const zoom = d => { if (S.panel) return; S.play = false; jump = clamp((jump * d < 0 ? 0 : jump) + d * S.speed, -9, 9); if (!S.zoomed) { S.zoomed = true; $('hint').classList.add('off'); } };
+const hold = (id, d) => { let t = 0; const b = $(id), end = () => { clearInterval(t); t = 0; }; b.addEventListener('pointerdown', () => { end(); zoom(d); t = setInterval(() => zoom(d * .45), 90); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(e, end); b.addEventListener('click', e => { if (!e.detail) zoom(d * 2); }); };
 const panel = on => { S.panel = on; S.hover = null; $('panel').classList.toggle('show', on); document.body.classList.toggle('asking', on); if (on) { list(); $('x').focus(); } else $('gl').focus({preventScroll: true}); };
 const clean = on => { document.body.classList.toggle('clean', on); };
 function list() { let g = ''; $('list').innerHTML = '<h2>Where to?</h2><p>Every route starts at the lips. Pick one and the glass body shows the way.</p>' + DEST.map(d => (d.g !== g ? `<h3>${g = d.g}</h3>` : '') + `<button class="d ${d.id === R.dest.id ? 'on' : ''}" data-d="${d.id}"><b>${esc(d.name)}</b><span>${esc(d.where)}</span></button>`).join('') + '<h3>What is real here</h3><p>The order, bends, linings and distances follow human anatomy. The small intestine is shortened and narrow ducts are widened so you fit through. No open tube runs from the mouth to the brain: both brain routes cross a barrier, one as a nerve signal and one as oxygen in the blood. Paired passages such as ears, tear ducts and sinuses are shown on the right side only.</p>'; }
 function bind() {
   document.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const p = S.panel; if (p) panel(false); setDest(b.dataset.d); });
   $('list').addEventListener('pointerover', e => { S.hover = e.target.closest('[data-d]')?.dataset.d || S.hover; }); $('list').addEventListener('focusin', e => { S.hover = e.target.dataset.d || S.hover; });
-  $('play').onclick = toggle; $('rev').onclick = flip; $('prev').onclick = () => stop(-1); $('nxt').onclick = () => stop(1);
+  $('play').onclick = toggle; hold('zin', .7); hold('zout', -.7); $('prev').onclick = () => stop(-1); $('nxt').onclick = () => stop(1);
   $('speed').onclick = () => { const v = [.5, 1, 2, 4]; S.speed = v[(v.indexOf(S.speed) + 1) % 4]; $('speed').textContent = (S.speed === .5 ? '½' : S.speed) + '×'; };
   $('pick').onclick = $('map').onclick = () => panel(true); $('x').onclick = () => panel(false); $('hide').onclick = () => clean(true); $('back').onclick = () => clean(false);
   $('snd').onclick = async () => { try { if (sound) { const c = sound.ctx; sound = null; await c.close(); } else sound = startSound(); } catch { sound = null; } $('snd').setAttribute('aria-pressed', !!sound); };
   $('pos').addEventListener('input', e => { S.scrub = true; S.u = e.target.value / 1000 * R.len; jump = 0; ui(); }); $('pos').addEventListener('change', () => { S.scrub = false; });
-  const g = $('gl'); g.addEventListener('pointerdown', e => { S.drag = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); }); const up = () => { S.drag = null; }; g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-  g.addEventListener('pointermove', e => { if (!S.drag) return; if (S.panel) { S.spin -= (e.clientX - S.drag[0]) * .008; S.tilt = clamp(S.tilt + (e.clientY - S.drag[1]) * .008, -2, 2); S.drag = [e.clientX, e.clientY]; return; } S.yaw = clamp(S.yaw + (e.clientX - S.drag[0]) * .0045, -2.9, 2.9); S.pitch = clamp(S.pitch + (e.clientY - S.drag[1]) * .0045, -1.4, 1.4); S.drag = [e.clientX, e.clientY]; });
-  g.addEventListener('wheel', e => { e.preventDefault(); if (!S.panel) jump = clamp(jump - e.deltaY * .004 * (e.deltaMode ? 20 : 1) * -S.dir, -4, 4); }, {passive: false});
+  const g = $('gl'), pts = new Map(); let gap = 0; const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+  g.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { S.moved = false; S.from = [e.clientX, e.clientY]; } if (pts.size === 2) gap = spread(); S.drag = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); }); g.addEventListener('click', () => { if (document.body.classList.contains('clean') && !S.moved) clean(false); }); const up = e => { pts.delete(e.pointerId); S.drag = pts.size ? [...pts.values()][0].slice() : null; }; g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  g.addEventListener('pointermove', e => { if (!S.drag) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1 || Math.hypot(e.clientX - S.from[0], e.clientY - S.from[1]) > 6) S.moved = true; if (pts.size > 1) { const d = spread(); zoom(Math.log(d / gap) * 5); gap = d; return; } if (S.panel) { S.spin -= (e.clientX - S.drag[0]) * .008; S.tilt = clamp(S.tilt + (e.clientY - S.drag[1]) * .008, -2, 2); S.drag = [e.clientX, e.clientY]; return; } S.yaw = clamp(S.yaw + (e.clientX - S.drag[0]) * .0045, -2.9, 2.9); S.pitch = clamp(S.pitch + (e.clientY - S.drag[1]) * .0045, -1.4, 1.4); S.drag = [e.clientX, e.clientY]; });
+  // wheel up or trackpad pinch (which arrives as ctrl + wheel) zooms in
+  addEventListener('wheel', e => { if (e.target.closest?.('#panel')) { if (e.ctrlKey) e.preventDefault(); return; } e.preventDefault(); zoom(-clamp(e.deltaY * (e.deltaMode ? 33 : 1), -160, 160) * (e.ctrlKey ? .04 : .008)); }, {passive: false});
+  let gs = 1; addEventListener('gesturestart', e => { e.preventDefault(); gs = e.scale; }); addEventListener('gesturechange', e => { e.preventDefault(); if (!pts.size) zoom(Math.log(e.scale / gs) * 5); gs = e.scale; });
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key; if (k === 'Escape') { panel(false); clean(false); return; } if (S.panel || e.target.id === 'pos') return; const btn = e.target.tagName === 'BUTTON';
-    if (k === ' ' && !btn) { e.preventDefault(); toggle(); } else if (k === 'ArrowUp' || k === 'w') jump = Math.min(4, jump + .8); else if (k === 'ArrowDown' || k === 's') jump = Math.max(-4, jump - .8); else if (k === 'ArrowRight') stop(1); else if (k === 'ArrowLeft') stop(-1); else if (k === 'r') flip(); else if (k === 'm') panel(true); else if (k === 'h') clean(!document.body.classList.contains('clean')); });
+    if (k === ' ' && !btn) { e.preventDefault(); toggle(); } else if (k === 'ArrowUp' || k === 'w' || k === '+' || k === '=') zoom(.8); else if (k === 'ArrowDown' || k === 's' || k === '-') zoom(-.8); else if (k === 'ArrowRight') stop(1); else if (k === 'ArrowLeft') stop(-1); else if (k === 'm') panel(true); else if (k === 'h') clean(!document.body.classList.contains('clean')); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (DEST.some(d => d.id === h)) setDest(h); });
 }
 
@@ -177,7 +182,7 @@ async function start(saved = {}) {
   const tot = TUBES.reduce((a, t) => a + t.n, 0); let done = 0;
   for (const t of TUBES) { meshTube(t); scene.add(t.mesh); done += t.n; $('bar').value = done / tot; await pause(); }
   cells = addParts(scene); buildMap(); bind(); $('speed').textContent = '1×';
-  const h = location.hash.slice(1), id = DEST.some(d => d.id === h) ? h : saved.d || 'gut'; setDest(id, false); if (saved.u) S.u = clamp(saved.u, 0, R.len); if (calm) S.play = false;
+  const h = location.hash.slice(1), id = DEST.some(d => d.id === h) ? h : saved.d || 'gut'; setDest(id, false); if (saved.u) S.u = clamp(saved.u, 0, R.len);
   window.claude?.hot?.snapshot?.(() => ({d: R.dest.id, u: S.u}));
   window.tour = {S, get R() { return R; }, setDest, tick, routeOf, panel};
   $('wait').style.opacity = 0; setTimeout(() => $('wait').remove(), 500); requestAnimationFrame(frame);
