@@ -35,8 +35,8 @@ def build(g):
     for x in np.arange(-3.0,3.6,.30): bx(trim,(x,wy-.012,.42),(.045,.02,.70),bev=.004)
     bx(trim,(0,wy-.02,.80),(8,.05,.06));bx(trim,(0,wy-.02,.07),(8,.05,.16));bx(trim,(0,wy-.004,.42),(8,.004,.76),bev=0)
     # window
-    for x in(X0,X1,(X0+X1)/2): bx(trim,(x,wy-.01,(Z0+Z1)/2),(.07 if x!=1.25 else .035,.08,Z1-Z0+.07))
-    for z in(Z0,Z1,(Z0+Z1)/2+.1): bx(trim,((X0+X1)/2,wy-.01,z),(X1-X0+.14,.08 if z!=Z0 else .18,.07 if z in(Z0,Z1) else .035))
+    for x in(X0,X1,(X0+X1)/2): bx(trim,(x,wy-.01,(Z0+Z1)/2),(.07 if x!=1.25 else .035,.078 if x!=1.25 else .066,Z1-Z0+.05))
+    for z in(Z0,Z1,(Z0+Z1)/2+.1): bx(trim,((X0+X1)/2,wy-.01,z),(X1-X0+.14,.18 if z==Z0 else .084 if z==Z1 else .058,.07 if z in(Z0,Z1) else .035))
     sky=bpy.data.materials.new('sky');sky.use_nodes=True;nt=sky.node_tree;nt.nodes.remove(nt.nodes['Principled BSDF']);em=nt.nodes.new('ShaderNodeEmission');em.inputs[1].default_value=1.7
     tc=nt.nodes.new('ShaderNodeTexCoord');sp=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(tc.outputs['Generated'],sp.inputs[0]);rp=nt.nodes.new('ShaderNodeValToRGB');e=rp.color_ramp.elements;e[0].position=.2;e[0].color=(1,.62,.30,1);e[1].position=.85;e[1].color=(.22,.50,.92,1);x=e.new(.48);x.color=(.80,.86,.86,1);nt.links.new(sp.outputs[1],rp.inputs[0]);nt.links.new(rp.outputs[0],em.inputs[0]);nt.links.new(em.outputs[0],nt.nodes['Material Output'].inputs[0])
     bpy.ops.mesh.primitive_plane_add(size=5);ob(sky,(1.3,4.2,1.8),(R(90),0,0))
