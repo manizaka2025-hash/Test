@@ -1,0 +1,192 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cookable ad</title>
+<style>
+@font-face{font-family:YS;src:url(fonts/YoungSerif.ttf)}
+@font-face{font-family:HG;src:url(fonts/HankenGrotesk.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;font-family:HG;color:#2E1126;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;transform-origin:0 0}
+#stage>div,.abs{position:absolute}
+.full{left:0;top:0;width:1080px;height:1920px}
+.h{font-family:YS;left:0;width:1080px;text-align:center;line-height:1.08}
+.ln{display:block;overflow:hidden;padding:.06em 0 .24em;margin-bottom:-.3em;font-weight:400}.ln span{display:inline-block}
+.ui{left:0;top:0;width:360px;height:684px;transform-origin:0 0;font-size:19px;font-weight:600;line-height:1.25}
+.ui h2{font:400 31px/1.12 YS;position:absolute;left:24px;right:20px}
+.scr{position:absolute;inset:0;background:#FAF7F8}
+.btn{position:absolute;left:20px;right:20px;height:60px;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:20px;background:#2E1126;color:#fff}
+.lab{position:absolute;left:24px;font-weight:700;font-size:18px}
+.chip{position:absolute;height:44px;border-radius:99px;border:1.5px solid #927A8A;display:grid;place-items:center;font-size:17px;white-space:nowrap}
+.seg{position:absolute;left:20px;width:320px;background:#F1E9EE;border-radius:18px}
+.seg .kn{position:absolute;background:#fff;border-radius:14px;box-shadow:0 1px 5px #2e112633}
+.seg .c{position:absolute;display:grid;place-items:center;align-content:center;gap:4px;font-size:16px;height:100%}
+.ic{width:24px;height:24px;display:block}
+.pill{display:inline-flex;align-items:center;gap:10px;border-radius:99px;font-weight:700;font-size:36px;padding:10px 26px 10px 18px;white-space:nowrap}.pill .ic{width:38px;height:38px}
+.raw{color:#1F6B3E;background:#fff}.care{color:#8A4B00;background:#FFEBC7}.cook{color:#B3261E;background:#FDE1DC}
+.act{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px}
+.act svg{position:absolute;inset:0;width:100px;height:100px;overflow:visible}
+.tag{position:absolute;left:0;top:0;background:#2E1126;color:#fff;font-weight:700;font-size:32px;padding:5px 20px;border-radius:99px;white-space:nowrap}
+.cor i{position:absolute;width:42px;height:42px;border:4px solid #fff}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15Zm0 0 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4 21 20H3ZM12 10v4M12 17v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="fire" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 .5 1.500 1 2 2 2.500C9.500 8.500 10 5.500 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="pep" viewBox="0 0 24 24"><path d="M8 7c4-2 8 0 8 4 0 5-5 9-12 10 5-3 5-6 4-9-.5-2-1-4 0-5Z" fill="currentColor"/><path d="M12 7c0-2 1-3 3-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="cuke" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#2C6B3A"/><circle cx="50" cy="50" r="43" fill="#CFE8A6"/><circle cx="50" cy="50" r="31" fill="#E4F3C6"/><g fill="#F7FBE3" stroke="#A9CC7C" stroke-width="1.5"><ellipse id="sd" cx="50" cy="31" rx="4" ry="8"/><use href="#sd" transform="rotate(60 50 50)"/><use href="#sd" transform="rotate(120 50 50)"/><use href="#sd" transform="rotate(180 50 50)"/><use href="#sd" transform="rotate(240 50 50)"/><use href="#sd" transform="rotate(300 50 50)"/></g></symbol>
+<symbol id="onion" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#8E2C63"/><g fill="#F9E6F0" stroke="#C0669A" stroke-width="3"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="32"/><circle cx="51" cy="50" r="22"/><ellipse cx="51" cy="50" rx="11" ry="13"/></g><ellipse cx="51" cy="50" rx="4" ry="6" fill="#C0669A"/></symbol>
+<symbol id="egg" viewBox="0 -5 120 120"><path d="M22 28C38 2 78-2 98 24c20 25 18 58-10 74-26 14-60 8-74-14C4 66 8 48 22 28Z" fill="#fff"/></symbol>
+<symbol id="yolk" viewBox="0 0 100 100"><circle cx="51" cy="53" r="47" fill="#E58A12"/><circle cx="49" cy="49" r="46" fill="#FBB117"/><path d="M20 36c7-14 17-21 31-21" fill="none" stroke="#FFE6A0" stroke-width="8" stroke-linecap="round"/></symbol>
+<symbol id="tom" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#B8231C"/><circle cx="50" cy="50" r="43" fill="#EC5341"/><g fill="#F9A184"><path id="tw" d="M44 40C28 36 26 20 38 16c12-4 22 2 20 12-1 7-6 13-14 12Z"/><use href="#tw" transform="rotate(90 50 50)"/><use href="#tw" transform="rotate(180 50 50)"/><use href="#tw" transform="rotate(270 50 50)"/></g></symbol>
+<symbol id="lemon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#D8C81E"/><circle cx="50" cy="50" r="43" fill="#FDFBE0"/><g fill="#E9E23E"><path id="lw" d="M50 45 37 17c8-6 18-6 26 0Z" stroke="#E9E23E" stroke-width="3" stroke-linejoin="round"/><use href="#lw" transform="rotate(60 50 50)"/><use href="#lw" transform="rotate(120 50 50)"/><use href="#lw" transform="rotate(180 50 50)"/><use href="#lw" transform="rotate(240 50 50)"/><use href="#lw" transform="rotate(300 50 50)"/></g></symbol>
+<symbol id="chick" viewBox="0 0 100 100"><path d="M10 58C6 34 28 16 54 18s42 18 38 38-30 30-50 28S12 74 10 58Z" fill="#A85B22"/><path d="M12 54C8 32 30 16 54 18s40 16 36 34-28 26-48 24S14 68 12 54Z" fill="#E9A95C"/><path d="M34 32l-8 26M50 28 42 64M66 30l-8 34M80 36l-6 20" stroke="#8A431A" stroke-width="5" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div id="stage">
+ <div class="full" id="bg"></div>
+ <div id="bez" style="background:#12050E"></div>
+ <div id="scrn" style="overflow:hidden"></div>
+ <div class="full" id="phone1"><div class="ui abs" id="ui1">
+  <div id="cam" class="abs" style="inset:0"><div class="cor"><i style="left:22px;top:40px;border-right:0;border-bottom:0;border-radius:14px 0 0"></i><i style="right:22px;top:40px;border-left:0;border-bottom:0;border-radius:0 14px 0 0"></i><i style="left:22px;top:488px;border-right:0;border-top:0;border-radius:0 0 0 14px"></i><i style="right:22px;top:488px;border-left:0;border-top:0;border-radius:0 0 14px"></i></div>
+   <div id="shut" class="abs" style="left:140px;top:565px;width:80px;height:80px;border-radius:50%;background:#E9E23E;box-shadow:0 0 0 5px #2E1126,0 0 0 9px #fff"></div></div>
+  <div class="scr" id="list" style="border-radius:32px 32px 0 0"><h2 style="top:56px;font-size:26px;white-space:nowrap">We found 6 ingredients</h2><div id="rows"></div><div class="btn" style="top:600px" id="b1">Choose your taste</div></div>
+  <div class="scr" id="taste"><h2 style="top:108px">How should it taste?</h2>
+   <div class="chip" id="c0" style="left:20px;top:192px;width:76px">Asian</div><div class="chip" style="left:104px;top:192px;width:94px">Western</div><div class="chip" style="left:206px;top:192px;width:134px">Middle Eastern</div>
+   <div class="lab" style="top:264px">Chilli</div>
+   <div class="seg" style="top:294px;height:84px"><div class="kn" id="k1" style="top:5px;width:102px;height:74px"></div>
+    <div class="c" style="left:5px;width:103px"><span style="display:flex;color:#F2B632"><svg class="ic"><use href="#pep"/></svg></span>Less spicy</div>
+    <div class="c" style="left:108px;width:103px"><span style="display:flex;color:#EB7A2C"><svg class="ic"><use href="#pep"/></svg><svg class="ic"><use href="#pep"/></svg></span>Medium</div>
+    <div class="c" style="left:211px;width:103px"><span style="display:flex;color:#D0312D"><svg class="ic"><use href="#pep"/></svg><svg class="ic"><use href="#pep"/></svg><svg class="ic"><use href="#pep"/></svg></span>Spicy</div></div>
+   <div class="lab" style="top:404px">Can you use fire?</div>
+   <div class="seg" style="top:434px;height:92px"><div class="kn" id="k2" style="top:5px;left:160px;width:155px;height:82px"></div>
+    <div class="c" style="left:5px;width:155px"><svg class="ic"><use href="#fire"/></svg>Yes, I can cook</div><div class="c" style="left:160px;width:155px"><svg class="ic"><use href="#leaf"/></svg>No fire today</div></div>
+   <div class="btn" style="top:600px">Find recipes</div></div>
+ </div></div>
+ <div class="full" id="flash" style="background:#fff"></div>
+ <div class="h" id="hB" style="top:268px;font-size:94px"><b class="ln"><span>Snap what you have</span></b></div>
+ <div class="h" id="hC" style="top:268px;font-size:94px"><b class="ln"><span>Make it your taste</span></b></div>
+ <div class="full" id="green" style="background:#CFE9D5"></div>
+ <div class="h" id="hD" style="top:236px;font-size:102px"><b class="ln"><span>No stove? It knows</span></b><b class="ln"><span>what’s safe raw</span></b></div>
+ <div class="full" id="fig" style="background:#7A2A5B"><div class="abs" id="pl" style="width:1000px;height:1000px;left:-500px;top:-500px;border-radius:50%;background:#fff;box-shadow:28px 34px 0 #1A0A1566"><div class="abs" style="inset:85px;border-radius:50%;background:#F1E9EE"></div></div></div>
+ <div class="h" id="hook" style="top:700px;font-size:150px;color:#fff"><b class="ln"><span>Dinner is</span></b><b class="ln"><span>already in</span></b><b class="ln"><span>your kitchen</span></b></div>
+ <div class="h" id="hE" style="top:1215px;font-size:94px;color:#fff"><b class="ln"><span>Smashed cucumber</span></b><b class="ln"><span>with golden yolk</span></b></div>
+ <div id="pE" style="left:0;width:1080px;top:1468px;display:flex;gap:18px;justify-content:center"><div class="pill raw"><svg class="ic"><use href="#leaf"/></svg>No fire</div><div class="pill" style="background:#fff;padding-left:26px">10 minutes</div></div>
+ <div class="full" id="end"><div id="endin" class="full abs" style="transform-origin:540px 930px">
+   <div class="h abs" id="e1" style="top:690px;font-size:204px"><b class="ln"><span>Cookable</span></b></div>
+   <div class="abs" id="e2" style="left:0;width:1080px;top:950px;text-align:center;font-size:58px"><b class="ln" style="font-weight:600"><span>Cook with what you have</span></b></div>
+   <div class="abs" id="e3" style="left:300px;width:480px;top:1078px;height:116px;border-radius:32px;background:#2E1126;color:#fff;display:grid;place-items:center;font-size:44px;font-weight:700">Show what I have</div></div></div>
+ <div class="full" id="actors"></div>
+ <div class="full" id="yl"></div>
+ <div class="full" id="tags"></div>
+ <div class="full" id="phone2"><div class="ui abs" id="ui2"><div class="abs" id="sheet" style="left:0;right:0;top:372px;height:320px;background:#1A0A15;color:#FAF2F6;border-radius:28px 28px 0 0">
+   <div class="abs" id="prog" style="left:22px;right:22px;top:26px;display:flex;gap:6px"></div>
+   <div class="abs" id="stp" style="left:22px;right:20px;top:56px;height:150px;overflow:hidden"></div>
+   <div class="btn" id="nx" style="top:228px;background:#E9E23E;color:#2E1126"></div></div></div></div>
+ <div class="h" id="hF" style="top:268px;font-size:94px;color:#fff"><b class="ln"><span>One step at a time</span></b></div>
+ <div class="full" id="taps"></div>
+</div>
+<script>
+const T=24,$=i=>document.getElementById(i),C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,p)=>a+(b-a)*p;
+const P=(t,a,d)=>C((t-a)/(d||1)),io=p=>p<.5?16*p**5:1-(-2*p+2)**5/2,ioc=p=>p<.5?4*p**3:1-(-2*p+2)**3/2,out=p=>1-(1-p)**4;
+const vis=(e,v)=>{e.style.visibility=v?'visible':'hidden'};
+const hex=(a,b,p)=>{const f=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));a=f(a);b=f(b);return`rgb(${a.map((v,i)=>Math.round(mix(v,b[i],p)))})`};
+const txt=(id,t,a,b,st=.09)=>{const e=$(id),on=t>a&&t<b+.7;vis(e,on);if(!on)return;e.querySelectorAll('.ln span').forEach((s,i)=>{const y=(1-out(P(t,a+i*st,.7)))*130-ioc(P(t,b+i*st*.5,.42))*130;s.style.transform=`translateY(${y}%)`})};
+// ---- phone window: full frame <-> phone
+const FULL=[0,0,1080,1920,0],PH=[190,430,700,1330,80];
+const rect=t=>{const p=t<14?io(P(t,1.85,1.15)):io(P(t,15,1.1)),r=FULL.map((v,i)=>mix(v,PH[i],p));
+ if(t>6&&t<14){const e=ioc(P(t,6.2,2.3)),z=1+.07*e,cx=540,cy=1000;r[0]=cx+(r[0]-cx)*z;r[1]=cy+(r[1]-cy)*z+30*e;r[2]*=z;r[3]*=z;r[4]*=z}return r};
+const L=(t,x,y,s)=>{const r=rect(t),k=r[2]/360;return[r[0]+x*k,r[1]+y*k,s*k]};
+const clip=(e,r)=>{e.style.clipPath=`inset(${r[1]}px ${1080-r[0]-r[2]}px ${1920-r[1]-r[3]}px ${r[0]}px round ${r[4]}px)`};
+// ---- ingredient actors
+const N=['onion','cuke','tom','egg','lemon','chick'],NAME=['Red onion','Cucumber','Tomato','Egg','Lemon','Chicken'];
+const HOOK=[[205,345,430],[610,215,250],[905,470,360],[215,1480,440],[600,1370,220],[885,1580,400]];
+const CAM=[[102,132,125],[258,118,102],[262,248,116],[104,292,148],[108,430,88],[246,404,142]];
+const GRID=[[300,1010],[300,650],[780,650],[780,1010],[300,1370],[780,1370]];
+const fl=(t,i,a)=>[Math.sin(2*Math.PI*(t*(4+i%2)/T)+i*1.7)*a,Math.cos(2*Math.PI*(t*(5-i%2)/T)+i*2.3)*a];
+const pc=t=>{const p=io(P(t,15,1.1)),q=L(t,180,190,300);return[mix(540,q[0],p),mix(690,q[1],p),mix(910,q[2],p)]};
+const onPl=(t,x,y,w)=>{const[c,d,D]=pc(t),k=D/236,a=(t-12.6)*.075,X=(x+w/2-150)*k,Y=(y+w/2-134)*k;return[c+X*Math.cos(a)-Y*Math.sin(a),d+X*Math.sin(a)+Y*Math.cos(a),w*k,a*57.3]};
+const PL={cuke:[[72,60,66],[164,58,66],[70,140,66],[162,146,66],[118,42,62]],onion:[[56,102,52],[124,176,50]]};
+// anchors: [start, duration, fn(t)->[x,y,size,rotation]]
+const base=i=>{const s=[-14,10,-8,6,0,-6][i];return[
+ [-99,0,t=>{const f=fl(t,i,16);return[HOOK[i][0]+f[0],HOOK[i][1]+f[1],HOOK[i][2],s+f[0]*.5]}],
+ [1.8+i*.03,1.2,t=>{const f=fl(t,i,5),l=L(t,...CAM[i]);return[l[0]+f[0],l[1]+f[1],l[2],s*.6]}],
+ [4.3+i*.06,.75,t=>[...L(t,52,138+i*74,58),0]],
+ [6+i*.035,.8,t=>[...L(t,44+i*36,70,46),0]],
+ [8.72+i*.05,.95,t=>{const f=fl(t,i,6);return[GRID[i][0]+f[0],GRID[i][1]-30+f[1],[250,250,250,290,250,290][i],f[0]]}]]};
+const TR=[];
+const mk=(sym,anch)=>{const e=document.createElement('div');e.className='act';e.innerHTML=`<svg style="filter:brightness(0);opacity:.24;transform:translate(5px,7px)"><use href="#${sym}"/></svg><svg><use href="#${sym}"/></svg>`;(sym==='yolk'?$('yl'):$('actors')).append(e);const o={e,anch,sym};TR.push(o);return o};
+const at=(o,t)=>{let v=o.anch[0][2](t);for(let j=1;j<o.anch.length;j++){const[a,d,f]=o.anch[j];if(t<a)break;const p=io(P(t,a,d)),w=f(t);v=v.map((q,k)=>mix(q,w[k],p));v[0]+=Math.sin(Math.PI*p)*26*(j%2?1:-1)}return v};
+[1,2,3,4].forEach(n=>mk('cuke',[...base(1),[11.95+n*.07,1,t=>onPl(t,...PL.cuke[n])]]).late=1);
+mk('onion',[...base(0),[12.15,1,t=>onPl(t,...PL.onion[1])]]).late=1;
+const A=N.map((n,i)=>{const b=base(i);
+ if(n==='cuke')b.push([11.95,1,t=>onPl(t,...PL.cuke[0])]);
+ if(n==='onion')b.push([12.05,1,t=>onPl(t,...PL.onion[0])]);
+ if(n==='tom')b.push([12,1.1,t=>{const[c,d,D]=pc(t);return[c+D*.55,d+D*.34,D*.32,t*4]}]);
+ if(n==='lemon')b.push([12,1.1,t=>{const[c,d,D]=pc(t);return[c-D*.54,d-D*.55,D*.3,-t*4]}]);
+ if(n==='egg')b.push([12.1,1,t=>{const q=onPl(t,118,100,66);return[q[0],q[1],q[2]*.9,0]}]);
+ if(n==='chick')b.push([11,.8,t=>[1400,1420,290,50]]);
+ return mk(n,b)});
+const yo=mk('yolk',[]);yo.e.children[0].remove();
+const yolkAt=t=>{const e=at(A[3],t),w=e[2]/120*54,r=e[3]/57.3,p=io(P(t,12.1,1)),y=-3*e[2]/120*(1-p),q=onPl(t,118,100,66);return[e[0]-y*Math.sin(r),e[1]+y*Math.cos(r),mix(w,q[2],p),e[3]*(1-p)]};
+const put=(o,v,s=1)=>{o.e.style.transform=`translate(${v[0]}px,${v[1]}px) rotate(${v[3]}deg) scale(${v[2]/100*s})`};
+// ---- labels, steps, taps
+$('rows').innerHTML=NAME.map((n,i)=>`<div class="abs r" style="left:96px;right:20px;top:${101+i*74}px;height:74px;display:flex;align-items:center;font-size:22px;${i<5?'border-bottom:1.5px solid #E3D7DE':''}">${n}</div>`).join('');
+$('tags').innerHTML=NAME.map(n=>`<div class="tag">${n}</div>`).join('')+NAME.map((n,i)=>`<div class="pill abs ${i==3?'care':i==5?'cook':'raw'}" style="left:0;top:0"><svg class="ic"><use href="#${i==3?'warn':i==5?'fire':'leaf'}"/></svg>${i==3?'Pasteurised only':i==5?'Must cook':'Raw-ready'}</div>`).join('');
+const TG=[...$('tags').children];
+const ST=['Crack the cucumber, then tear it into chunks.','Stir in soy, sesame oil and ½ teaspoon of chilli.','Top with red onion and a golden yolk.'];
+$('prog').innerHTML=ST.map(()=>'<div style="height:6px;flex:1;border-radius:9px;background:#3A1D31;overflow:hidden"><div style="height:100%;background:#FAF2F6;transform-origin:0 0"></div></div>').join('');
+$('stp').innerHTML=ST.map((s,i)=>`<div class="abs" style="inset:0"><div style="font-size:17px;color:#C4AABA;margin-bottom:8px">Step ${i+1} of 3</div><div style="font-size:27px;line-height:1.27;font-weight:500">${s}</div></div>`).join('');
+const SW=[15.4,17,18];
+const TAPS=[[4,180,605],[5.85,180,630],[7,58,214],[7.6,180,336],[8.5,258,480],[17,180,630],[18,180,630],[19,180,630]];
+$('taps').innerHTML=TAPS.map(()=>'<div class="abs" style="left:-60px;top:-60px;width:120px;height:120px;border-radius:50%"></div>').join('');
+const press=(t,a)=>1-.06*Math.sin(Math.PI*P(t,a-.08,.26));
+const circ=(e,x,y,r)=>{e.style.clipPath=`circle(${r}px at ${x}px ${y}px)`};
+window.seek=t0=>{
+ t0=((t0%T)+T)%T;const late=t0>20.3,t=late?t0-T:t0; // the last beats already sit on the opening shot, evaluated before zero
+ const r=rect(t),k=r[2]/360,F=t>12.9;
+ $('bg').style.background=F?'#2E1126':'#F1E9EE';
+ const bz=$('bez').style;bz.left=r[0]-14+'px';bz.top=r[1]-14+'px';bz.width=r[2]+28+'px';bz.height=r[3]+28+'px';bz.borderRadius=r[4]+14+'px';bz.boxShadow=F?'0 0 0 2px #6B4059':'0 40px 90px #2e112633';
+ const sc=$('scrn').style;sc.left=r[0]+'px';sc.top=r[1]+'px';sc.width=r[2]+'px';sc.height=r[3]+'px';sc.borderRadius=r[4]+'px';sc.background=hex('#2E1126','#4B1E3C',P(t,1.9,1));
+ const p1=t>2.2&&t<9.8;vis($('phone1'),p1);['cam','list','taste'].forEach(i=>vis($(i),false));
+ if(p1){clip($('phone1'),r);$('ui1').style.transform=`translate(${r[0]}px,${r[1]}px) scale(${k})`;
+  vis($('cam'),t<5);$('cam').style.opacity=out(P(t,2.55,.45));$('shut').style.transform=`scale(${press(t,4)})`;
+  vis($('list'),t>4.1&&t<6.8);$('list').style.transform=`translate(${-io(P(t,6,.75))*100}%,${(1-out(P(t,4.12,.75)))*102}%)`;$('list').style.borderRadius=`${32*(1-P(t,4.5,.5))}px`;$('b1').style.transform=`scale(${press(t,5.85)})`;
+  document.querySelectorAll('#rows .r').forEach((e,i)=>{const p=out(P(t,4.55+i*.07,.5));e.style.opacity=p;e.style.transform=`translateX(${(1-p)*30}px)`});
+  vis($('taste'),t>6);$('taste').style.transform=`translateX(${(1-io(P(t,6,.75)))*100}%)`;
+  const a=P(t,7,.14),c0=$('c0').style;c0.background=hex('#FAF7F8','#2E1126',a);c0.color=hex('#2E1126','#FAF7F8',a);c0.transform=`scale(${press(t,7)})`;
+  $('k1').style.left=mix(5,109,ioc(P(t,7.6,.28)))+'px';$('k2').style.opacity=P(t,8.5,.14)}
+ const fo=P(t,4,.05)*(1-out(P(t,4.05,.4)));vis($('flash'),fo>0);$('flash').style.opacity=fo*.9;clip($('flash'),r);
+ // text
+ const hs=$('hook');vis(hs,t<2.3);hs.querySelectorAll('.ln span').forEach((s,i)=>s.style.transform=`translateY(${-ioc(P(t,1.6+i*.06,.42))*130}%)`);
+ txt('hB',t,2.5,5.7);txt('hC',t,6.25,8.5);txt('hD',t,9,11.75);txt('hE',t,12.75,14.75);txt('hF',t,15.7,19.4);
+ // wipes
+ const tp=L(t,258,480,1),g=t>8.55&&t<13.4;vis($('green'),g);if(g)circ($('green'),tp[0],tp[1],io(P(t,8.5,1.05))*1750);
+ const f=t>12;vis($('fig'),f);if(f){if(t<14)circ($('fig'),540,690,io(P(t,11.95,1))*1450);else clip($('fig'),r);const c=pc(t);$('pl').style.transform=`translate(${c[0]}px,${c[1]}px) scale(${c[2]/1000*io(P(t,12.05,.95))})`}
+ const pE=$('pE');vis(pE,t>13&&t<15.4);[...pE.children].forEach((e,i)=>{const p=out(P(t,13.05+i*.12,.5));e.style.opacity=p*(1-P(t,14.75,.25));e.style.transform=`translateY(${(1-p)*40}px)`});
+ // actors
+ const enter=late?1-out(P(t0,20.3,1.3)):0,win=(t>1.8&&t<4.4)||t>14.5;
+ [$('actors'),$('yl')].forEach(e=>{if(win)clip(e,r);else e.style.clipPath='none'});
+ const push=(v,h)=>{const dx=h[0]-540,dy=h[1]-930,m=Math.hypot(dx,dy);return[v[0]+dx/m*1000*enter,v[1]+dy/m*1000*enter,v[2],v[3]+enter*70]};
+ TR.forEach(o=>{if(o===yo)return;if(o.late){const s=o.anch.at(-1)[0];vis(o.e,t>s);if(t>s)put(o,at(o,t));return}
+  const i=A.indexOf(o);let v=at(o,t);if(late)v=push(v,HOOK[i]);const s=i===3?1-ioc(P(t,12.35,.6)):1;
+  vis(o.e,s>.001&&!(i===5&&t>11.9));put(o,v,s)});
+ let y=yolkAt(t);if(late){const q=push(at(A[3],t),HOOK[3]),a=q[3]/57.3,off=-3*q[2]/120;y=[q[0]-off*Math.sin(a),q[1]+off*Math.cos(a),y[2],q[3]]}put(yo,y);
+ // tags and safety pills
+ N.forEach((n,i)=>{const e=TG[i],p=out(P(t,3+i*.125,.35)),o=1-P(t,4.05,.15);vis(e,p>0&&o>0);if(p>0&&o>0){const v=at(A[i],t);e.style.opacity=p*o;e.style.transform=`translate(${v[0]}px,${v[1]+v[2]*.42}px) translate(-50%,-50%) scale(${mix(.6,1,p)})`}
+  const q=TG[i+6],order=[2,0,1,3,4,5][i],pp=out(P(t,9.75+order*.125,.4)),x=i===5?1-P(t,11,.2):1-P(t,11.8,.2);vis(q,pp>0&&x>0);if(pp>0&&x>0){q.style.opacity=pp*x;q.style.transform=`translate(${GRID[i][0]}px,${GRID[i][1]+128}px) translate(-50%,-50%) scale(${mix(.6,1,pp)})`}});
+ // step screen
+ const p2=t>15.2;vis($('phone2'),p2);[...$('stp').children].forEach(e=>vis(e,false));if(p2){clip($('phone2'),r);$('ui2').style.transform=`translate(${r[0]}px,${r[1]}px) scale(${k})`;$('sheet').style.transform=`translateY(${(1-out(P(t,15.5,.8)))*105}%)`;
+  [...$('stp').children].forEach((e,i)=>{const a=i?io(P(t,SW[i],.55)):1,b=i<2?io(P(t,SW[i+1],.55)):0;vis(e,a>0&&b<1);e.style.transform=`translateX(${(1-a-b)*112}%)`});
+  [...$('prog').children].forEach((e,i)=>e.firstChild.style.transform=`scaleX(${io(P(t,i?SW[i]:15.9,.6))})`);
+  $('nx').textContent=t<18.05?'Next step':'It’s ready';$('nx').style.transform=`scale(${press(t,17)*press(t,18)*press(t,19)})`}
+ // end card: the yolk floods the frame, later irises down behind the lemon.
+ // It covers everything on the way in, and sits behind the ingredients on the way out.
+ const en=t0>19.05&&t0<23.86;vis($('end'),en);$('end').style.zIndex=late?0:5;
+ if(en){let x,yy,R;if(!late){x=y[0];yy=y[1];R=mix(y[2]*.46,1900,io(P(t0,19.02,1.05)))}else{const l=at(A[4],t);x=l[0];yy=l[1];R=mix(1900,l[2]*.4,io(P(t0,22.45,1.4)))}
+  circ($('end'),x,yy,R);$('end').style.background=hex('#FBB117','#E9E23E',ioc(P(t0,19.3,.7)));$('end').style.opacity=P(t0,19.05,.1);
+  const p=out(P(t0,20.2,.6)),q=ioc(P(t0,22.4,.35));$('e3').style.opacity=p*(1-q);$('e3').style.transform=`translateY(${(1-p)*60-q*40}px) scale(${press(t0,21.5)})`;$('endin').style.transform=`scale(${1+.03*P(t0,19.7,3)})`}
+ txt('e1',en?t0:-1,19.75,22.5);txt('e2',en?t0:-1,19.95,22.45);vis($('e3'),en);
+ // taps
+ [...$('taps').children].forEach((e,i)=>{const[a,x,yy]=TAPS[i],q=P(t,a-.22,.7);vis(e,q>0&&q<1);if(q>0&&q<1){const l=L(t,x,yy,1),d=ioc(P(t,a-.22,.22)),u=out(P(t,a,.48));e.style.background=`rgba(122,42,91,${.34*d*(1-u)})`;e.style.boxShadow=`0 0 0 ${mix(3,6,u)}px rgba(255,255,255,${.75*d*(1-u)})`;e.style.transform=`translate(${l[0]}px,${l[1]}px) scale(${mix(1.5,.8,d)+u*.9})`}});
+};
+Promise.all([document.fonts.load('20px YS'),document.fonts.load('600 20px HG')]).then(()=>{window.ready=1;
+ if(location.hash==='#render')return;
+ const a=performance.now(),l=n=>{$('stage').style.transform=`scale(${Math.min(innerWidth/1080,innerHeight/1920)})`;seek((n-a)/1000);requestAnimationFrame(l)};requestAnimationFrame(l)});
+</script></body></html>
