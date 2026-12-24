@@ -1,6 +1,6 @@
 # Study models
 
-Three interactive 3D models for school and college, sharing one stage (`shared/`): camera, chapters, two reading levels, quiz, clean view and frame shapes.
+Three interactive 3D models for school and college, sharing one stage (`shared/`): camera, chapters, two reading levels, simplification notes, predict-and-test tasks, quiz, clean view and frame shapes.
 
 - `earth/` Inside the Earth: layers, plates, mantle flow, magnetic field, depth probe, seismic waves traced through PREM
 - `dna/` DNA at work: helix, pairing, replication, transcription, translation, mutations in HBB, nucleosomes

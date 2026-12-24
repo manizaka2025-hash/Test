@@ -16,6 +16,8 @@ canvas#view{display:block;touch-action:none;cursor:grab}canvas#view:active{curso
 h1{font-weight:500;font-size:clamp(24px,3.2vw,34px);line-height:1.05;margin:0 0 12px}
 h2{font-weight:500;font-size:20px;line-height:1.2;margin:14px 0 4px}
 p{margin:0}
+#simp{margin-top:12px;font-size:14px;line-height:1.35;color:var(--dim)}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}#quiz .seg button{margin:0;text-align:center;border-radius:6px 0 0 6px}#quiz .seg button+button{border-radius:0 6px 6px 0;border-left:0}#quiz .go{background:var(--acc);color:var(--on);border-color:var(--acc);text-align:center}
 #eq{margin-top:8px;font-size:18px;color:var(--acc)}#eq:empty,#read:empty{display:none}
 #read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin-top:14px}
 #read div{font-size:14px;color:var(--dim);line-height:1.25}#read b{display:block;font-weight:500;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -25,7 +27,7 @@ button:hover,select:hover{background:#ffffff1a}
 option{background:#121016}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #level{display:inline-flex}#level button{background:var(--pane)}#level button:first-child{border-radius:6px 0 0 6px}#level button:last-child{border-radius:0 6px 6px 0;border-left:0}
-#level button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#level button[aria-pressed=true],#quiz .seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 #tools{position:fixed;right:24px;top:20px;display:flex;gap:8px}#tools button{background:var(--pane)}#tools button[aria-pressed=true]{background:var(--acc);color:var(--on)}.moving canvas#view{cursor:move}#tools button[aria-expanded=true]{border-color:var(--acc)}
 .pane{position:fixed;right:24px;top:76px;width:310px;max-height:calc(100% - 236px);overflow-y:auto;background:var(--pane);border-radius:10px;padding:16px 18px;scrollbar-width:thin;z-index:3}
 .pane[hidden]{display:none}
@@ -59,11 +61,12 @@ footer>div{pointer-events:auto}
 #load div{width:220px;height:2px;background:#ffffff26}#bar{display:block;height:100%;width:0;background:var(--acc)}
 .ready #load{opacity:0;pointer-events:none}
 @media(max-width:860px){
+ #quiz.testing{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;padding:12px 14px 6px}#quiz.testing[hidden]{display:none}.testing .seg{display:none}#quiz.testing :is(p,small){grid-column:1/-1;font-size:15px;margin-bottom:6px}#quiz.testing button{text-align:center}#quiz.testing .go:nth-last-child(1):nth-child(4){grid-column:1/-1}
  #frame::after{display:none}
- #col{left:0;right:0;top:0;width:auto;max-height:46%;padding:14px 16px 18px;background:linear-gradient(#000e 88%,#0000)}
+ #col{left:0;right:0;top:0;width:auto;max-height:50%;padding:14px 16px 18px;background:linear-gradient(#000e 88%,#0000)}
  h1{font-size:24px;min-height:44px;margin:0 200px 4px 0;display:flex;align-items:center}h2{font-size:18px;margin:8px 0 2px}
  #tools{right:12px;top:14px;gap:6px;width:200px;flex-wrap:wrap;justify-content:flex-end}#move,#centre{order:2}#tools button{padding:0 11px}
- #col>p{font-size:15px;line-height:1.38}#eq{font-size:16px;margin-top:4px}#read{margin-top:8px;gap:4px 12px}#read b{font-size:17px}#read div{font-size:13px}
+ #col>p{font-size:15px;line-height:1.38}#col>#simp{font-size:13px;margin-top:6px}#eq{font-size:16px;margin-top:4px}#read{margin-top:8px;gap:4px 12px}#read b{font-size:17px}#read div{font-size:13px}
  #plot{position:fixed;left:12px;right:12px;bottom:var(--foot,160px);width:calc(100% - 24px);height:96px;margin:0}
  .pane{left:12px;right:12px;top:auto;bottom:var(--foot,160px);width:auto;max-height:46%}
  footer{padding:24px 8px 8px;gap:0}#live .ctl{flex-basis:100%;max-width:none;padding:0 8px}

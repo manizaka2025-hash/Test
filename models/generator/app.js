@@ -6,47 +6,62 @@ const m={th:.9,w:0,I:0,back:0,Is:0,T:0},hist=[];let HT=0;
 const mode=()=>S.ch.id,isMotor=()=>mode()==='motor',isDC=()=>mode()==='dc'||isMotor();
 const now=()=>{const V=S.V,w=isMotor()?m.w:V.rpm*TAU/60,e=isMotor()?-commutate(m.th)*m.back:emf(V.turns,V.field,w,m.th),I=isMotor()?m.I:e/(RC+V.load);
   return{w,e,I,out:isMotor()?m.Is:I*V.load*(isDC()?commutate(m.th):1),phi:flux(V.field,m.th),peak:V.turns*V.field*AREA*w}};
+const avg=()=>{const h=hist.filter(p=>HT-p.t<3);return h.length?h.reduce((s,p)=>s+p.i,0)/h.length:m.Is};
 const volt=x=>(Math.abs(x)<.005?0:x).toFixed(2)+' V',amp=x=>(Math.abs(x)<.005?0:x).toFixed(2)+' A',deg=()=>Math.round(((m.th*180/PI)%360+360)%360)+'°';
 const shot=(d=[.62,.5,1],o={})=>({t:[.1,-.35,.6],d,rx:3.75,ry:2.75,...o});
 
 const chapters=[
-{id:'parts',name:'Parts',shot:shot(),live:['rpm'],set:{load:10},
+{id:'parts',simp:"Friction is ignored. Real generators wind the coil on an iron core.",
+ task:{ask:"Double the speed from 40 to 80 rpm. What happens to the lamp's average power?",opts:["It doubles", "It becomes four times as big", "It stays the same"],ans:1,test:"Note the average power at 40 rpm, then slide to 80 rpm.",run:{rpm:80},hold:false,why:"Twice the speed gives twice the voltage and so twice the current. Power is voltage times current, so it goes up four times."},
+ name:'Parts',shot:shot(),live:['rpm'],set:{load:10},
  school:'Turn a coil of wire between two magnets and it makes electricity. That is how nearly every power station works, with wind, water or steam doing the turning. Spin it faster and the lamp gets brighter.',
  college:'The coil is the armature, turning in a steady field from the magnets. Mechanical work goes in at the shaft and electrical work comes out at the brushes, less the heat lost in the winding.',
  eq:'P<sub>shaft</sub> = εI = I²(R<sub>coil</sub> + R<sub>lamp</sub>)',
- read:()=>{const n=now();return[['Voltage at the lamp',volt(n.out)],['Current',amp(n.I)],['Lamp power',(n.I*n.I*S.V.load).toFixed(2)+' W']]},
+ read:()=>{const n=now();return[['Voltage at the lamp',volt(n.out)],['Current',amp(n.I)],['Average power',((n.peak/(RC+S.V.load))**2/2*S.V.load).toFixed(2)+' W']]},
  q:{ask:'What does a generator do?',opts:['Creates energy from nothing','Turns movement into electricity','Turns electricity into movement'],ans:1,why:'It transfers energy from movement to electricity. A motor does the reverse.'}},
-{id:'flux',name:'Magnetic flux',shot:shot([.25,.32,1]),live:['angle'],plot:g2('flux'),
+{id:'flux',simp:"The field is drawn perfectly even. Field lines are a drawing aid, and nothing flows along them.",
+ task:{ask:"At what angle does no flux pass through the coil?",opts:["0°", "45°", "90°"],ans:2,test:"Slide the angle and watch the blue sheet and the flux reading.",run:{angle:90},hold:false,why:"The angle is measured from the coil's normal. At 90° the coil is edge on, and cos 90° = 0."},
+ name:'Magnetic flux',shot:shot([.25,.32,1]),live:['angle'],plot:g2('flux'),
  school:'Flux is the amount of magnetic field passing through the coil. It is greatest when the coil faces the magnets and zero when it is edge on. Drag the angle and watch the blue sheet fill and empty.',
  college:'Flux is the field times the area it crosses at right angles, so only the cosine component counts. Its sign shows which face of the coil the field enters. Multiply by the turns N to get flux linkage.',
  eq:'Φ = BA cos θ',
  read:()=>[['Angle, coil normal to field',deg()],['Flux per turn',(now().phi*1e3).toFixed(1)+' mWb'],['Flux linkage',(now().phi*S.V.turns).toFixed(2)+' Wb']],
  q:{ask:'When is the flux through the coil zero?',opts:['When the coil is edge on to the field','When the coil faces the magnets','It is never zero'],ans:0,why:'Edge on, the field lines skim past the coil and none go through it.'}},
-{id:'induction',name:'Induction',shot:shot([.45,.45,1]),live:['rpm','turns'],plot:g2('both'),
+{id:'induction',simp:"Coil resistance stays at 2 Ω. In a real coil, more turns means more resistance.",
+ task:{ask:"Double the turns from 100 to 200 at the same speed. What happens to the peak voltage?",opts:["It halves", "It stays the same", "It doubles"],ans:2,test:"Slide the turns to 200 and read the peak voltage.",run:{turns:200},hold:false,why:"Each turn adds its own voltage, so twice the turns gives twice the volts."},
+ name:'Induction',shot:shot([.45,.45,1]),live:['rpm','turns'],plot:g2('both'),
  school:'Voltage appears only while the flux is changing. It peaks as the sides of the coil cut straight across the field, and drops to zero when they move along it. More turns, stronger magnets or faster spin all give more volts.',
  college:'Faraday\'s law gives the emf from the rate of change of flux linkage, so voltage lags flux by a quarter turn. Doubling the speed doubles both the frequency and the peak. The minus sign is Lenz\'s law.',
  eq:'ε = −N dΦ/dt = NBAω sin ωt',
  read:()=>{const n=now();return[['Voltage now',volt(n.e)],['Peak voltage',volt(n.peak)],['Flux per turn',(n.phi*1e3).toFixed(1)+' mWb']]},
  q:{ask:'Voltage is greatest when the flux through the coil is...',opts:['Greatest','Zero but changing fastest','Constant'],ans:1,why:'What matters is how fast the flux changes, and that is quickest as it passes through zero.'}},
-{id:'ac',name:'AC, slip rings',shot:shot([.75,.42,1],{t:[.25,-.45,1.1],rx:3.3,ry:2.6}),live:['rpm','load'],plot:g2('out'),
+{id:'ac',simp:"The beads show which way current flows. Real electrons drift at under a millimetre a second.",
+ task:{ask:"At 120 rpm, what is the frequency?",opts:["1 Hz", "2 Hz", "120 Hz"],ans:1,test:"Slide the speed to 120 rpm and read the frequency.",run:{rpm:120},hold:false,why:"120 turns a minute is 2 turns a second, and each turn makes one full wave. A 50 Hz supply needs 3,000 rpm from a machine like this."},
+ name:'AC, slip rings',shot:shot([.75,.42,1],{t:[.25,-.45,1.1],rx:3.3,ry:2.6}),live:['rpm','load'],plot:g2('out'),
  school:'Each end of the coil joins its own ring, and brushes rub on the rings to carry current out. Every half turn the coil sides swap places, so the current reverses. This is alternating current, or AC.',
  college:'Slip rings pass the coil\'s emf on unchanged, so the output is a sine wave at the rotation frequency. The rms value is the DC voltage that would heat the lamp equally. Mains does this 50 or 60 times a second.',
  eq:'V<sub>rms</sub> = V<sub>peak</sub> / √2',
  read:()=>{const n=now(),k=S.V.load/(RC+S.V.load);return[['Lamp voltage',volt(n.out)],['RMS voltage',volt(n.peak*k/Math.SQRT2)],['Frequency',(n.w/TAU).toFixed(2)+' Hz']]},
  q:{ask:'Why does the current from slip rings alternate?',opts:['The magnets swap poles','The brushes change places','Each side of the coil moves up, then down, through the field'],ans:2,why:'Reversing the direction of motion through the field reverses the induced current in that side.'}},
-{id:'dc',name:'DC, commutator',shot:shot([.75,.42,1],{t:[.25,-.45,1.1],rx:3.3,ry:2.6}),live:['rpm','load'],plot:g2('out'),
+{id:'dc',simp:"A single coil gives this bumpy output. Real machines use many coils, and their brushes wear out.",
+ task:{ask:"The current now flows one way. Does the voltage still drop to zero?",opts:["Yes, twice every turn", "No, it is steady", "Only when the coil stops"],ans:0,test:"Watch the graph and the lamp voltage for a few turns.",run:null,hold:false,why:"The commutator flips the negative half, but the voltage still passes through zero each time the coil faces the magnets."},
+ name:'DC, commutator',shot:shot([.75,.42,1],{t:[.25,-.45,1.1],rx:3.3,ry:2.6}),live:['rpm','load'],plot:g2('out'),
  school:'Swap the two rings for one ring split in half. Each half turn, the brushes switch to the other half just as the current reverses. The lamp now gets current in one direction only: direct current, or DC.',
  college:'The commutator is a mechanical rectifier that switches when the emf is zero. The output is the magnitude of the sine, with mean 2/π of the peak. Real machines use many coils and segments to smooth out the ripple.',
  eq:'V<sub>mean</sub> = 2V<sub>peak</sub> / π',
  read:()=>{const n=now(),k=S.V.load/(RC+S.V.load);return[['Lamp voltage',volt(n.out)],['Mean voltage',volt(n.peak*k*2/PI)],['Coil current',amp(n.I)]]},
  q:{ask:'What does a split-ring commutator do in a generator?',opts:['Keeps the output flowing one way','Makes the coil spin faster','Strengthens the magnets'],ans:0,why:'It swaps the connections every half turn, so the outside circuit always sees the same direction.'}},
-{id:'motor',name:'Motor',shot:shot([.55,.42,1],{t:[.1,-.35,.8],rx:3.6,ry:2.7}),live:['supply','drag'],plot:g2('motor'),enter:()=>{m.w=0;if(Math.abs(Math.sin(m.th))<.35)m.th=1.2;hist.length=0},
+{id:'motor',simp:"With one coil, the speed surges twice a turn. Real motors use many coils to run smoothly.",
+ task:{ask:"Raise the load from 0.20 to 0.60 N m. What happens to the average current?",opts:["It falls", "It stays the same", "It rises"],ans:2,test:"Slide the load to 0.60 and wait a few seconds for it to settle.",run:{drag:.6},hold:false,why:"The motor slows, so its back emf falls and more current flows. That extra current gives the extra turning force."},
+ name:'Motor',shot:shot([.55,.42,1],{t:[.1,-.35,.8],rx:3.6,ry:2.7}),live:['supply','drag'],plot:g2('motor'),enter:()=>{m.w=0;if(Math.abs(Math.sin(m.th))<.35)m.th=1.2;hist.length=0},
  school:'Run it backwards. Put a battery on the brushes and the magnets push one side of the coil up and the other down, so it turns. The commutator flips the current every half turn to keep the push going the same way.',
  college:'The force on each side is BIL per turn, and the couple is NBAI sin θ. As the motor speeds up, its own induced voltage opposes the supply and cuts the current. Add load and it slows, so it draws more.',
  eq:'F = BIL, and I = (V − ε<sub>back</sub>) / R',
- read:()=>[['Speed',Math.round(m.w*60/TAU)+' rpm'],['Current from battery',amp(m.Is)],['Back emf',volt(m.back)]],
+ read:()=>[['Speed',Math.round(m.w*60/TAU)+' rpm'],['Average current',amp(avg())],['Back emf',volt(m.back)]],
  q:{ask:'What happens to the current when a motor is slowed by a heavy load?',opts:['It falls','It rises','It stays the same'],ans:1,why:'Less speed means less back emf to oppose the supply, so more current flows. This is why stalled motors overheat.'}},
-{id:'three',name:'Three phase',shot:shot([.6,.45,1]),live:['rpm'],plot:g2('three'),
+{id:'three',simp:"The wiring between coils is not drawn. In power stations the magnet usually spins and the coils stay still.",
+ task:{ask:"Add the three voltages together at any moment. What do you get?",opts:["Zero", "The peak voltage", "It keeps changing"],ans:0,test:"Press Pause and add up the three readings, minding the minus signs.",run:()=>{},hold:true,why:"They always cancel, give or take 0.01 V of rounding. That is why a balanced three-phase supply needs no return current."},
+ name:'Three phase',shot:shot([.6,.45,1]),live:['rpm'],plot:g2('three'),
  school:'Power stations use three coils set a third of a turn apart. Each makes its own wave, and one is always near its peak, so the power is smooth. That is why power lines often carry wires in groups of three.',
  college:'Three emfs 120° apart sum to zero at every instant, so a balanced load needs no return current in the neutral. Total power is constant, not pulsing at twice the frequency as it is in single phase.',
  eq:'ε<sub>1</sub> + ε<sub>2</sub> + ε<sub>3</sub> = 0, and V<sub>line</sub> = √3 V<sub>phase</sub>',
@@ -55,11 +70,11 @@ const chapters=[
 ];
 
 const S=createShell({title:'Generator and motor',aria:'3D model of an electric generator. Drag to orbit, scroll or pinch to zoom.',bg:'#0c0f10',env:.42,bloom:.3,threshold:1.1,min:2,max:30,
- sources:'The coil has an area of 200 cm² and a resistance of 2 Ω, and turns in a uniform field. All voltages, currents and the motor\'s speed are calculated live from those values and the sliders. The coil is drawn with a few turns whatever number you set, and the lamp\'s resistance is treated as constant. Friction, inductance and field bending by the coil\'s own current are left out of the generator. The three-phase connections are not drawn. Current is conventional, positive to negative. Charges are shown moving far faster than their real drift.',
+ sources:'The coil has an area of 200 cm² and a resistance of 2 Ω, and turns in a uniform field. All voltages, currents and the motor\'s speed are calculated live from those values and the sliders. The coil is drawn with a few turns whatever number you set, and the lamp\'s resistance is treated as constant. Friction, inductance and field bending by the coil\'s own current are left out of the generator. The three-phase connections are not drawn. The motor gets a small flick if it stops at its dead point. Current is conventional, positive to negative. Charges are shown moving far faster than their real drift.',
  chapters,
  controls:[
   {id:'rpm',label:'Speed',min:0,max:180,step:1,value:40,fmt:v=>v+' rpm',only:['parts','induction','ac','dc','three']},
-  {id:'angle',label:'Coil angle',min:0,max:360,step:1,value:40,fmt:v=>v+'°',on:(v,user)=>{if(user){m.th=v*PI/180;S.play(false)}},only:['flux']},
+  {id:'angle',label:'Coil angle',min:0,max:360,step:1,value:40,fmt:v=>v+'°',on:(v,user)=>{if(user){m.th=v*PI/180;if(S.playing){S.auto=true;S.play(false)}}},only:['flux']},
   {id:'supply',label:'Battery',min:0,max:12,step:.5,value:6,fmt:v=>v.toFixed(1)+' V',only:['motor']},
   {id:'drag',label:'Load on shaft',min:0,max:1.2,step:.05,value:.2,fmt:v=>v.toFixed(2)+' N m',only:['motor']},
   {id:'field',label:'Magnet strength',min:.1,max:1,step:.05,value:.5,fmt:v=>v.toFixed(2)+' T'},
@@ -67,7 +82,7 @@ const S=createShell({title:'Generator and motor',aria:'3D model of an electric g
   {id:'load',label:'Lamp resistance',min:2,max:50,step:1,value:10,fmt:v=>v+' Ω',only:['parts','induction','ac','dc']},
   {id:'lines',label:'Field lines',type:'tick',value:true},
   {id:'arrows',label:'Motion, current and force arrows',type:'tick',value:true}
- ],frame,onChapter:()=>{hist.length=0},save:()=>({th:m.th}),restore:x=>{m.th=+x.th||m.th}});
+ ],frame,onChapter:()=>{hist.length=0;if(S.auto){S.auto=false;S.play(true)}},save:()=>({th:m.th}),restore:x=>{m.th=+x.th||m.th}});
 const {scene,renderer}=S;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 // ---- room
