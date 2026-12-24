@@ -28,7 +28,7 @@ while a < T[11]-.45:
     m = 10**s.cam(a)[0]; v = f"{int(m):,}" if m >= 10 else f"{m:.1f}"; ev.append((a, a+1/15, "Hud", r"{\an4\pos(46,900)\fs28\c&HF0D04F&}ZOOM\N{\fs54\c&HFFFFFF&}×"+(v if m < 1e3 else f"{int(float(f'{m:.2g}')):,}"))); a += 1/15
 kx = [(E[11]-2.0, 0), (E[11], 5), (T[12]+1, 7.6), (T[13], 21), (T[13]+1.2, 25)]; seq = "1."+s.S2[1:]; a = T[11]+2.0
 while a < T[13]-.15:
-    n = s.key(a, kx); d = seq[:max(0, int(n+.5)-0)] if a > kx[0][0] else ""; ev.append((a, a+1/15, "Hud", r"{\fs96\c&H3DBEFF&}√2{\c&HFFFFFF&}"+(r" =\N{\fs54}"+d+("…" if len(d) > 4 else "") if d else ""))); a += 1/15
+    n = s.key(a, kx); d = seq[:max(0, int(n+.5)-0)] if a > kx[0][0] else ""; ev.append((a, a+1/15, "Hud", r"{\an9\pos(1030,150)\fs96\c&H3DBEFF&}√2{\c&HFFFFFF&}"+(r" =\N{\fs54}"+r"\N".join((d+("…" if len(d) > 4 else ""))[q:q+7] for q in range(0, len(d)+(len(d) > 4), 7)) if d else ""))); a += 1/15
 ev.append((T[13]+.55, T[14]+1.5, "Hud", r"{\fad(250,250)\fs30\c&HF0D04F&}THE DIAGONAL ARGUMENT · 1891\N{\fs72\c&HFFFFFF&}Georg Cantor"))
 ev.append((T[14]+1.6, T[15]-.9, "Hud", r"{\fad(250,250)\fs30\c&HF0D04F&}PAIR THEM UP\N{\fs56\c&HFFFFFF&}1, 2, 3 …  →  every number?"))
 ev.append((T[15]-.8, T[17]-.6, "Hud", r"{\fad(250,250)\fs30\c&HF0D04F&}CHANGE ONE DIGIT IN EVERY ROW\N{\fs56\c&HFFFFFF&}A number not on the list"))
