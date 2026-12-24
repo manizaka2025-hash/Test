@@ -9,3 +9,5 @@ Three interactive 3D models for school and college, sharing one stage (`shared/`
 Run `./build.sh`, then `python3 -m http.server -d dist` and open `/earth/`, `/dna/` or `/generator/`.
 
 Three.js is MIT (`shared/lib/LICENSE.txt`). Plate boundaries: Peter Bird 2003, converted by Hugo Ahlenius, ODC-BY. Earth image: NASA.
+
+`./build-html.sh` packs each model into a single offline file in `html/` (needs Node, Python 3 and a connection for esbuild and the Jost font, SIL OFL).
