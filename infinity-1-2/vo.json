@@ -1,0 +1,125 @@
+{
+ "dur": 66.67554166666666,
+ "lines": [
+  {
+   "scene": "A",
+   "text": "This is one.",
+   "t0": 0.7,
+   "t1": 1.746
+  },
+  {
+   "scene": "A",
+   "text": "And this is two.",
+   "t0": 2.096,
+   "t1": 3.366
+  },
+  {
+   "scene": "A",
+   "text": "The gap between them looks small. Almost empty.",
+   "t0": 3.916,
+   "t1": 6.852
+  },
+  {
+   "scene": "A",
+   "text": "It is not.",
+   "t0": 7.302,
+   "t1": 8.36
+  },
+  {
+   "scene": "B",
+   "text": "Cut the gap in half, and you find one point five.",
+   "t0": 9.11,
+   "t1": 12.061
+  },
+  {
+   "scene": "B",
+   "text": "Cut again. One point two five.",
+   "t0": 12.511,
+   "t1": 14.504
+  },
+  {
+   "scene": "B",
+   "text": "Again. One point one two five.",
+   "t0": 14.904,
+   "t1": 17.043
+  },
+  {
+   "scene": "C",
+   "text": "Every cut opens a new gap. And every gap can be cut again.",
+   "t0": 17.593,
+   "t1": 21.468
+  },
+  {
+   "scene": "C",
+   "text": "Forever.",
+   "t0": 21.768,
+   "t1": 22.534
+  },
+  {
+   "scene": "D",
+   "text": "So, zoom in. A hundred times. A thousand times. A million times.",
+   "t0": 23.234,
+   "t1": 27.57
+  },
+  {
+   "scene": "D",
+   "text": "You never hit the bottom. There is always another number inside.",
+   "t0": 27.97,
+   "t1": 31.681
+  },
+  {
+   "scene": "E",
+   "text": "Some of those numbers never end. The square root of two starts one point four one four...",
+   "t0": 32.381,
+   "t1": 37.818
+  },
+  {
+   "scene": "E",
+   "text": "and its digits run on forever, never settling into a repeating pattern.",
+   "t0": 38.118,
+   "t1": 42.493
+  },
+  {
+   "scene": "F",
+   "text": "Then, Georg Cantor proved something even stranger.",
+   "t0": 43.193,
+   "t1": 46.293
+  },
+  {
+   "scene": "F",
+   "text": "Try to pair every counting number, one, two, three, and so on, with a number in this gap.",
+   "t0": 46.643,
+   "t1": 51.676
+  },
+  {
+   "scene": "F",
+   "text": "You will always leave some out.",
+   "t0": 52.026,
+   "t1": 53.825
+  },
+  {
+   "scene": "F",
+   "text": "This infinity is bigger.",
+   "t0": 54.275,
+   "t1": 55.969
+  },
+  {
+   "scene": "G",
+   "text": "So infinity is not just out there, at the end of the number line.",
+   "t0": 56.769,
+   "t1": 60.494
+  },
+  {
+   "scene": "G",
+   "text": "It's right here.",
+   "t0": 60.944,
+   "t1": 62.035
+  },
+  {
+   "scene": "G",
+   "text": "Between one, and two.",
+   "t0": 62.535,
+   "t1": 64.076
+  }
+ ]
+}
