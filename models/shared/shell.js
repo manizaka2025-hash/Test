@@ -19,14 +19,15 @@ export function createShell(o){
 <div id="stage"><div id="frame"><canvas id="view" tabindex="-1" aria-label="${o.aria}"></canvas><div id="labels" aria-hidden="true"></div></div></div>
 <section id="col"><h1>${o.title}</h1><div id="level" role="group" aria-label="Reading level"><button data-l="school">School</button><button data-l="college">College</button></div>
 <h2 id="head"></h2><p id="text" aria-live="polite"></p><p id="eq"></p><div id="read"></div><canvas id="plot" hidden></canvas></section>
-<div id="tools"><button id="ask" aria-expanded="false" aria-controls="quiz">Quiz</button><button id="play">Pause</button><button id="adjust" aria-expanded="false" aria-controls="panel">Adjust</button></div>
+<div id="tools"><button id="move" aria-pressed="false" title="Drag to move the model instead of turning it">Move</button><button id="centre" hidden>Centre</button><button id="ask" aria-expanded="false" aria-controls="quiz">Quiz</button><button id="play">Pause</button><button id="adjust" aria-expanded="false" aria-controls="panel">Adjust</button></div>
 <section id="quiz" class="pane" aria-label="Quiz" hidden></section>
 <section id="panel" class="pane" aria-label="Adjust the scene" hidden><div id="ctls"></div>
 <label class="tick"><input type="checkbox" id="spin"><span>Slow camera drift</span></label>
 <label class="tick"><input type="checkbox" id="names" checked><span>Labels</span></label>
 <div class="row"><select id="aspect" aria-label="Frame shape"><option value="0">Fill window</option><option value="1.777778">16:9</option><option value="1">1:1</option><option value=".5625">9:16</option></select><button id="hide">Clean view</button></div>
 <button id="reset" style="width:100%">Reset</button>
-<small style="margin-top:12px">Keys: space pauses, H hides the controls, left and right arrows change chapter, Q opens the quiz.</small>
+<small style="margin-top:12px">Drag turns the model. Press Move to drag it left, right, up or down, or use right-drag, Shift-drag or two fingers at any time. Centre puts it back.</small>
+<small style="margin-top:8px">Keys: M switches Move, Shift with the arrow keys nudges the model, space pauses, H hides the controls, left and right arrows change chapter, Q opens the quiz.</small>
 <details><summary>Sources and simplifications</summary><small>${o.sources}</small></details></section>
 <footer><div id="live"></div><div id="pick"><button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><nav id="chaps" aria-label="Chapters"></nav><button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></footer>
 <div id="hint">Tap or press H to bring the controls back</div>`);
@@ -76,6 +77,14 @@ export function createShell(o){
   canvas.addEventListener('wheel',()=>{fly=null},{passive:true});
   let tap=null;canvas.addEventListener('pointermove',e=>{if(tap)tap.m+=Math.abs(e.movementX)+Math.abs(e.movementY)});
   canvas.addEventListener('pointerup',()=>{if(tap&&tap.m<6)clean(false);tap=null});
+  // ---- moving the model: the camera and its target slide together across the screen
+  function moving(on){
+    orbit.mouseButtons.LEFT=on?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;orbit.mouseButtons.RIGHT=on?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
+    orbit.touches.ONE=on?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;orbit.touches.TWO=on?THREE.TOUCH.DOLLY_ROTATE:THREE.TOUCH.DOLLY_PAN;
+    orbit.dampingFactor=on?.3:.07;    $('move').setAttribute('aria-pressed',on);$('centre').hidden=!on;document.body.classList.toggle('moving',on)}
+  const isMoving=()=>document.body.classList.contains('moving');
+  function nudge(x,y){fly=null;const k=2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)*.05,d=new THREE.Vector3(-x*k,-y*k,0).applyQuaternion(camera.quaternion);camera.position.add(d);orbit.target.add(d)}
+  $('move').onclick=()=>moving(!isMoving());$('centre').onclick=()=>goTo(S.ch.shot);
   function refit(){const k0=fit;layout();if(S.ch){const s=S.ch.shot,shot=typeof s==='function'?s(S.portrait):s;fit=distFor(shot);if(!fly)camera.position.sub(orbit.target).multiplyScalar(clamp(fit/k0,.2,5)).add(orbit.target)}}
   // ---- controls
   const defs={};
@@ -106,7 +115,7 @@ export function createShell(o){
         const flip=x+l.w>S.W-4&&x-l.w-16>0;if(flip)x-=l.w+16;l.e.classList.toggle('flip',flip);
         ok=v.z<1&&x>2&&y>2&&x+l.w<S.W&&y+l.h<S.H-fh;
         if(ok&&cr&&x+ox<cr.right+4&&y+oy<cr.bottom)ok=false;
-        if(ok&&!clean&&y+oy<70&&x+ox+l.w>innerWidth-(wide?290:230))ok=false;
+        if(ok&&!clean&&y+oy<70&&x+ox+l.w>innerWidth-$('tools').offsetWidth-30)ok=false;
         if(ok)for(const u of used)if(x<u.x+u.w+6&&x+l.w+6>u.x&&y<u.y+u.h&&y+l.h>u.y){ok=false;break}
         if(ok){used.push({x,y,w:l.w,h:l.h});l.e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`}}}
       l.e.style.visibility=ok?'visible':'hidden';
@@ -151,9 +160,11 @@ export function createShell(o){
   $('play').onclick=()=>play(!S.playing);
   function clean(on){document.body.classList.toggle('clean',on);refit();if(on){$('hint').classList.add('on');setTimeout(()=>$('hint').classList.remove('on'),2200)}}
   $('hide').onclick=()=>clean(true);$('aspect').onchange=refit;$('spin').onchange=e=>orbit.autoRotate=e.target.checked;
-  $('reset').onclick=()=>{for(const c of o.controls)c.set?.(c.value);$('aspect').value=0;o.onReset?.();S.go(S.ch.id)};
+  $('reset').onclick=()=>{for(const c of o.controls)c.set?.(c.value);$('aspect').value=0;moving(false);o.onReset?.();S.go(S.ch.id)};
   addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='checkbox'||e.metaKey||e.ctrlKey||e.altKey)return;
-    if(e.key===' '){if(e.target.tagName==='BUTTON'||e.target.tagName==='INPUT')return;e.preventDefault();play(!S.playing)}
+    if(e.shiftKey&&e.key.startsWith('Arrow')){e.preventDefault();nudge(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0,e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0);return}
+    if(e.key==='m'||e.key==='M')moving(!isMoving());
+    else if(e.key===' '){if(e.target.tagName==='BUTTON'||e.target.tagName==='INPUT')return;e.preventDefault();play(!S.playing)}
     else if(e.key==='h'||e.key==='H')clean(!document.body.classList.contains('clean'));
     else if(e.key==='q'||e.key==='Q')toggle('ask');else if(e.key==='Escape')toggle('');
     else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)});
