@@ -2,3 +2,4 @@ animation/output/*.wav
 animation/output/stills/
 __pycache__/
 models/dist/
+models/promo/out/
