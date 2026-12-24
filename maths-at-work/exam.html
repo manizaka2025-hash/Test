@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>O level maths at work</title>
+<meta name="claude:search" content="Ten interactive 3D films, each working through one exam-style question on the topics that come up most in Cambridge O Level Mathematics 4024: algebra, volume, percentages, probability, averages, cumulative frequency, transformations, sets, trigonometry and coordinate geometry. Viewers play, scrub, orbit and change the numbers. A panel shows the past-paper count behind the ranking. Deep wine-red molecular style.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#260a13;--dock:#3a101d;--ink:#fbeedd;--soft:#d9b3a8;--coral:#ff7a5c;--line:#6b2a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;align-items:center;gap:8px 28px;padding:10px 20px;background:var(--dock);flex-wrap:wrap}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;background:none;padding:0 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff14}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+nav button{flex:none;color:var(--soft)}
+nav button[aria-current=true]{background:var(--ink);color:#3a101d;font-weight:600}
+#stage{position:relative;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#head{position:absolute;left:20px;top:16px;right:20px;pointer-events:none;text-shadow:0 1px 10px #260a13}
+h2{margin:0;font-size:clamp(28px,4.4vw,48px);line-height:1.05;font-weight:700}
+#read{margin:6px 0 0;font-size:clamp(16px,1.7vw,20px);font-variant-numeric:tabular-nums}
+#home{position:absolute;right:16px;bottom:12px;background:var(--dock)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+[hidden]{display:none!important}
+footer{background:var(--dock);padding:12px 20px 14px;display:grid;gap:8px}
+#cap{margin:0;font-size:clamp(17px,1.9vw,22px);line-height:1.3;min-height:2.6em;max-width:62ch;text-wrap:pretty}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+#play{background:var(--coral);color:#2a0a12;font-weight:700;min-width:92px}
+#tl{position:relative;flex:1 1 200px}
+#ticks i{position:absolute;top:8px;width:2px;height:28px;background:var(--soft);opacity:.55;pointer-events:none}
+#time{font-variant-numeric:tabular-nums;color:var(--soft);min-width:84px;text-align:right}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;display:block;position:relative}
+input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--coral) var(--p,0%),var(--line) var(--p,0%))}
+input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--coral) var(--p,0%),var(--line) var(--p,0%))}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink);border:0}
+input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:0}
+.par{display:grid;grid-template-columns:max-content minmax(90px,340px) auto auto;justify-content:start;align-items:center;gap:0 14px;flex:1}
+#pval{font-weight:600;font-variant-numeric:tabular-nums;min-width:86px}
+#give{background:#ffffff1c}
+@media(max-width:640px){header{padding:10px 14px 4px}nav{flex:1 0 100%;margin-inline:-6px}#time{min-width:0}#play{min-width:80px;padding:0 10px}#tl{flex-basis:120px}.par{flex:1 0 100%}#snd{margin-left:-14px}footer{padding:8px 14px 10px;gap:4px}#cap{min-height:3.9em}.par{grid-template-columns:max-content 1fr auto;min-height:44px}.par input{grid-column:1/-1;grid-row:2}#give{grid-column:3;grid-row:1}#pval{min-width:0}#head{left:14px;top:12px}}
+@media(max-height:560px){#cap{min-height:1.3em}footer{gap:2px}}
+body.export{display:block}body.export header,body.export footer,body.export #home,body.export #head{display:none}
+#head{max-width:min(31%,420px)}
+#ask{margin:10px 0 0;font-size:clamp(16px,1.6vw,20px);line-height:1.35;text-wrap:pretty}
+#read{margin-top:12px;font-weight:700}
+h2{font-size:clamp(24px,3.4vw,42px)}
+@container st (max-aspect-ratio:115/100){#head{max-width:none}h2{font-size:24px}#ask{font-size:16px;margin-top:4px;line-height:1.3}#read{margin-top:4px;font-size:16px}}
+#stage{container:st/size}
+#bh:focus{outline:0}@media(max-width:640px){.row{column-gap:6px}#why,#snd,#full{padding:0 9px}#why{margin-left:-9px}#snd{margin-left:0!important}}
+dialog{border:0;border-radius:14px;background:#fbeedd;color:#2a0a12;padding:24px;width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow:auto}
+dialog::backdrop{background:#1a060ccc}
+dialog h3{margin:0 0 6px;font-size:26px;line-height:1.1}dialog p{margin:0 0 14px;max-width:62ch}
+dialog ol{list-style:none;margin:0 0 16px;padding:0}
+dialog li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0}
+dialog li b{font-weight:600}dialog li span{font-variant-numeric:tabular-nums}
+dialog i{grid-column:1/-1;height:12px;border-radius:3px;background:linear-gradient(90deg,#d9432a var(--p),#ecd3bf var(--p))}
+#shut{background:#3a101d;color:#fbeedd}
+</style></head><body>
+<header><h1>O level maths at work</h1><nav id="nav" aria-label="Films"></nav></header>
+<main id="stage"><canvas id="gl" aria-label="3D film. Drag to orbit, scroll or pinch to zoom."></canvas>
+<div id="head"><h2 id="ttl"></h2><p id="ask"></p><p id="read"></p></div>
+<p id="wait">Setting up the 3D stage</p>
+<button id="home" hidden>Back to film camera</button></main>
+<footer><p id="cap"></p>
+<div class="row"><button id="play">Play</button><div id="tl"><div id="ticks"></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Film position"></div><span id="time"></span></div>
+<div class="row"><div class="par"><label for="par" id="plab"></label><input id="par" type="range"><output id="pval" for="par"></output><button id="give" hidden>Hand back to film</button></div>
+<button id="why">How these were chosen</button><button id="snd" aria-pressed="false">Sound off</button><button id="full">Full screen</button></div></footer>
+<dialog id="box" aria-labelledby="bh"><h3 id="bh" tabindex="-1" autofocus>Counted from 32 past papers</h3>
+<p>I counted topics in Cambridge O Level Mathematics (Syllabus D) 4024, Papers 12 and 22, for every June and November sitting from 2018 to 2025: 16 sittings, 589 questions. Topics are ranked by how many sittings they appeared in, then by marks.</p>
+<ol id="rank"></ol>
+<p>Next in line, just outside the ten: plotting a curve and using it (15 of 16 sittings, about 77 marks), then constructions and loci (15 of 16, about 64).</p>
+<p>Cambridge publishes no official topic count, so this is an independent tally. Questions were sorted by keyword and the matches checked by eye, and one question can count under two topics. Marks are approximate. The questions in the films are new, written in exam style, and are not copied from any paper.</p>
+<button id="shut">Close</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="exam-films.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+<script>{
+const $=i=>document.getElementById(i);
+$('rank').innerHTML=FILMS.map(f=>`<li><b>${f.name}</b><span>${f.freq[0]} of 16 sittings, about ${f.freq[2]} marks</span><i style="--p:${f.freq[2]/1.72}%"></i></li>`).join('');
+$('why').onclick=()=>$('box').showModal();$('shut').onclick=()=>$('box').close();
+$('box').addEventListener('keydown',e=>e.stopPropagation());
+}</script>
+</body></html>

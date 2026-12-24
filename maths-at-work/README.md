@@ -14,6 +14,10 @@ Open `index.html` in a browser (three.js and the font load from a CDN).
 
 Each film is a pure function of time, so any frame can be drawn on its own.
 
+## O level edition
+
+`exam.html` with `exam-films.js` holds ten films on the topics that come up most in Cambridge O Level Mathematics 4024. The count behind the ranking is in `exam-research.md`. Export with `node render.js trigonometry --page exam.html`.
+
 ## Export video
 
     npm i playwright && npx playwright install chromium

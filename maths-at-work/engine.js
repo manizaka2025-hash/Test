@@ -46,7 +46,10 @@ const Stage = {
   // c: th, ph in degrees; w, h = world size that must stay in frame; fov = lens
   shoot(c, t) {
     const v = this.view, cam = this.cam, fov = c.fov || 30, D = Math.PI / 180;
-    const viewH = Math.max(c.h, c.w / cam.aspect) * v.z, d = viewH / 2 / Math.tan(fov * D / 2);
+    // Films with a written question keep clear space for it: at the left on wide screens, on top of tall ones
+    const wide = cam.aspect > 1.15, px = this.pad && wide ? .32 : 0, py = this.pad && !wide ? .34 : 0, ft = this.pad && this.foot || 0;
+    if (this.pad) cam.setViewOffset(this.w, this.h, -this.w * px / 2, this.h * (ft - py) / 2, this.w, this.h); else cam.clearViewOffset();
+    const viewH = Math.max(c.h / (1 - py - ft), c.w / cam.aspect / (1 - px)) * v.z, d = viewH / 2 / Math.tan(fov * D / 2);
     const th = (c.th + v.th) * D, ph = clamp(c.ph + v.ph, -89.5, 89.5) * D, [x, y, z] = c.at;
     cam.fov = fov; cam.near = Math.max(.1, d - 60); cam.far = d + 80; cam.updateProjectionMatrix();
     cam.position.set(x + d * Math.sin(th) * Math.cos(ph), y + d * Math.sin(ph), z + d * Math.cos(th) * Math.cos(ph));

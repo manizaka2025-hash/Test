@@ -1,4 +1,4 @@
-// Exports the films as video: node render.js <film id> [--size 1920x1080] [--fps 30] [--out dir] [--from s --to s] [--gpu]
+// Exports the films as video: node render.js <film id> [--size 1920x1080] [--fps 30] [--out dir] [--from s --to s] [--gpu] [--page exam.html]
 // Writes <id>.mp4 (clean picture + soundtrack), <id>.wav, <id>.srt and <id>.ass (title, live readout, captions).
 // --gpu uses the graphics card; without it, frames are drawn in software (slow but works anywhere).
 // Needs playwright and ffmpeg. Set THREE_JS to a local three.min.js (0.159.0) to work offline.
@@ -11,8 +11,8 @@ const stamp = (t, sep, d) => { const p = (n, l = 2) => String(n).padStart(l, '0'
   const b = await chromium.launch({ args: process.argv.includes('--gpu') ? ['--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } });
   p.on('pageerror', e => { console.error(e); process.exit(1); });
   if (process.env.THREE_JS) await p.route('**/three.min.js', r => r.fulfill({ path: process.env.THREE_JS, contentType: 'text/javascript' }));
-  await p.goto('file://' + path.join(__dirname, 'index.html') + '#' + id); await p.waitForFunction('App.ready');
-  const f = await p.evaluate(([W, H]) => { document.body.classList.add('export'); App.size(W, H, 1); return { id: App.f.id, name: App.f.name, dur: App.f.dur, beats: App.f.beats }; }, [W, H]);
+  await p.goto('file://' + path.join(__dirname, arg('page', 'index.html')) + '#' + id); await p.waitForFunction('App.ready');
+  const f = await p.evaluate(([W, H]) => { document.body.classList.add('export'); App.size(W, H, 1); Stage.foot = .14; return { id: App.f.id, name: App.f.name, ask: App.f.ask, dur: App.f.dur, beats: App.f.beats }; }, [W, H]);
   if (f.id !== id) throw Error('No film called ' + id);
   // Sound first
   const pcm = Buffer.from(await p.evaluate(async () => {
@@ -37,7 +37,7 @@ const stamp = (t, sep, d) => { const p = (n, l = 2) => String(n).padStart(l, '0'
   fs.writeFileSync(file('srt'), f.beats.map(([t, s], i) => `${i + 1}\n${stamp(t, ',', 3)} --> ${stamp(ends[i], ',', 3)}\n${s}\n`).join('\n'));
   const L = (a, z, st, s) => `Dialogue: 0,${stamp(a, '.', 2).slice(1)},${stamp(z, '.', 2).slice(1)},${st},,0,0,0,,${s}`, k = Math.min(W, H) / 1080;
   const sty = (n, size, bold, al, v) => `Style: ${n},Familjen Grotesk,${Math.round(size * k)},&H00DDEEFB,&H00DDEEFB,&H00130A26,&H80130A26,${bold},0,0,0,100,100,0,0,1,${2 * k},${2 * k},${al},${Math.round(64 * k)},${Math.round(64 * k)},${Math.round(v * k)},1`;
-  fs.writeFileSync(file('ass'), `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n${sty('Title', 78, -1, 7, 48)}\n${sty('Read', 40, 0, 7, 134)}\n${sty('Cap', 50, 0, 2, 56).replace('&H00130A26', '&H401D103A').replace(/,0,0,1,[^,]+,[^,]+,2,/, `,0,0,3,${14 * k},0,2,`)}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n` +
-    [L(0, f.dur, 'Title', f.name), ...reads.map(r => L(r.a, r.b, 'Read', r.s)), ...f.beats.map(([t, s], i) => L(t, ends[i], 'Cap', s))].join('\n') + '\n');
+  fs.writeFileSync(file('ass'), `[Script Info]\nScriptType: v4.00+\nPlayResX: ${W}\nPlayResY: ${H}\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n${sty('Title', 78, -1, 7, 48)}\n${sty('Read', 40, 0, 7, 134)}\n${sty('Ask', 40, 0, 7, 150).replace(/,(\d+),(\d+),(\d+),1$/, `,$1,${Math.round(W * (W > H ? .69 : .06))},$3,1`)}\n${sty('Cap', 50, 0, 2, 56).replace('&H00130A26', '&H401D103A').replace(/,0,0,1,[^,]+,[^,]+,2,/, `,0,0,3,${14 * k},0,2,`)}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n` +
+    [L(0, f.dur, 'Title', f.name), ...reads.map(r => L(r.a, r.b, f.ask ? 'Ask' : 'Read', f.ask ? `${f.ask}\\N\\N{\\b1}${r.s}` : r.s)), ...f.beats.map(([t, s], i) => L(t, ends[i], 'Cap', s))].join('\n') + '\n');
   console.log(id, 'done');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -37,7 +37,7 @@ const App = { t: 0, f: null, playing: false, own: null, sound: false };
     const f = App.f = FILMS.find(x => x.id === id) || FILMS[0]; App.t = t; App.own = null; Object.assign(Stage.view, { th: 0, ph: 0, z: 1 });
     if (!groups[f.id]) { const g = groups[f.id] = new THREE.Group(); f.build(g); Stage.scene.add(g); }
     for (const k in groups) groups[k].visible = k === f.id;
-    $('ttl').textContent = f.name; $('plab').textContent = f.par.label; Object.assign($('par'), { min: f.par.min, max: f.par.max, step: f.par.step });
+    $('ttl').textContent = f.name; if ($('ask')) $('ask').textContent = f.ask; Stage.pad = !!f.ask; $('plab').textContent = f.par.label; Object.assign($('par'), { min: f.par.min, max: f.par.max, step: f.par.step });
     $('ticks').innerHTML = f.beats.slice(1).map(b => `<i style="left:calc(10px + (100% - 20px)*${b[0] / f.dur})"></i>`).join('');
     for (const b of $('nav').children) { b.setAttribute('aria-current', b.dataset.id === f.id); if (b.dataset.id === f.id) $('nav').scrollLeft = b.offsetLeft - $('nav').offsetLeft - 40; }
     sync(); if (App.playing) last = performance.now(); ask();
@@ -73,7 +73,7 @@ const App = { t: 0, f: null, playing: false, own: null, sound: false };
       if (e.metaKey || e.ctrlKey || e.altKey) return; const btn = e.target.tagName === 'BUTTON', rng = e.target.tagName === 'INPUT';
       if (e.key === ' ' && !btn) { e.preventDefault(); play(!App.playing); }
       else if (!rng && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) seek(App.t + (e.key === 'ArrowLeft' ? -2 : 2));
-      else if (/^[1-5]$/.test(e.key)) $('nav').children[e.key - 1].click();
+      else if (/^[0-9]$/.test(e.key)) $('nav').children[(+e.key + 9) % 10]?.click();
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) play(false); });
     const ro = new ResizeObserver(() => { if (document.body.classList.contains('export')) return; App.size(stage.clientWidth, stage.clientHeight, Math.min(devicePixelRatio, 2)); paint(); });
