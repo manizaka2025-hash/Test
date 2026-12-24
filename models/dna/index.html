@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNA at work</title>
+<meta name="claude:search" content="Interactive 3D DNA model for school and college biology. Turn a true-scale double helix, see base pairs and grooves, unzip and copy it, transcribe it to mRNA, translate it to protein on a ribosome, and see it wound round histones. Edit the bases of a real gene, including the sickle cell mutation, and watch the protein change. Dark violet cell scene, chapters, two reading levels and a quiz. Also known as a DNA replication or central dogma simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<link rel="stylesheet" href="./shell.css">
+<style>
+:root{--acc:#ff9d8a;--on:#2a0b08;--bg:#0d0614;--pane:#170c20f0}
+#gene{position:fixed;left:24px;right:24px;bottom:calc(var(--foot,130px) + 6px);text-shadow:0 0 6px #000;pointer-events:none;z-index:1}
+.clean #gene{display:none}#gene[hidden]{display:none}
+#gene>div{width:fit-content;max-width:100%;margin:auto;overflow-x:auto;scrollbar-width:thin;pointer-events:auto;display:flex;gap:5px;padding:0 0 4px;scroll-behavior:smooth}
+#gene section{flex:none;text-align:center;border-radius:8px;padding:0 2px}
+#gene section.now{background:#ffffff1f}
+#gene section span{display:block;font-size:13px;color:var(--dim);line-height:18px}#gene section.mut span{color:var(--acc);font-weight:500}
+#gene section button{width:26px;min-height:44px;padding:0;border:0;border-radius:4px;font-weight:500;color:var(--c)}
+#gene p{font-size:14px;color:var(--dim);text-align:center;margin-bottom:2px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<div id="load"><p>Winding the helix</p><div><span id="bar"></span></div></div>
+<div id="gene" hidden><p id="genenote"></p><div id="codons"></div></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
