@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Maths at work</title>
+<meta name="claude:search" content="Five short interactive 3D films that show maths concepts as living molecular machinery, in the manner of DNA and cell animations: sine and cosine, Pythagoras, the golden angle, integration and Fourier series. Viewers play or scrub each film, drag to orbit the camera, take over a slider and turn on a synthesised soundtrack. Deep wine-red cell interior with coral, cream, mustard and teal beads.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#260a13;--dock:#3a101d;--ink:#fbeedd;--soft:#d9b3a8;--coral:#ff7a5c;--line:#6b2a3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Familjen Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;align-items:center;gap:8px 28px;padding:10px 20px;background:var(--dock);flex-wrap:wrap}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;background:none;padding:0 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff14}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+nav button{flex:none;color:var(--soft)}
+nav button[aria-current=true]{background:var(--ink);color:#3a101d;font-weight:600}
+#stage{position:relative;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#head{position:absolute;left:20px;top:16px;right:20px;pointer-events:none;text-shadow:0 1px 10px #260a13}
+h2{margin:0;font-size:clamp(28px,4.4vw,48px);line-height:1.05;font-weight:700}
+#read{margin:6px 0 0;font-size:clamp(16px,1.7vw,20px);font-variant-numeric:tabular-nums}
+#home{position:absolute;right:16px;bottom:12px;background:var(--dock)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+[hidden]{display:none!important}
+footer{background:var(--dock);padding:12px 20px 14px;display:grid;gap:8px}
+#cap{margin:0;font-size:clamp(17px,1.9vw,22px);line-height:1.3;min-height:2.6em;max-width:62ch;text-wrap:pretty}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+#play{background:var(--coral);color:#2a0a12;font-weight:700;min-width:92px}
+#tl{position:relative;flex:1 1 200px}
+#ticks i{position:absolute;top:8px;width:2px;height:28px;background:var(--soft);opacity:.55;pointer-events:none}
+#time{font-variant-numeric:tabular-nums;color:var(--soft);min-width:84px;text-align:right}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;display:block;position:relative}
+input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--coral) var(--p,0%),var(--line) var(--p,0%))}
+input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--coral) var(--p,0%),var(--line) var(--p,0%))}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink);border:0}
+input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:0}
+.par{display:grid;grid-template-columns:max-content minmax(90px,340px) auto auto;justify-content:start;align-items:center;gap:0 14px;flex:1}
+#pval{font-weight:600;font-variant-numeric:tabular-nums;min-width:86px}
+#give{background:#ffffff1c}
+@media(max-width:640px){header{padding:10px 14px 4px}nav{flex:1 0 100%;margin-inline:-6px}#time{min-width:0}#play{min-width:80px;padding:0 10px}#tl{flex-basis:120px}.par{flex:1 0 100%}#snd{margin-left:-14px}footer{padding:8px 14px 10px;gap:4px}#cap{min-height:3.9em}.par{grid-template-columns:max-content 1fr auto;min-height:44px}.par input{grid-column:1/-1;grid-row:2}#give{grid-column:3;grid-row:1}#pval{min-width:0}#head{left:14px;top:12px}}
+@media(max-height:560px){#cap{min-height:1.3em}footer{gap:2px}}
+body.export{display:block}body.export header,body.export footer,body.export #home,body.export #head{display:none}
+</style></head><body>
+<header><h1>Maths at work</h1><nav id="nav" aria-label="Films"></nav></header>
+<main id="stage"><canvas id="gl" aria-label="3D film. Drag to orbit, scroll or pinch to zoom."></canvas>
+<div id="head"><h2 id="ttl"></h2><p id="read"></p></div>
+<p id="wait">Setting up the 3D stage</p>
+<button id="home" hidden>Back to film camera</button></main>
+<footer><p id="cap"></p>
+<div class="row"><button id="play">Play</button><div id="tl"><div id="ticks"></div><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Film position"></div><span id="time"></span></div>
+<div class="row"><div class="par"><label for="par" id="plab"></label><input id="par" type="range"><output id="pval" for="par"></output><button id="give" hidden>Hand back to film</button></div>
+<button id="snd" aria-pressed="false">Sound off</button><button id="full">Full screen</button></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="films.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body></html>
