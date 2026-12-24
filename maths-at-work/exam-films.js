@@ -112,7 +112,7 @@ FILMS.push({
       this.b.set(i, lerp(gx, ox, q), lerp(gy, oy, q) + .03 * Math.sin(t * 2 + i), z, .255 * (1 + one1 * .7)); this.b.tint(i, this.C[i === 44 && pick > .3 ? 2 : out ? 1 : 0]);
     }
     this.b.done(100);
-    const back = ss(23.5, 24.5, t); this.L[0].say(`${keep}% = $96`, 0, -3.45, .3, ss(8.8, 9.6, t) * (1 - back)); this.L[2].say(`100% = $${num(one * 100, 2)}`, 0, -3.45, .3, back);
+    const back = ss(23.5, 24.5, t); this.L[0].say(`${keep}% = $96`, 0, -3.45, .3, ss(8.8, 9.6, t) * (1 - ss(22.7, 23.4, t))); this.L[2].say(`100% = $${num(one * 100, 2)}`, 0, -3.45, .3, back);
     this.L[1].say(`1% = $${one.toFixed(2)}`, .2, 1.05, 2.4, ss(14, 14.8, t) * (1 - ss(18, 18.8, t)));
     return t < 6 ? '100 beads = 100%' : t < 13 ? `${keep}% of the old price is $96` : t < 24 ? `1% = $96 \u00f7 ${keep} = $${one.toFixed(2)}` : `Price before the sale: $${(one * 100).toFixed(2).replace('.00', '')}`;
   },
