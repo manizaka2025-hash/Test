@@ -188,7 +188,7 @@ FILMS.push({
     const s = .035 * lift, side = P[0] + h * .52; this.bar.rod(0, [side, P[1], P[2]], [side, P[1] + P[3], P[2]], s); this.bar.rod(1, [P[0] - h / 2, P[1] + P[3] + .22, P[2]], [P[0] + h / 2, P[1] + P[3] + .22, P[2]], s); this.bar.done(lift > .01 ? 2 : 0);
     const o = ss(12.2, 13, t) * (1 - ss(15, 15.6, t));
     this.L[0].say('\u03c0 \u00d7 radius\u00b2 \u00d7 thickness', 0, -3.6, 0, o); this.L[1].say('radius', side + .15, P[1] + P[3] * .5, P[2] + .6, o); this.L[2].say('thickness', P[0], P[1] + P[3] + .62, P[2], o);
-    return cut < .5 ? 'Volume unknown' : `${n} slices add up to ${(sum / (4 / 3 * R ** 3) * 100).toFixed(2)}% of the true volume`;
+    return cut < .5 ? 'Volume unknown' : lift > 0 ? `One slice of ${n}` : `${n} slices add up to ${(sum / (4 / 3 * R ** 3) * 100).toFixed(2)}% of the true volume`;
   },
   cam: t => ({ th: K(t, [[0, -20], [6, 12], [10, 38], [16, 42], [22, 24], [38, 52]]), ph: K(t, [[0, 10], [10, 18], [22, 14], [38, 22]]), fov: 28,
     w: K(t, [[0, 6], [6, 7.5], [9.5, 13], [16.5, 13], [19.5, 7.2], [38, 6.6]]), h: K(t, [[0, 6.4], [6, 7], [10, 9.6], [12, 11.4], [16, 11.4], [19.5, 7], [38, 6.6]]), at: [0, K(t, [[9, 0], [12, .8], [16, .8], [19, 0]]), 0] }),
