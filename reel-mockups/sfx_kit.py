@@ -30,6 +30,13 @@ def channel(b,g=1,note=0):                                           # knob clun
 def key(b,g=.1,p=0):                                                 # one teletype strike
     t=T(.035);f=2300+r.random()*900;fx.add((bp(r.standard_normal(len(t)),1500,6500)*np.exp(-t/.003)+.5*np.sin(2*np.pi*f*t)*np.exp(-t/.006)+.5*np.sin(2*np.pi*240*t)*np.exp(-t/.007)),b,g*(.8+.4*r.random()),p,.08)
 def glass(m,d=1.2): t=T(d*2);f=hz(m);return fade((np.sin(2*np.pi*f*t)+.45*np.sin(2*np.pi*2.756*f*t)*np.exp(-t/.12)+.2*np.sin(2*np.pi*5.404*f*t)*np.exp(-t/.05))*np.exp(-t/(d*.4)),.002,.05)
+VOW={'uh':(640,1190,2390),'m':(260,1050,2200),'ah':(760,1250,2500),'eh':(560,1750,2500),'oh':(480,850,2400)}
+def voice(v,f0,d,fall=.12,end=None):                                 # small formant voice; harmonics shaped by vowel resonances
+    t=T(d);f=f0*(1-fall*t/d)*(1+.012*np.sin(2*np.pi*5.5*t));ph=2*np.pi*np.cumsum(f)/SR;mixv=np.clip((t/d-.5)/.15,0,1) if end else np.zeros(len(t));y=np.zeros(len(t))
+    for h in range(1,int(4200/f0)):
+        w=lambda F:sum(gn/(1+((h*f0-F0)/bw)**2) for F0,gn,bw in zip(F,(1,.55,.22),(85,110,170)))
+        y+=np.sin(h*ph)*((1-mixv)*w(VOW[v])+mixv*(w(VOW[end])*.7 if end else 0))/h**.35
+    return fade(y/np.abs(y).max(),.02,.05)
 def bus(m,dec):
     n=int(2.4*SR);ir=np.stack([bp(r.standard_normal(n),250,7500) for _ in'LR'],1)*np.exp(-T(2.4)/dec)[:,None];ir[:int(.012*SR)]=0;ir/=np.sqrt((ir**2).sum(0));return m.dry+fftconvolve(m.wet,ir,axes=0)[:N]
 def master(name,auto):

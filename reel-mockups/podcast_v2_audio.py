@@ -4,13 +4,6 @@ from sfx_kit import *
 def button(b,g=1,p=0):                                               # tape-deck key: press, latch, spring
     t=T(.12);n=r.standard_normal(len(t));fx.add(np.sin(2*np.pi*np.cumsum(85+90*np.exp(-t/.012))/SR)*np.exp(-t/.03)+bp(n,500,2600)*np.exp(-t/.007)*.9,b,.7*g,p,.07)
     for d,f,q in((.045,1700,.35),(.075,3100,.18)): t=T(.05);fx.add(bp(r.standard_normal(len(t)),f*.7,f*1.5)*np.exp(-t/.005),b+d/B,q*g,p,.07)
-VOW={'uh':(640,1190,2390),'m':(260,1050,2200),'ah':(760,1250,2500),'eh':(560,1750,2500),'oh':(480,850,2400)}
-def voice(v,f0,d,fall=.12,end=None):                                 # small formant voice; harmonics shaped by vowel resonances
-    t=T(d);f=f0*(1-fall*t/d)*(1+.012*np.sin(2*np.pi*5.5*t));ph=2*np.pi*np.cumsum(f)/SR;mixv=np.clip((t/d-.5)/.15,0,1) if end else np.zeros(len(t));y=np.zeros(len(t))
-    for h in range(1,int(4200/f0)):
-        w=lambda F:sum(gn/(1+((h*f0-F0)/bw)**2) for F0,gn,bw in zip(F,(1,.55,.22),(85,110,170)))
-        y+=np.sin(h*ph)*((1-mixv)*w(VOW[v])+mixv*(w(VOW[end])*.7 if end else 0))/h**.35
-    return fade(y/np.abs(y).max(),.02,.05)
 def babble(b0,b1,f0,p,g):                                            # muffled talk, no words
     b=b0
     while b<b1-.1:
