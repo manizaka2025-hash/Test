@@ -16,3 +16,5 @@ Cutouts are from Smithsonian Open Access (CC0, free for any use). Backgrounds re
 | watch | Pocket Watch | SAAM-1929.8.245.54_1 |
 
 Font: Playfair Display, SIL Open Font License (`fonts/LICENSE_FONT`).
+
+Font: Inter ExtraBold, SIL Open Font License (`fonts/LICENSE_Inter`).
