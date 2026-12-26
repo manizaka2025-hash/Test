@@ -1,1 +1,2 @@
 cutouts.js: halftoned from Microsoft Fluent Emoji (3D), MIT licence, via the @lobehub/fluent-emoji-3d npm package. Regenerate with make_cutouts.py from the unpacked package folder.
+three_reel.js: bundles three.js r188 (MIT). Lettering: Titan One by Rodrigo Fuenzalida (SIL OFL 1.1). All 3D models are built in three-src/kit.js.
