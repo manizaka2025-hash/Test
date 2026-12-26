@@ -42,7 +42,7 @@ def hero(end,items,mode='slide'):
     """items: (text, source time, size, colour, x-centre, baseline y, italic, behind)"""
     r=[]
     for tx,t,size,col,x,y,it,bh in items:
-        sp=sprite(tx,size,col,it,.10 if it else 0); r.append(dict(sp=sp,t=tl(t)-5,x=x-sp['w']/2,y=y,bh=bh)); EV.append((max(0,tl(t)-5)/FPS,'slide'))
+        sp=sprite(tx,size,col,it,.10 if it else 0); r.append(dict(sp=sp,t=max(tl(t)-5,max(q['o'] for q in shots if q['o']<=tl(t)+.5)),x=x-sp['w']/2,y=y,bh=bh)); EV.append((max(0,tl(t)-5)/FPS,'slide'))
     BL.append((min(i['t'] for i in r),end,r,mode))
 WD=[]
 def words(ws,end):
@@ -57,7 +57,7 @@ hero(tl(17.04)-2,[('or',16.37,120,'w',X-300,1190,N,N),('starting',16.44,255,'y',
 words([('and',17.04),('that',17.26)],tl(17.44)-5)
 hero(c[4],[('tells me',17.44,170,'w',X-60,1270,N,N),('something.',17.84,220,'m',X,1425,N,N)])
 words([('You',18.92),('and',19.08),('I',19.16),('have',19.28)],tl(19.40)-5)
-hero(c[5],[('something',19.40,170,'w',X-60,310,N,B),('in common',19.68,250,'y',X,505,True,B)])
+hero(c[5],[('something',19.40,170,'w',X-60,265,N,B),('in common',19.68,250,'y',X,455,True,B)])
 words([('and',20.26),('that',20.36),('is',20.54),('that',20.76),('you',21.16),('like',21.40),('to',21.62)],tl(21.76)-5)
 hero(c[6],[('help',21.76,260,'m',X-150,1290,N,N),('people,',21.90,210,'w',X+70,1440,N,N)])
 words([('that',22.48),('you',22.62),('want',22.78),('to',22.87),('help',22.94),('people',23.18),('have',23.42)],tl(23.62)-5)
@@ -90,7 +90,7 @@ def heroes(im,t,behind):
         if not(st<=t<en): continue
         for i in items:
             if i['bh']!=behind or t<i['t']: continue
-            pos=lambda q:(-1150*(1-min(1,max(0,q)/9))**3.4)+1.1*(q-9)            # slide from left, settle, drift
+            pos=lambda q:(-1150*(1-min(1,max(0,q)/9))**3.4)+.55*(q-9)            # slide from left, settle, drift
             u=t-i['t']+1; x=pos(u); v=abs(pos(u)-pos(u-1)); k=en-t
             if k<=4 and en not in c and en<TOTAL: g=(5-k)/4; x+=1250*g**2.4; v=1250*(g**2.4-max(0,g-.25)**2.4)   # whip out right
             stamp(im,i['sp'],i['x']+x,i['y'],blur=v*.75 if v>3 else 0)
