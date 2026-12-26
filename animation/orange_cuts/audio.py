@@ -40,8 +40,9 @@ for st in T.STAGES:
     if N <= 4:
         for k in range(N): add(thunk(.8), m0+.30+.045*k, .55, (-.4, .4)[k % 2]); add(squish(.3, .7), m0+.02+.03*k, .7, (-.4, .4)[k % 2])
     else:
-        P = st['sim'][:, :, :3]; vz = np.diff(P[:, :, 2], axis=0); hit = (vz[1:]-vz[:-1] > .10) & (vz[:-1] < -.08)
-        F, B = np.nonzero(hit); print(N, "impacts", len(F)); cap = 1500
+        P = st['sim'][:, :, :3]; vz = np.diff(P[:, :, 2], axis=0); F = np.argmin(vz, axis=0); B = np.arange(N); ok = vz[F, B] < -.02; F, B = F[ok], B[ok]   # landing = end of each piece's fastest fall
+        hit = (vz[1:]-vz[:-1] > .035) & (vz[:-1] < -.03); f2, b2 = np.nonzero(hit); F, B = np.r_[F, f2], np.r_[B, b2]      # plus later bounces/tumbles
+        print(N, "impacts", len(F)); cap = 1500
         if len(F) > cap: k = rng.choice(len(F), cap, replace=False); F, B = F[k], B[k]
         size = (2.2/N)**(1/3); g = .55/np.sqrt(max(len(F), 60)/60)
         for f, b in zip(F, B): add(tick(size*rng.uniform(.7, 1.3)), m0+(f+1+rng.random())/T.FPS, g*rng.uniform(.4, 1.3), np.clip(P[f, b, 0]/3, -.8, .8))
