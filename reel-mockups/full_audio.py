@@ -17,7 +17,10 @@ def snip():                                              # each concept cuts wit
     if K=='keyframe': return cat(boing(420,760,.22)*.55,tick(6000,.008)*.8)
     if K=='cutpaste': return cat(rip(.16)*1.0,a.snip()*.7)
     if K=='broadcast': return cat(filt(noise(.12),1500,'high')*env(int(.12*SR),.001,.04)*.7,beep(2000,.03)*.3)
+    if K=='podcast': return cat(filt(kick(.9),900,'low'),tick(1500,.012)*1.1,np.r_[np.zeros(2600),tick(2400,.01)*.9])      # tape-deck button
+    if K=='studio': return cat(filt(kick(.8),1200,'low'),filt(noise(.09),[700,3200],'band')*env(int(.09*SR),.0005,.018)*1.1,np.r_[np.zeros(1900),tick(1900,.02)*.9],hum(.35)*.35)   # breaker + filament
     return a.snip()
+def hum(d): n=int(d*SR);t=np.arange(n)/SR; return sum(np.sin(2*np.pi*100*h*t)/h for h in(1,2,3,5,7))*np.exp(-t/(d*.5))*np.minimum(1,t/.02)*.4
 def pad(root,beats,g,b):
     n=int(beats*B*SR);t=np.arange(n)/SR;x=sum(np.sin(2*np.pi*hz(root+c)*t*(1+d))for c in(0,7,12,third)for d in(-.002,.002))/8
     m.add(filt(x,1800,'low')*np.minimum(1,np.minimum(t/.25,(t[-1]-t)/.35)),b,g,0,.6)
@@ -29,7 +32,7 @@ def drums(s,e,g=1):
     for b in range(s,e):
         m.add(kick(),b,.6*g,0,.02)
         if b%2: m.add(clap(),b,.32*g,0,.25)
-        for q in(.25,.5,.75): m.add(tick({'keyframe':9000,'cutpaste':5200,'broadcast':8200}.get(K,7400),.014),b+q+(.06 if K=='cutpaste' and q!=.5 else 0),(.3 if q==.5 else .18)*g,.35,.05)
+        for q in(.25,.5,.75): m.add(tick({'keyframe':9000,'cutpaste':5200,'broadcast':8200,'podcast':4800,'studio':10500}.get(K,7400),.014),b+q+(.06 if K in('cutpaste','podcast') and q!=.5 else 0),(.3 if q==.5 else .18)*g,.35,.05)
         n=int(.42*SR);t=np.arange(n)/SR;f=hz(BR+prog[(b//8)%4]);m.add(np.tanh(2*np.sin(2*np.pi*f*t))*env(n,.004,.16),b+.5,.26*g,0,.03)
 # tidy: dry, metronomic
 for b in range(0,8): m.add(tick(3200,.01),b,.5,0,.03); m.add(tick(5200,.007),b+.5,.25,.2,.03)
@@ -71,6 +74,18 @@ if K=='waveform':
 if K=='broadcast':
     m.add(filt(noise(8),[2500,6000],'band'),0,.012); m.add(filt(noise(1.0),900,'high')*np.linspace(1,0,SR)**2,4,.35)
     n=int(.4*SR); m.add(np.sin(2*np.pi*np.cumsum(9000*np.exp(-np.arange(n)/SR/.07)+60)/SR)*env(n,.001,.12),59.2,.4)
+if K=='podcast':
+    m.add(filt(noise(31),[300,5000],'band'),0,.006)                                        # tape bed
+    for i in range(34): m.add(tick(2500+rng.random()*3000,.004),rng.random()*58,.22,rng.random()-.5,.02)
+    for q in(0,20,33): m.add(beep(880,.1),q,.16); m.add(beep(1320,.12),q+.22,.14)           # record arm / on air
+    n=int(.7*SR);p=np.linspace(0,1,n); m.add(np.sin(2*np.pi*np.cumsum(330*(1-p)**1.5+30)/SR)*(1-p)*.8,15,.35)   # tape stop on "stay."
+    for q in(52.4,52.9): m.add(sum(beep(f,.2) for f in(440,480))*.5,q,.22)                  # line 1 ringing
+if K=='studio':
+    for b,d in((0,2),(4,3),(15,4),(52,5)): m.add(hum(d),b,.16)
+    x=hum(3.6)[::-1]; m.add(x,35,.5)                                                       # mains hum climbs with the tension
+    for b in(38,38.5,39,39.5,40,40.5,41,41.5): m.add(filt(noise(.3),1200,'high')*env(int(.3*SR),.0005,.05),b,.5,0,.5)   # flash pops
+    n=int(1.6*SR);p=np.linspace(0,1,n); m.add(np.sin(2*np.pi*np.cumsum(3000+6000*p**.5)/SR)*p*np.sin(np.pi*p),36.5,.05)
+    for i in range(5): m.add(snip(),42+i*.11,.8-.1*i,(i-2)*.4,.4)
 y=m.out(); out='arc' if K=='arc' else K+'_full'
 i=int(41.75*B*SR); j=int(42*B*SR); y[i:j]*=np.linspace(1,0,j-i)[:,None]**6      # the gap before the hit
 with wave.open(f'output/{out}.wav','wb') as w: w.setparams((2,2,SR,0,'NONE','')); w.writeframes((y*32767).astype('<i2').tobytes())

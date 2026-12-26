@@ -23,6 +23,8 @@ def pluck(m,d=.16,kind='mallet'):
     n=int(.9*SR); t=np.arange(n)/SR; f=hz(m)
     if kind=='mallet': x=np.sin(2*np.pi*f*t)+.35*np.sin(2*np.pi*4*f*t)*np.exp(-t/.03)
     elif kind=='fm': x=np.sin(2*np.pi*f*t+2.2*np.exp(-t/.06)*np.sin(2*np.pi*2*f*t))
+    elif kind=='keys': x=np.sin(2*np.pi*f*t+1.1*np.exp(-t/.18)*np.sin(2*np.pi*f*t))*(1+.18*np.sin(2*np.pi*5*t)); d*=2.2
+    elif kind=='glass': x=np.sin(2*np.pi*f*2*t)*.7+.35*np.sin(2*np.pi*5.4*f*t)*np.exp(-t/.08)+.3*np.sin(2*np.pi*f*t); d*=2.6
     elif kind=='bounce': x=np.sin(2*np.pi*np.cumsum(f*(1+.25*np.exp(-t/.02)))/SR)+.2*np.sin(4*np.pi*f*t)
     elif kind=='wood': x=np.sin(2*np.pi*f*t)*.8+.6*np.sin(2*np.pi*2.76*f*t)*np.exp(-t/.02)+.2*rng.standard_normal(n)*np.exp(-t/.006)
     else: x=np.sign(np.sin(2*np.pi*f*t))*.35; x=filt(x,3500,'low')
@@ -46,6 +48,8 @@ S={ # instrument, root, chord degrees, motif (8th-note steps, None = rest)
  'waveform':('fm',57,[0,5,7,12],[0,0,None,2,None,1,None,3]),
  'keyframe':('bounce',64,[0,4,7,11],[0,2,None,3,None,2,1,None]),
  'cutpaste':('wood',60,[0,2,7,9],[0,None,1,0,2,None,3,1]),
+ 'podcast':('keys',58,[0,3,7,10],[0,None,2,None,3,None,1,2]),
+ 'studio':('glass',55,[0,3,7,14],[0,None,None,2,None,3,None,1]),
  'broadcast':('pulse',59,[0,3,5,10],[0,None,None,2,3,None,1,None])}
 def make(k):
     inst,root,ch,mot=S[k]; m=Mix()
