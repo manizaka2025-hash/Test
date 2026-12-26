@@ -89,7 +89,11 @@ SC.cutpaste_full=(b0,t0)=>{const mat='#0F5B4E',wh='#FBFAF5',ye='#FFC933',re='#E5
 };
 
 /* BROADCAST: a late-night channel whose signal carries the arc */
-SC.broadcast_full=(b,t)=>{const am='#FFB21A',cr='#FFE7B8',bk='#0C0704',rd='#FF3A20',F='VT',fr=Math.floor(t*30),i=segAt(b),[s,e,ln,sp]=SCRIPT[i],lb=b-s,U=ln.map(x=>x.toUpperCase().replace('’',"'")),k=sp=='mont'?cutAt(b):0;
+// v2 timing: longer lines hold longer; warp() maps the 76-beat cut back to the 60-beat story curve
+const LEN2=[1,1,1,1,4,1,2,2,1,1,5,1,3,1,3,4,4,4,4,3,1,4,6,4,6,8],SCRIPT2=(()=>{let s=0;return SCRIPT.map((c,i)=>{const o=[s,s+LEN2[i],...c.slice(2)];s+=LEN2[i];return o})})();
+const warp2=b=>{b=clamp(b,0,76);let i=SCRIPT2.findIndex(c=>b<c[1]);if(i<0)return 60;const n=SCRIPT2[i],o=SCRIPT[i];return o[0]+(b-n[0])/(n[1]-n[0])*(o[1]-o[0])};
+SC.broadcast_full=(b,t)=>bcast(b,t,SCRIPT,60,v=>v);SC.broadcast_v2=(b,t)=>bcast(b,t,SCRIPT2,76,warp2);
+const bcast=(b,t,SCR,END,wp)=>{const am='#FFB21A',cr='#FFE7B8',bk='#0C0704',rd='#FF3A20',F='VT',fr=Math.floor(t*30),i=Math.max(0,b>=END?SCR.length-1:SCR.findIndex(c=>b>=c[0]&&b<c[1])),[s,e,ln,sp]=SCR[i],lb=b-s,U=ln.map(x=>x.toUpperCase().replace('’',"'")),k=sp=='mont'?cutAt(wp(b)):0;
  if(k==11){rect(0,0,W,H,'#000');return}
  const barsC=['#D8D3C6','#D9C21A','#1CB5B0','#25A83A','#B52AA0','#C7301F','#2433B0'];let gl=Math.max(0,1-P(b,s,.22))*.75;if(sp=='mont')gl=.5;if(sp=='tension')gl=.25+.75*lb;if(sp=='tidy')gl=1-P(lb,0,2);if(sp=='stay')gl=lb<.2?.5:0;
  const inv=[3,6,9,14,23].includes(i);
@@ -108,9 +112,9 @@ SC.broadcast_full=(b,t)=>{const am='#FFB21A',cr='#FFE7B8',bk='#0C0704',rd='#FF3A
    if(lb>2.4){fit(ME.handle,880,F,400,0,'normal',130);const n=Math.floor(P(lb,2.4,1.7)*ME.handle.length);T(ME.handle.slice(0,n)+(fr%16<8?'_':''),90,1010,cr,'left')}if(lb>4){fit(NAME.toUpperCase(),900,F,400,0,'normal',140);T(NAME.toUpperCase().slice(0,Math.floor(P(lb,4,1)*NAME.length)),90,1150,am,'left')}}
   else lines(U,lb,760,c,l);
   if(sp!='mont'&&sp!='dm'&&sp!='pay'){setF(64,F);const hold=sp=='stay'?Math.floor(15*B*30):fr;T(sp=='stay'?'':'▶ PLAY',90,300,c,'left');T('CH '+String(i+1).padStart(2,'0'),990,300,c,'right');T(`00:${String(Math.floor(hold/30)).padStart(2,'0')}:${String(hold%30).padStart(2,'0')}`,90,1330,c,'left');
-   const bd=bendAt(b),Y=v=>1600-Math.round(lerp(.25,ten(v),bd)*30)*7;for(let v=0;v<60;v+=1){const on=v<=b;rect(90+v*15,Y(v),13,12,on?l:inv?'rgba(12,7,4,.35)':'#5E3806');if(on&&v%1==0)rect(90+v*15,Y(v)+14,13,1612-Y(v),inv?'rgba(12,7,4,.18)':'rgba(255,178,26,.16)')}rect(90+b*15-8,Y(b)-10,26,30,inv?bk:rd)}
+   const bd=bendAt(b),Y=v=>1600-Math.round(lerp(.25,ten(wp(v)),bd)*30)*7;const pw=900/END;for(let v=0;v<END;v+=1){const on=v<=b;rect(90+v*pw,Y(v),pw-2,12,on?l:inv?'rgba(12,7,4,.35)':'#5E3806');if(on&&v%1==0)rect(90+v*pw,Y(v)+14,pw-2,1612-Y(v),inv?'rgba(12,7,4,.18)':'rgba(255,178,26,.16)')}rect(90+b*pw-8,Y(b)-10,26,30,inv?bk:rd)}
  });
- rect(0,0,W,H,'#000');g.save();const off=P(b,59.2,.5);if(off>0){g.translate(W/2,900);g.scale(off<.6?1:Math.max(.004,1-(off-.6)/.4),Math.max(.004,1-out(clamp(off/.6))));g.translate(-W/2,-900)}
+ rect(0,0,W,H,'#000');g.save();const off=P(b,END-.8,.5);if(off>0){g.translate(W/2,900);g.scale(off<.6?1:Math.max(.004,1-(off-.6)/.4),Math.max(.004,1-out(clamp(off/.6))));g.translate(-W/2,-900)}
  if(off<1){for(let y=0;y<H;y+=40){const tear=gl>.02?(rnd(y+fr)-.5)*220*gl*gl*(rnd(y*3+fr)>.45?1:0):0,tr=Math.abs(y-((t*420)%2400))<40?14:0;g.drawImage(cb,0,y,W,40,tear+tr,y,W,40)}const d=5+gl*22;sx.globalCompositeOperation='copy';sx.filter='blur(5px)';sx.drawImage(cb,0,0,270,480);g.globalCompositeOperation='screen';g.globalAlpha=.55;g.drawImage(sb,0,0,W,H);g.globalAlpha=.25;g.drawImage(cb,-d,0);g.drawImage(cb,d,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(off>.05)rect(0,0,W,H,`rgba(255,240,210,${off})`)}
  g.restore();g.fillStyle='rgba(0,0,0,.17)';for(let y=0;y<H;y+=6)g.fillRect(0,y,W,3);const v=g.createRadialGradient(W/2,900,500,W/2,960,1250);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.5)');rect(0,0,W,H,v)
 };
