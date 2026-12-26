@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"quality","type":"number","label":"Supersampling","description":"1 = fast preview, 2 = final","default":2,"min":1,"max":2,"step":1}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Tabuk - ink over 3D</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0b0b; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1920" data-height="1080" data-no-timeline>
+      <canvas id="stage" class="clip" data-start="0" data-duration="20" data-track-index="1"></canvas>
+    </div>
+    <script type="module" src="assets/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+{ "name": "tabuk-ink", "private": true, "type": "module", "scripts": { "preview": "npx hyperframes@0.10.74 preview", "check": "npx hyperframes@0.10.74 check", "render": "npx hyperframes@0.10.74 render" } }
