@@ -16,6 +16,6 @@ const at=(x,y,r,sx,sy,f)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(sx,sy??
 const clip=(x,y,w,h,f)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();f();g.restore()};
 const buf=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
 const into=(c,f)=>{const o=g;g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);f();g=o};
-const SC={};
-window.init=async(k,env)=>{ENV=env;await Promise.all(['800 20px Archivo','20px Anton','800 20px Bric','400 20px Bric','20px InstSerif','20px Mono','20px VT','20px Marker','20px Elite','20px Capra','20px Hand'].map(f=>document.fonts.load(f)));window.K=k};
+const SC={};window.PRE=[];
+window.init=async(k,env)=>{ENV=env;await Promise.all(['800 20px Archivo','20px Anton','800 20px Bric','400 20px Bric','20px InstSerif','20px Mono','20px VT','20px Marker','20px Elite','20px Capra','20px Hand'].map(f=>document.fonts.load(f)));for(const f of PRE)await f();window.K=k};
 window.frame=(i,fps)=>{const t=(i+.001)/fps;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';SC[K](t/B,t);return cv.toDataURL('image/jpeg',.94)};

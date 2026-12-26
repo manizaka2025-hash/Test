@@ -1,0 +1,1 @@
+cutouts.js: halftoned from Microsoft Fluent Emoji (3D), MIT licence, via the @lobehub/fluent-emoji-3d npm package. Regenerate with make_cutouts.py from the unpacked package folder.
