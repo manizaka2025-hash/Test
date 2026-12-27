@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:K;src:url(assets/kiwari-light.woff2)}@font-face{font-family:KU;src:url(assets/kiwari-ultra-bold.woff2)}
+*{box-sizing:border-box;margin:0}body{background:transparent;color:#fff;font:300 30px/1.3 K}body>div{position:relative;overflow:hidden;margin-bottom:20px}b{font-weight:400;font-family:KU}
+.g{background:linear-gradient(180deg,#fff 30%,#ffbd8c 98%);-webkit-background-clip:text;color:transparent;font-family:KU}
+.top{position:absolute;left:0;right:0;top:0;height:84px;border-bottom:2px solid #f4792040;display:flex;align-items:center;padding:0 40px}.top svg{height:20px;width:330px}.top em{margin-left:auto;font:22px KU;color:#ffb380}
+#win{width:1180px;height:760px}#win small{position:absolute;left:62px;top:150px;font:24px KU;color:#f47920;text-transform:uppercase}#win>b{position:absolute;left:60px;top:196px;font-size:66px;line-height:1.04}#win p{position:absolute;left:62px;top:440px;font-size:28px;color:#d9c8bc}
+#mon{position:absolute;left:590px;width:546px;top:122px;text-align:center;font:30px KU}#dow{position:absolute;left:590px;top:190px;display:grid;grid-template-columns:repeat(7,78px);justify-items:center;font-size:18px;color:#a58f80}
+#gr{position:absolute;left:590px;top:238px;display:grid;grid-template-columns:repeat(7,78px);grid-auto-rows:78px;place-items:center;font-size:25px;color:#7b6b60}#gr .a{width:64px;height:64px;border-radius:50%;background:#f479202b;box-shadow:inset 0 0 0 2px #f4792060;color:#fff;display:grid;place-items:center;font-family:KU}
+#d{width:100px;height:100px;display:grid;place-items:center;font:36px KU}
+#dial{width:560px;height:480px;text-align:center}#dial b{display:block;font-size:280px;line-height:.95;margin-top:66px}#dial i{position:absolute;left:0;right:0;font-style:normal;font-family:KU;font-size:36px;color:#ffc79f}
+.p{width:320px;height:100px;display:grid;place-items:center;font:34px KU}
+#form{width:820px;height:720px;padding:0 60px}#bar{margin-top:52px;height:104px;border-radius:30px;background:linear-gradient(180deg,#ff943f,#f47920);color:#000;display:grid;place-items:center;font:38px KU}
+#form label{display:block;font:24px KU;margin-top:28px;color:#ffc79f}.in{height:84px;margin-top:8px;border:2px solid #f4792066;border-radius:20px;background:#0005}
+#btn{width:700px;height:104px;display:grid;place-items:center;font:36px KU;color:#000}
+.h{width:1500px;height:150px;text-align:center;font-size:92px;line-height:1.25;padding-top:12px}
+.k{width:860px;height:260px;text-align:center;font-size:92px;line-height:1.08;padding-top:26px}
+#ok{width:900px;height:300px;text-align:center;padding-top:20px}#ok b{display:block;font-size:104px;line-height:1.1}#ok span{font-size:36px;color:#ffd9bf}
+#tick{width:260px;height:260px}#tick path{fill:none;stroke:#000;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+#go{width:720px;height:112px;display:grid;place-items:center;font:36px KU;color:#000}
+#wm{width:1262px;height:77px}#wm svg{display:block;width:1262px;height:77px}
+.co{width:400px;height:400px}.co img{width:400px;height:400px;display:block}
+</style>
+<div id=win><div class=top><span class=lg></span><em>Free Consult Call</em></div><small>Step 1</small><b class=g>Pick a day<br>that works.</b><p>Flexible scheduling.<br>Immediate openings.</p><div id=mon>January 2027</div><div id=dow></div><div id=gr></div></div>
+<div id=d>14</div><div id=dial><b class=g>14</b><i style="top:8px">Thursday</i><i style="top:348px">January 2027</i></div>
+<div class=p id=t0>9:00am</div><div class=p id=t1>9:30am</div><div class=p id=t2>10:00am</div><div class=p id=t3>11:30am</div><div class=p id=t4>1:00pm</div><div class=p id=t5>2:30pm</div>
+<div id=form><div id=bar>Thu, Jan 14 &nbsp;·&nbsp; 10:00am</div><label>Name<div class=in></div></label><label>Email<div class=in></div></label></div><div id=btn>Schedule Event</div>
+<div class='k g' id=k1>Face your<br>Inner Demons</div><div class='h g' id=h1>It starts with one free call.</div><div class='h g' id=h2>Choose your time.</div><div class='h g' id=h3>Name. Email. That’s it.</div><div class='h g' id=h4>Then meet your coach.</div>
+<div id=ok><b class=g>You’re booked.</b><span>Thu, Jan 14 &nbsp;·&nbsp; 10:00am</span></div><div id=tick><svg viewBox="0 0 100 100"><path d="M27 52 L43 68 L74 34"/></svg></div><div id=go>Book Your Free Consultation Call</div><div id=wm></div>
+<div class=co id=marc></div><div class=co id=josh></div><div class=co id=desmond></div><div class=co id=eugene></div><div class=co id=tim></div>
+<script src=logo.js></script><script>document.querySelector('.lg').innerHTML=LOGO;wm.innerHTML=LOGO;dow.innerHTML='Sun Mon Tue Wed Thu Fri Sat'.split(' ').map(d=>`<i style="font-style:normal">${d}</i>`).join('');
+gr.innerHTML='<i></i>'.repeat(5)+[...Array(31)].map((_,i)=>{const d=i+1;return d==14?'<i></i>':`<i style="font-style:normal" class="${[11,12,15,19,20,21,25,26,27,28].includes(d)?'a':''}">${d}</i>`}).join('');
+for(const e of document.querySelectorAll('.co'))e.innerHTML=`<img src=assets/c_${e.id}.png>`</script>

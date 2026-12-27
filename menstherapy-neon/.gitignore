@@ -1,0 +1,9 @@
+node_modules
+package-lock.json
+assets/
+tex/
+bundle.js
+output/*
+!output/menstherapy-neon.mp4
+logo.js
+tex.js
