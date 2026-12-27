@@ -1,5 +1,5 @@
 /* three.js reel: one toy-world stage per phrase. Uses globals from core.js / full.js (timing helpers, script). */
-import * as K from './kit.js';const{THREE,C,PAL,M,mesh,grp,word,RB,cy,sp,to}=K;const PI=Math.PI;
+import * as K from './kit.js';import './typewriter.js';const{THREE,C,PAL,M,mesh,grp,word,RB,cy,sp,to}=K;const PI=Math.PI;
 let S,wall,floor,cur,bgT,bgC;const St={};
 const bnc=p=>{p=clamp(p);const n=7.5625,d=2.75;return p<1/d?n*p*p:p<2/d?n*(p-=1.5/d)*p+.75:p<2.5/d?n*(p-=2.25/d)*p+.9375:n*(p-=2.625/d)*p+.984375};
 // ---------- how letters arrive ----------

@@ -2,7 +2,7 @@
 All synthesised. Every effect is placed from the same beat list the picture uses."""
 import json, wave, numpy as np
 import audio as a
-END=76; a.N=int(END*a.B*a.SR); from audio import *
+END=getattr(a,'KIT_END',76); GAP=getattr(a,'KIT_GAP',(51.75,52)); a.N=int(END*a.B*a.SR); from audio import *
 r=np.random.default_rng(21); N=a.N
 TXT=['CLEAN','CUTS','MAKE A','VIDEO','TIDY.','A','STORY','ARC','MAKES','PEOPLE','STAY.',"I'M A",'CONTENT|STRATEGIST','AND','VIDEO|EDITOR','WHO SHAPES|FOOTAGE','AROUND|NARRATIVE|ARCS','AND VIEWER|PSYCHOLOGY:','HOW TO','WHEN|TO BUILD','TENSION','','AND WHERE|TO PAY|IT OFF.',"WOULD|YOU LIKE A|FEW IDEAS","ON HOW I'D|APPROACH|ONE OF YOUR|VIDEOS?",'DM NOW']
 LEN=[1,1,1,1,4,1,2,2,1,1,5,1,3,1,3,4,4,4,4,3,1,4,6,4,6,8]; ST=np.r_[0,np.cumsum(LEN)][:-1]
@@ -46,11 +46,11 @@ def master(name,auto):
     e=np.abs(X).max(1);k=int(.006*SR);e=np.maximum.reduceat(e,np.arange(0,N,k));g=np.zeros(len(e));v=0.
     for i,q in enumerate(e): v=max(q,v*np.exp(-k/SR/.14));g[i]=1-.62*min(1,v/.6)
     g=np.interp(np.arange(N),np.arange(len(g))*k,g);M*=.62*g[:,None]
-    Y=M+X*1.0;i,j=int(51.75*B*SR),int(52*B*SR);Y[i:j]*=np.linspace(1,0,j-i)[:,None]**8
+    Y=M+X*1.0;i,j=int(GAP[0]*B*SR),int(GAP[1]*B*SR);Y[i:j]*=np.linspace(1,0,j-i)[:,None]**8
     Y=np.tanh(Y*1.75);Y=Y-np.stack([filt(Y[:,c],24,'low') for c in(0,1)],1);Y*=.84/np.abs(Y).max();Y[-int(.05*SR):]*=np.linspace(1,0,int(.05*SR))[:,None]
     def save(p,y):
         with wave.open(p,'wb') as w: w.setparams((2,2,SR,0,'NONE',''));w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes())
     save('output/'+name+'.wav',Y);save('output/'+name+'_sfx_only.wav',X*.84/np.abs(X).max())
     mono=np.abs(Y).max(1);h=SR//120;json.dump([round(float(v),3) for v in mono[:N//h*h].reshape(-1,h).max(1)],open('output/'+name+'.env.json','w'))
     rm=lambda z,b,l:float(np.sqrt((z[int(b*B*SR):int((b+l)*B*SR)]**2).mean()))
-    print('dur',N/SR,'| rms/4b mix',[round(rm(Y,b,4),2) for b in range(0,76,4)]);print('sfx-music dB',[round(20*np.log10(rm(X,b,4)/rm(M,b,4))) for b in range(0,76,4)]);print('L/R corr',round(float(np.corrcoef(Y.T)[0,1]),2),'crest dB',round(float(20*np.log10(np.abs(Y).max()/np.sqrt((Y**2).mean()))),1))
+    print('dur',N/SR,'| rms/4b mix',[round(rm(Y,b,4),2) for b in range(0,END-3,4)]);print('sfx-music dB',[round(20*np.log10(rm(X,b,4)/rm(M,b,4))) for b in range(0,END-3,4)]);print('L/R corr',round(float(np.corrcoef(Y.T)[0,1]),2),'crest dB',round(float(20*np.log10(np.abs(Y).max()/np.sqrt((Y**2).mean()))),1))
