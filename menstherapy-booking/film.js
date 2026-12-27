@@ -26,15 +26,7 @@ scene('s5',16.4,22.9,[...outof('#bar',.62,3),...into('#btn',.52,4)]);
 scene('s6',21.9,27.2,[...outof('#chk',.6,4),...into('#chk',.55,5)]);
 scene('s7',26.2,32,[...outof('#co2',1.02,5),...into('#avail',.45,6)]);
 scene('s8',31,38,[...outof('#em8',.62,6),{t:37,s:1.03,e:E.lin}]);
-[['#em1','#win'],['#cta','#cal'],['#day14','#tile'],['#sl2','#bar'],['#btn','#chk'],['#chk','#co2'],['#avail','#em8']].forEach(([a,b],i)=>morph(...M[i],a,b,[{glow:1},{col:[.1,.6]},{},{},{col:[0,.3],glow:1},{col:[.05,.45]},{col:[.4,.85],glow:1}][i]));
-
-// ---------- animation helpers ----------
-const rise=(root,t0,st=.09,d=.85)=>{const L=[...document.querySelectorAll(root+' .ln>span')];tick(t=>L.forEach((e,i)=>{const p=seg(t,t0+i*st,d);e.style.transform=`translateY(${(1-p)*115}%) rotate(${(1-p)*3}deg)`}))};
-const pop=(els,t0,st=.05,d=.6,y=40,s0=.9)=>tick(t=>els.forEach((e,i)=>{const p=seg(t,t0+i*st,d);e.style.opacity=clamp(p*1.6);e.style.transform=`translateY(${(1-p)*y}px) scale(${lerp(s0,1,p)})`}));
-const cursor=(sel,keys,click)=>{const c=$(sel),u=c.querySelector('u'),g=c.querySelector('svg');tick(t=>{keys.forEach(k=>{if(typeof k[1]==='string'){const e=$(k[1]),q=localRect(e,e.closest('.scene'));k.splice(1,3,q.x+q.w*k[2],q.y+q.h*k[3])}});let i=0;while(i<keys.length-1&&t>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1]||a,p=b===a?1:E.io(clamp((t-a[0])/(b[0]-a[0])));
-  const x=lerp(a[1],b[1],p),y=lerp(a[2],b[2],p)-Math.sin(p*Math.PI)*46;c.style.transform=`translate(${x}px,${y}px)`;c.style.opacity=clamp((t-keys[0][0])/.25)*(1-clamp((t-click-.25)/.3));
-  const k=Math.sin(clamp((t-click+.09)/.24)*Math.PI);g.style.transform=`scale(${1-.18*k})`;g.style.transformOrigin='3px 3px';const r=clamp((t-click)/.6);u.style.opacity=r>0&&r<1?1-r:0;u.style.transform=`scale(${E.out(r)*1.2})`})};
-const press=(sel,click,extra)=>tick(t=>{const k=Math.sin(clamp((t-click+.08)/.3)*Math.PI);$(sel).style.transform=`scale(${1-.06*k})`;extra&&extra($(sel),t>=click)});
+[['#em1','#win'],['#cta','#cal'],['#day14','#tile'],['#sl2','#bar'],['#btn','#chk'],['#chk','#co2'],['#avail','#em8']].forEach(([a,b],i)=>morph(...M[i],a,b,[{glow:'244,121,32'},{col:[.1,.6]},{},{},{col:[0,.3],glow:'244,121,32'},{col:[.05,.45]},{col:[.4,.85],glow:'244,121,32'}][i]));
 
 // ---------- backgrounds ----------
 tick(t=>{$('#dark i').style.transform=`scale(${1.02+.05*Math.sin(t*.35)}) translate(${Math.sin(t*.2)*14}px,${Math.cos(t*.17)*10}px)`;$('#dark b').style.opacity=.75+.25*Math.sin(t*1.1);

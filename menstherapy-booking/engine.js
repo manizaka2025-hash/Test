@@ -42,9 +42,17 @@ function seek(T){const t=T-F.off;
   const q=(t-m.t0)/(m.t1-m.t0),p=E.io(q),A=toScreen(m.ra,camAt(m.sa,t)),B=toScreen(m.rb,camAt(m.sb,t));
   const pw=E.io(Math.pow(q,.92)),ph=E.io(Math.pow(q,1.14)),w=lerp(A.w,B.w,pw),h=lerp(A.h,B.h,ph),cx=lerp(A.x+A.w/2,B.x+B.w/2,p),cy=lerp(A.y+A.h/2,B.y+B.h/2,p)+Math.sin(p*Math.PI)*(m.arc||0);
   const col=m.ca.bg.map((v,i)=>lerp(v,m.cb.bg[i],m.col?E.lin(clamp((q-m.col[0])/(m.col[1]-m.col[0]))):p)),r=lerp(m.ca.r*A.s,m.cb.r*B.s,p);
-  m.p.style.cssText=`display:block;left:${cx-w/2}px;top:${cy-h/2}px;width:${w}px;height:${h}px;border-radius:${r}px;background:rgba(${col.map((v,i)=>i<3?Math.round(v):v)});box-shadow:0 ${40*Math.sin(q*Math.PI)}px ${110*Math.sin(q*Math.PI)}px rgba(0,0,0,${.45*Math.sin(q*Math.PI)})${m.glow?`,0 0 0 3px rgba(244,121,32,${Math.sin(q*Math.PI)}),0 0 90px rgba(244,121,32,${.55*Math.sin(q*Math.PI)})`:''}`;
+  m.p.style.cssText=`display:block;left:${cx-w/2}px;top:${cy-h/2}px;width:${w}px;height:${h}px;border-radius:${r}px;background:rgba(${col.map((v,i)=>i<3?Math.round(v):v)});box-shadow:0 ${40*Math.sin(q*Math.PI)}px ${110*Math.sin(q*Math.PI)}px rgba(0,0,0,${.45*Math.sin(q*Math.PI)})${m.glow?`,0 0 0 3px rgba(${m.glow},${Math.sin(q*Math.PI)}),0 0 90px rgba(${m.glow},${.55*Math.sin(q*Math.PI)})`:''}`;
   const put=(k,R,o)=>{const s=Math.min(w/R.w,h/R.h);k.style.transform=`translate(${(w-R.w*s)/2}px,${(h-R.h*s)/2}px) scale(${s})`;k.style.opacity=o};
   put(m.ka,m.ra,1-E.soft(clamp((q-.05)/.42)));put(m.kb,m.rb,E.soft(clamp((q-.36)/.42)));
   m.sa.el.style.opacity=1-E.soft(clamp(q/.34));m.sb.el.style.opacity=E.soft(clamp((q-.45)/.5))}
 }
+// ---------- animation helpers ----------
+const rise=(root,t0,st=.09,d=.85)=>{const L=[...document.querySelectorAll(root+' .ln>span')];tick(t=>L.forEach((e,i)=>{const p=seg(t,t0+i*st,d);e.style.transform=`translateY(${(1-p)*(F.riseY||115)}%) rotate(${(1-p)*3}deg)`}))};
+const pop=(els,t0,st=.05,d=.6,y=40,s0=.9)=>tick(t=>els.forEach((e,i)=>{const p=seg(t,t0+i*st,d);e.style.opacity=clamp(p*1.6);e.style.transform=`translateY(${(1-p)*y}px) scale(${lerp(s0,1,p)})`}));
+const cursor=(sel,keys,click)=>{const c=$(sel),u=c.querySelector('u'),g=c.querySelector('svg');tick(t=>{keys.forEach(k=>{if(typeof k[1]==='string'){const e=$(k[1]),q=localRect(e,e.closest('.scene'));k.splice(1,3,q.x+q.w*k[2],q.y+q.h*k[3])}});let i=0;while(i<keys.length-1&&t>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1]||a,p=b===a?1:E.io(clamp((t-a[0])/(b[0]-a[0])));
+  const x=lerp(a[1],b[1],p),y=lerp(a[2],b[2],p)-Math.sin(p*Math.PI)*46;c.style.transform=`translate(${x}px,${y}px)`;c.style.opacity=clamp((t-keys[0][0])/.25)*(1-clamp((t-click-.25)/.3));
+  const k=Math.sin(clamp((t-click+.09)/.24)*Math.PI);g.style.transform=`scale(${1-.18*k})`;g.style.transformOrigin='3px 3px';const r=clamp((t-click)/.6);u.style.opacity=r>0&&r<1?1-r:0;u.style.transform=`scale(${E.out(r)*1.2})`})};
+const press=(sel,click,extra)=>tick(t=>{const k=Math.sin(clamp((t-click+.08)/.3)*Math.PI);$(sel).style.transform=`scale(${1-.06*k})`;extra&&extra($(sel),t>=click)});
+
 window.F=F;window.seek=seek;window.initFilm=init;
