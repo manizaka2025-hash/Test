@@ -22,6 +22,9 @@ TOTAL = _t
 sm = lambda x: (lambda c: c*c*(3-2*c))(np.clip(x, 0, 1))
 PASSGAP = 7
 
+def simframes(st):      # 50k bodies: Bullet needs >10 GB beyond ~62 frames, and the pile has settled by then
+    fr = st['rew']-st['rel']+2; return min(fr, 62) if st['N'] >= 50000 else fr
+
 def load(st):
     if 'cuts' in st: return st
     z = np.load(f"{W}/s{st['N']}.npz"); st.update({k: z[k] for k in z.files})
@@ -34,7 +37,7 @@ def load(st):
     st['cuts'] = P; st['cax'] = ax; st['cpos'] = np.array([d for _, d in P])
     st['sim'] = None
     f = f"{W}/sim{st['N']}.bin"
-    need = (st['rel'] and st['rew']-st['rel']+2)*st['N']*28
+    need = simframes(st)*st['N']*28
     if os.path.exists(f) and os.path.getsize(f) == need: st['sim'] = np.fromfile(f, 'f4').reshape(-1, st['N'], 7)
     return st
 
@@ -90,7 +93,9 @@ def poses(st, t):
         u = (t-st['rew'])/(st['len']-2-st['rew']); s = end*(1-sm(u/.74))
         if u >= .74: return offsets(st, st['rel'], 1-sm((u-.74)/.26)) + base, I
     if n <= 4: return opened(st, spring(s) if t < st['rew'] else spring(end)*s/end)
-    s = min(s, len(st['sim'])-1.001); i = int(s); f = s-i
+    k = len(st['sim'])-1.; k0 = k-11
+    if k < end and s > k0: s = k0 + 11*(1-np.exp(-(s-k0)/11))      # short sim: ease the last drift to rest
+    s = min(s, k-.001); i = int(s); f = s-i
     A, B = st['sim'][i], st['sim'][i+1]; qa, qb = A[:, 3:], B[:, 3:]
     qb = qb*np.where((qa*qb).sum(1) < 0, -1, 1)[:, None]; q = qa*(1-f)+qb*f
     q = (q/np.linalg.norm(q, axis=1, keepdims=True)).astype(float); p = (A[:, :3]*(1-f)+B[:, :3]*f).astype(float)
@@ -151,7 +156,7 @@ if __name__ == "__main__":      # run the sims, all stages at once
                 v = np.unique(np.round(st['v'][b[i]:b[i+1]], 6), axis=0) - st['cen'][i]; e = np.ptp(v, axis=0)
                 if len(v) > 40: v = v[np.unique(np.argmax(v @ np.random.default_rng(1).normal(size=(3, 60)), axis=0))]
                 f.write(struct.pack('4fi', *pos[i], np.prod(e)*.6, len(v))); f.write(v.astype('f4').tobytes())
-        sub, bu, up, g = P[N]; fr = st['rew']-st['rel']+2
+        sub, bu, up, g = P[N]; fr = simframes(st)
         pr.append(subprocess.Popen([f"{W}/sim", f"{W}/hull{N}.bin", f"{W}/sim{N}.bin", *map(str, (fr, sub, bu, up, g, N))]))
     for p in pr: assert p.wait() == 0
     for st in STAGES:
