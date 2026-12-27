@@ -115,9 +115,9 @@ SC.broadcast=(b,t)=>{const am='#FFB21A',bk='#0C0704',F='VT',fr=Math.floor(t*30),
  const bars=['#D8D3C6','#D9C21A','#1CB5B0','#25A83A','#B52AA0','#C7301F','#2433B0'];
  const osd=(tl,tr)=>{setF(64,F);T(tl,90,300,am,'left');T(tr,990,300,am,'right');const f=fr%30;T(`00:0${Math.floor(t)}:${String(f).padStart(2,'0')}`,90,1540,am,'left')};
  into(cb,()=>{rect(0,0,W,H,bk);
-  if(b<3){const n=3-Math.floor(b),p=b%1;rect(0,0,W,H,'#CFC6B2');g.fillStyle='rgba(12,7,4,.42)';g.beginPath();g.moveTo(W/2,900);g.arc(W/2,900,1500,-Math.PI/2,-Math.PI/2+p*6.283);g.fill();line(0,900,W,900,bk,6);line(W/2,0,W/2,H,bk,6);circ(W/2,900,430,bk,10);circ(W/2,900,380,bk,10);setF(900,F);T(n,W/2+20,900,bk,'center','middle')
+  if(b<3){const n=3-Math.floor(b),p=b%1;rect(0,0,W,H,'#CFC6B2');g.fillStyle='rgba(12,7,4,.42)';g.beginPath();g.moveTo(W/2,900);g.arc(W/2,900,1500,-Math.PI/2,-Math.PI/2+p*6.283);g.fill();line(0,900,W,900,bk,6);line(W/2,0,W/2,H,bk,6);circ(W/2,900,430,bk,10);circ(W/2,900,380,bk,10);if(window.HEADSHOT){setF(300,F);for(const x of[190,900])T(n,x,430,bk,'center','middle')}else{setF(900,F);T(n,W/2+20,900,bk,'center','middle')}
    if(b>2){setF(96,F);T('STAND BY',W/2,1480,bk)}
-  }else if(b<7){osd('▶ PLAY','CH 03');ME.name.forEach((n,i)=>{if(b<4+i)return;const cnt=Math.floor((b-4-i)*18)+1,s=n.toUpperCase();fit(s,900,F,400,0,'normal',430);T(s.slice(0,cnt),90,810+i*290,am,'left')});setF(150,F);T("I'M"+(fr%16<8?'_':''),90,520,'#FFE7B8','left');
+  }else if(b<7){osd('▶ PLAY','CH 03');ME.name.forEach((n,i)=>{if(b<4+i)return;const cnt=Math.floor((b-4-i)*18)+1,s=n.toUpperCase();if(window.HEADSHOT){setF(330,F);T(s.slice(0,cnt),90,1062+i*202,i==2?'#FFE7B8':am,'left');return}fit(s,900,F,400,0,'normal',430);T(s.slice(0,cnt),90,810+i*290,am,'left')});setF(150,F);T("I'M"+(fr%16<8?'_':''),90,520,'#FFE7B8','left');
   }else if(b<11){const i=Math.floor(b-7),s=(ME.roles[i]||'On air').toUpperCase().split(' ');osd('INPUT '+(i+1),'CH 0'+(i+4));
    if(i==0){bars.forEach((c,j)=>rect(90+j*900/7,380,900/7+1,430,c))}
    if(i==1)for(let j=0;j<18;j++){const a=Math.ceil(lvl(Math.max(0,t-j*.012))*(.5+.6*rnd(j+fr%5))*16);for(let q=0;q<a&&q<16;q++)rect(90+j*50.5,790-q*26,40,18,q>12?'#FF4A2A':q>9?'#FFE7B8':am)}
