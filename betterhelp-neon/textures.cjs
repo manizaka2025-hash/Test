@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),path=require('path');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:1200},deviceScaleFactor:2});await p.goto('file://'+path.join(__dirname,'cards.html'));await p.evaluate(()=>document.fonts.ready);
+for(const e of await p.$$('body>div')){const id=await e.getAttribute('id');await e.screenshot({path:path.join(__dirname,'tex',id+'.png'),omitBackground:true})}await b.close()})()
