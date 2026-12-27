@@ -151,9 +151,9 @@ add(sauropod('#7a4fb0'), -13, -30, .25, 1.05, .9, 1.1); add(sauropod('#8a5cc0'),
 const cRex = rex('#24489c', '#ffd9a0'); coast.add(cRex); const fly = [0, 1, 2, 3].map((i) => { const p = ptero(i % 2 ? '#a83a5c' : '#7a3a6c'); p.scale.setScalar(1.1 + .3 * i % .7); coast.add(p); return p; });
 
 // ---------- text layer
-const txt = (s, x, y, size, col = '#fff', al = 'left', w = 900) => { c.font = `${w} ${size}px Archivo`; c.textAlign = al; c.fillStyle = col; c.fillText(s, x, y); };
+const txt = (s, x, y, size, col = '#fff', al = 'left', w = 900) => { c.font = `${w} ${size}px Archivo`; c.textAlign = al; c.fillStyle = col; c.shadowColor = 'rgba(8,20,90,.5)'; c.shadowBlur = 16; c.shadowOffsetY = 2; c.fillText(s, x, y); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; };
 const scr = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
-const label = (v, s, small, o, dx = 0, dy = -90) => { if (o <= 0) return; const [x, y] = scr(v), k = out(o), X = x + dx * k, Y = y + dy * k; c.globalAlpha = cl(o * 1.5); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); const al = dx > 20 ? 'left' : dx < -20 ? 'right' : 'center', pad = dx > 20 ? 14 : dx < -20 ? -14 : 0; txt(s, X + pad, Y + (dx ? 16 : -16), 62, '#fff', al); if (small) txt(small, X + pad, Y + (dx ? 58 : -82), 34, '#fff', al, 700); c.globalAlpha = 1; };
+const label = (v, s, small, o, dx = 0, dy = -90) => { if (o <= 0) return; const [x, y] = scr(v), k = out(o), X = x + dx * k, Y = y + dy * k; c.globalAlpha = cl(o * 1.5); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); const al = dx > 20 ? 'left' : dx < -20 ? 'right' : 'center', pad = dx > 20 ? 14 : dx < -20 ? -14 : 0; txt(s, X + pad, Y + (dx ? 16 : dy > 0 ? 60 : -16), 62, '#fff', al); if (small) txt(small, X + pad, Y + (dx ? 58 : -82), 34, '#fff', al, 700); c.globalAlpha = 1; };
 const win = (t, a, b, f = .35) => Math.min(cl((t - a) / f), cl((b - t) / f));
 const see = (a, b) => { cam.position.copy(a); cam.up.set(0, 1, 0); cam.lookAt(b); };
 const show = (s) => { gl.render(s, cam); c.drawImage(gl.domElement, 0, 0); };
@@ -218,5 +218,8 @@ function coastShot(t, close) {
   if (!close) { const o = win(t, 45.3, 49.1, .35), k = out((t - 45.3) / .5); c.save(); c.globalAlpha = o; txt('66 million', 110 - 60 * (1 - k), 890, 150); txt('years ago', 116 - 60 * (1 - k), 970, 74); c.restore(); }
 }
 await Promise.all([700, 900].map(async (w) => { const f = new FontFace('Archivo', `url(/assets/archivo-${w}.ttf)`, { weight: String(w) }); await f.load(); document.fonts.add(f); }));
-window.renderAt = (t) => { let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0] - 1e-6) i++; c.globalAlpha = 1; SHOTS[i][1](t); };
+const MARK = await (await fetch('/assets/voice/marks.json')).json(), VO = await (await fetch('/assets/voice/lines.json')).json();
+const more = (await import('./film2.js')).default({ T, V, C, W, H, c, cv, cam, gl, MARK, VO, cl, mix, io, out, ramp, rnd, path, mat, glow, flat, mesh, loft, pivot, eye, rex, trike, sauropod, ptero, mammal, human, rock, world, sunlight, stars, space, ast, sk1, sk2, sSun, earth, land, ocean, flood, stage, stL, floor, title, letters, sRex, sTri, sMam, sHum, coast, cL, height, waves, water, sunG, pine, fern, herd, cRex, fly, txt, scr, label, win, see, show, shade, lens, HZ });
+SHOTS.push(...more.shots); window.INFO = { heart: more.heart, FLASH: more.FLASH, BOOM: more.BOOM, ENDS: more.ENDS, starts: more.starts };
+window.renderAt = (t) => { more.reset(); let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0] - 1e-6) i++; c.globalAlpha = 1; SHOTS[i][1](t); };
 window.ready = true;

@@ -1,6 +1,6 @@
 // node src/render.js stills 1,5,9   |   node src/render.js frames <dir> [workers] [first] [last]
 const { chromium } = require(process.env.PW || 'playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), [mode, arg, n, first, last] = process.argv.slice(2), FPS = 30, DUR = 60;
+const root = path.join(__dirname, '..'), [mode, arg, n, first, last] = process.argv.slice(2), FPS = 30, DUR = 500;
 (async () => {
   const s = http.createServer((q, r) => { if (q.url === '/') { r.setHeader('content-type', 'text/html'); return r.end('<canvas id="c" width="1920" height="1080"></canvas><script type="module" src="/src/film.js"></script>'); } const f = path.join(root, path.normalize(q.url)); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', /js$/.test(f) ? 'text/javascript' : 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
