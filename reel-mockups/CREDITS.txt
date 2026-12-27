@@ -7,3 +7,4 @@ typewriter reel, sound (samples/): all CC0 1.0, no credit required
   impacts, drums, mechanical, risers, whooshes: SFX Kit by Wyzowl, via npm "@fastmotion/sfx"
 typewriter reel, music: original composition played by the MuseScore General soundfont (MIT; Debian package musescore-general-soundfont)
   samples/es-*: rendered with earshot 1.0.0 (MIT, github.com/Leonxlnx/earshot) from its models of public-domain recordings; no credit required
+  samples/face/*: rendered with earshot 1.0.0 (MIT), see above
