@@ -158,14 +158,15 @@ def knife(st, t):
 def camera(st, t):
     """returns (yaw deg, elev deg, visible width, look-at z)"""
     wide = {2: 4.75, 4: 4.5, 50: 4.9, 500: 4.9, 1000: 4.9, 10000: 5.1}.get(st['N'], 5) if not MELON else {2: 5.0, 4: 5.3}.get(st['N'], 5.7); tight = 3.75 if MELON else 3.15
-    if PINE: wide = {2: 4.5, 4: 5.0, 100: 5.3, 10000: 5.5, 1000000: 5.5, 10000000: 5.6}[st['N']]; tight = 4.05
-    k = sm((t-st['rel']+2)/(30 if st['N'] > 4 else 15))*(1-sm((t-st['rew'])/(st['len']-st['rew'])))
+    if PINE: wide = {2: 4.5, 4: 5.0, 100: 5.3, 10000: 5.5, 1000000: 6.1, 10000000: 6.7}[st['N']]; tight = 4.05
+    k = sm((t-st['rel']+2)/(20 if st['N'] >= DUST else 30 if st['N'] > 4 else 15))*(1-sm((t-st['rew'])/(st['len']-st['rew'])))
     el = {2: 44, 4: 46}.get(st['N'], 31) if PINE else {2: 34, 4: 38}.get(st['N'], 31); u = t/st['len']
     push = .25*sm(u/.4)*(1-sm((t-st['rew'])/(st['len']-st['rew'])))      # slow push during the cutting
     late = max(0, t-st['rel']-30)*.003*k
     w = (tight-push)*(1-k) + (wide-late)*k
     sway = np.sin(2*np.pi*u)*3.0
     imp = sum(np.exp(-(t-c)/2.2)*np.sin((t-c)*2.4) for c in [st['rel']+7] if t > c) if st['N'] > 4 else 0
+    st['camx'] = -.38*k if st['N'] >= DUST else 0.
     return 24+sway, 27+(el-27)*k + .22*imp, w, .82*(1-k)+.5*k
 
 if __name__ == "__main__":      # run the sims, all stages at once

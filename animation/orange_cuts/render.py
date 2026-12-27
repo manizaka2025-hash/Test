@@ -111,7 +111,7 @@ def groove(m, col, inner):
         v = [m.n('Value') for _ in range(4)]; GROOVE.append((a, [x.node for x in v])); x = m.n('SeparateXYZ', out=a, Vector=p)
         ph = m.f('ABSOLUTE', m.f('SUBTRACT', m.n('Math', {'operation': 'FRACT'}, i0=m.f('DIVIDE', m.f('SUBTRACT', x, v[0]), v[1])), .5))
         tot = m.f('MAXIMUM', tot, m.f('MULTIPLY', m.ss(ph, .36, .44), m.f('MULTIPLY', m.f('GREATER_THAN', x, v[2]), m.f('LESS_THAN', x, v[3]))))
-    return m.mix(m.f('MULTIPLY', tot, .75), col, inner)
+    return m.mix(m.f('MULTIPLY', tot, .42), col, inner)
 def set_groove(st, t):
     val = [(0., 1., 9., -9.)]*3
     if st['N'] >= T.DUST and t < st['rel']:
@@ -347,7 +347,7 @@ def place(F, st, t):
     for c in kn.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
         for k in c.keyframe_points: k.interpolation = 'LINEAR'
     yaw, el, w, lz = T.camera(st, t); D = w*cam.data.lens/24; y, e = math.radians(yaw), math.radians(el)
-    tgt = Vector((0, 0, lz)); cam.location = tgt+Vector((math.sin(y)*math.cos(e), -math.cos(y)*math.cos(e), math.sin(e)))*D
+    tgt = Vector((st.get('camx', 0.), 0, lz)); cam.location = tgt+Vector((math.sin(y)*math.cos(e), -math.cos(y)*math.cos(e), math.sin(e)))*D
     cam.rotation_euler = (tgt-cam.location).to_track_quat('-Z', 'Y').to_euler()
 for F in fr:
     dst = f"{out}/{F:05d}.png"
