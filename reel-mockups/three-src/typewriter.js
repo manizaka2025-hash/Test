@@ -37,10 +37,21 @@ const build=()=>{const k=K.setup();Object.assign(S,k);S.s.environmentIntensity=.
 const setBg=(a,b)=>{const x=S.bg.getContext('2d'),q=x.createRadialGradient(40,50,5,54,90,130);q.addColorStop(0,a);q.addColorStop(1,b);x.fillStyle=q;x.fillRect(0,0,108,192);S.bt.needsUpdate=true};
 // ink: uneven pressure, a soft bleed edge and a light emboss
 const stamp=(x,c,X,Y,p,red,sd,f=1)=>{x.save();x.translate(X+(rnd(sd)-.5)*p*7,Y+(rnd(sd+2)-.5)*p*11);x.rotate((rnd(sd+4)-.5)*.035);x.font=`${p*PX*1.62}px Elite`;x.textAlign='center';x.textBaseline='alphabetic';x.globalAlpha=.55*f;x.fillStyle='#fff';x.fillText(c,p*4,p*5);x.fillStyle=red?RED:INK;x.globalAlpha=.16*f;x.fillText(c,-p*3,p*3);x.globalAlpha=(.84+rnd(sd+6)*.14)*f;x.fillText(c,0,0);x.restore()};
+// ---------- living symbols: (row, column, beats since typed) -> [character, red?] ----------
+const beat=u=>Math.exp(-(u-Math.floor(u))*3.2);
+const cube=u=>{const f=Math.floor(u),e=spring?io(clamp((u-f)/.62)):0,ya=.62+(f+e)*PI/2,xa=.62+Math.sin(u*.8)*.12,s=1+.10*Math.sin(PI*e),cy_=Math.cos(ya),sy=Math.sin(ya),cx_=Math.cos(xa),sx=Math.sin(xa);
+ return(X,Y)=>{X/=s;Y/=s;const o=[X,Y,-9],d=[0,0,1];const inv=v=>{const y=v[1]*cx_+v[2]*sx,z=-v[1]*sx+v[2]*cx_;return[v[0]*cy_-z*sy,y,v[0]*sy+z*cy_]};const O=inv(o),D=inv(d);let t0=-1e9,t1=1e9,ax=0;for(let i=0;i<3;i++){const q=Math.abs(D[i])<1e-6?1e-6:D[i];let a=(-1-O[i])/q,c=(1-O[i])/q;if(a>c)[a,c]=[c,a];if(a>t0){t0=a;ax=i}t1=Math.min(t1,c)}if(t0>t1)return null;const h=O.map((v,i)=>v+D[i]*t0);const m=h.map(Math.abs).filter((_,i)=>i!=ax);return[ax,Math.max(...m),h]}};
+const ART={
+ video:(r,c,u)=>{const f=Math.floor(u),off=Math.round(24*(f+io(clamp((u-f)/.45)))),x=(c+off+23)%24;           // film pulled through the gate, a frame a beat
+  if(r==0||r==10)return x%4<2?['#']:null;if(r==1||r==9)return['=']; if(x==0)return['|'];const k=Math.abs(r-5),w=Math.round((4-k)*2.6+beat(u)*1.2);return k<4&&x>=7&&x<7+w?['#',1]:null},
+ audio:(r,c,u)=>{const k=Math.abs(r-5),e=Math.sin(PI*(c+.5)/27)**.7,h=e*(.22+.42*Math.abs(Math.sin(c*.83+u*2.9)*Math.cos(c*.37-u*2.1))+.62*beat(u*2)*(.35+.65*rnd(c*7+Math.floor(u*2)*31)))*5.6,ph=Math.floor((u*27/4)%27);
+  if(k==0)return[c==ph?'O':h>.7?'|':'-',c==ph];return k<=h?['|',c==ph]:c==ph?[':',1]:null},
+ motion:(r,c,u)=>{const q=S.cu&&S.cu.u===u?S.cu.f:(S.cu={u,f:cube(u)}).f,h=q((c-13)*.15/.62,(5-r)*.2/.62);if(!h)return null;const[ax,m]=h;return m>.80?['#']:ax==1?['.']:ax==0?['+',1]:[':']},
+ air:(r,c,u)=>{const d=Math.hypot((c-13)*.15,(5-r)*.2),R=.52+.12*beat(u);if(d<R)return['O',1];const w=.6+((u*1)%1)*1.25;return Math.abs(d-w)<.10?[(u%1)<.55?'o':'.',1]:null}};
 const sheet=(b,o)=>{const x=S.pc.getContext('2d'),w=S.pc.width,h=S.pc.height,Rl=o.roll??roll(b);x.globalAlpha=1;x.fillStyle=o.pap||'#EFE3C8';x.fillRect(0,0,w,h);const fo=((Rl*PX)%1024+1024)%1024;for(let y=-fo;y<h;y+=1024)x.drawImage(S.fib,0,y+0);
  const CY=d=>(SU-d)*PX,cx=X=>(X+PW/2)*PX;if(o.fn){o.fn(x,CY,cx);S.pt.needsUpdate=true;return}
  x.strokeStyle='rgba(195,42,28,.32)';x.lineWidth=3;x.beginPath();x.moveTo(cx(-2.75),0);x.lineTo(cx(-2.75),h);x.stroke();
- TW.L.forEach((l,i)=>{const d=Rl-l.y;if(d<-1.3||d>SU+.5||b<l.b-1e-6)return;[...l.t].forEach((c,j)=>{const tb=l.b+j*l.dt;if(c==' '||b<tb-1e-6)return;stamp(x,c,cx(colX(l,j)),CY(d),l.p,l.r,i*37+j)})});S.pt.needsUpdate=true};
+ TW.L.forEach((l,i)=>{const d=Rl-l.y;if(d<-1.3||d>SU+.5||b<l.b-1e-6)return;if(l.a){const u=Math.floor((b-l.s)*14)/14;for(let j=0;j<l.t.length;j++){if(b<l.b+j*l.dt-1e-6)break;const q=ART[l.a](l.n,j,u);if(q)stamp(x,q[0],cx(colX(l,j)),CY(d),l.p*1.12,q[1],l.n*37+j)}return}[...l.t].forEach((c,j)=>{const tb=l.b+j*l.dt;if(c==' '||b<tb-1e-6)return;stamp(x,c,cx(colX(l,j)),CY(d),l.p,l.r,i*37+j)})});S.pt.needsUpdate=true};
 const strikeV=(b,t0)=>{const u=(b-t0)*B;return u<-.075||u>.13?0:u<0?Math.pow((u+.075)/.075,2.2):1-out(u/.13)};
 const pose=(b,hits)=>{const mx=machX(b);S.m.position.x=mx;let lift=0,sh=0;const on={};for(const h of hits){const d=(b-h[0])*B;if(d<-.09||d>.3)continue;const v=strikeV(b,h[0]);for(const c of h[3]=='*'?'ABDULREHMNZK':h[3]){const k=c.toUpperCase();on[k]=Math.max(on[k]||0,v)}lift=Math.max(lift,d<0?P(d,-.07,.05):1-P(d,.05,.09));if(d>=0)sh=Math.max(sh,Math.exp(-d*26))}
  S.bars.forEach(q=>{const v=on[q.c]||0;q.g.quaternion.copy(q.qr).slerp(q.qs,v)});for(const c in S.keys)S.keys[c].position.y=S.keys[c].userData.y-.2*Math.min(1,(on[c]||0)*1.5);

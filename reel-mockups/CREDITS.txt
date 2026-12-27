@@ -1,2 +1,8 @@
 cutouts.js: halftoned from Microsoft Fluent Emoji (3D), MIT licence, via the @lobehub/fluent-emoji-3d npm package. Regenerate with make_cutouts.py from the unpacked package folder.
 three_reel.js: bundles three.js r188 (MIT). Lettering: Titan One by Rodrigo Fuenzalida (SIL OFL 1.1). All 3D models are built in three-src/kit.js.
+
+typewriter reel, sound (samples/): all CC0 1.0, no credit required
+  typewriter, bell, lever, page and paper recordings: OpenGameArt authors, via npm "game-sound-effects"
+  060/061 typing, 164 paper tear, 169 zipper: via npm "media-cut-workbench-sounds-sfx"
+  impacts, drums, mechanical, risers, whooshes: SFX Kit by Wyzowl, via npm "@fastmotion/sfx"
+typewriter reel, music: original composition played by the MuseScore General soundfont (MIT; Debian package musescore-general-soundfont)
