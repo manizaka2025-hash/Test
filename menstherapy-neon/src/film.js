@@ -67,10 +67,10 @@ export function film(t){
     const k=pr(t,20.7,21.9,'out'),oo=1-pr(t,23.5,24.1,'s')
     for(let i=0;i<3;i++){const u=pr(t,20.85+i*.22,22.3+i*.22,'out');if(u>0&&u<1)orbit([0,1.75,-.4],1.5+u*(5+i*2),(1-u)*.8,{k:.01,c:Y})}
     orbit([0,1.75,-1],mix(1.5,6.9,k),k*oo*.8,{a0:t*.6,k:1.5});orbit([0,1.75,-1.8],mix(1.5,9.6,k),k*oo*.5,{a0:-t*.4+2,k:2,c:R_})
-    texts.push({id:'ok',p:cl((t-20.95)/1.0),o:1-pr(t,23.4,23.75,'s'),y:718,k:.86})
+    texts.push({id:'ok',p:cl((t-20.95)/1.0),o:1-pr(t,22.95,23.2,'s'),y:718,k:.86})
     TEAM.forEach((n,i)=>{const a=pr(t,21.1+i*.12,22.2+i*.12,'back'),sd=[-1,-1,1,1,0][i],an=[-1.27,-1.98,1.27,1.98,0][i]+(t-22)*.05*[1,1,-1,-1,0][i];const P=i==4?null:[Math.sin(an)*[7.1,6.9,7.1,6.9][i],1.2+Math.cos(an)*[6.4,8.2,6.4,8.2][i],0];if(!P)return
       texts.push({id:n,w:0,p:cl((t-21.1-i*.12)/.8),o:oo*cl(a*2),at:[P[0]*mix(.5,1,a),mix(1.75,P[1],a),0],k:.95*a*1.0})})
-    if(t>21.5)texts.push({id:'h4',p:cl((t-21.9)/1.0),o:1-pr(t,23.4,23.75,'s'),y:905,k:.60})}
+    if(t>21.5)texts.push({id:'h4',p:cl((t-21.9)/1.0),o:1-pr(t,22.95,23.2,'s'),y:905,k:.60})}
   // ---- 7. back into the ring: emblem, name, button
   if(t>24.0){const a=pr(t,24.05,25.0,'back')
     rings.push({p:[0,2,-.3],R:2.0*mix(1,1.06,a),o:pr(t,24.2,24.6,'s'),w:.036,g:.28,a0:t*1.1,k:.9,fa:.8,ft:0x33180a,fb:0x100704,c:G,z:.3})
