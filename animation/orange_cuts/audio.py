@@ -25,7 +25,9 @@ def whoosh(d, up=True, lo=300, hi=3500):
     for k in range(K):
         c = lo*(hi/lo)**(k/(K-1)); o += bp(n, c*.8, c*1.25)*np.exp(-((u*(K-1)-k)/1.1)**2)
     return o*np.sin(np.pi*np.linspace(0, 1, len(n))**(1.4 if up else .7))**1.2
-TH = [thunk(p) for p in np.linspace(.92, 1.25, 12)]; SQ = [squish(.16, p) for p in np.linspace(.9, 1.3, 16)]
+TH = [thunk(p*(.72 if T.MELON else 1)) for p in np.linspace(.92, 1.25, 12)]; SQ = [squish(.16, p) for p in np.linspace(.9, 1.3, 16)]
+def crack(d=.28):      # rind splitting: burst of sharp clicks that thins out
+    x = np.zeros(int(d*SR)); k = (rng.random(70)**2.2*(len(x)-400)).astype(int); x[k] = rng.normal(size=70); return bp(x, 700, 7500)*9*np.exp(-tt(d)*7)
 def tick(size):      # wet cube landing: smaller = higher + shorter
     d = .012+.05*size; t = tt(d*2); f = 260/(size+.12)*rng.uniform(.8, 1.25)
     return (np.sin(2*np.pi*f*t*(1-.3*t/d))*.7+bp(nz(d*2), 900, 6000)*.7)*np.exp(-t/d*4)
@@ -37,6 +39,9 @@ for st in T.STAGES:
         add(TH[int(u*11)], c, .85*g, rng.uniform(-.15, .15)); add(SQ[rng.integers(4)+int(u*11)], c-.035, 1.1*g, rng.uniform(-.3, .3))
     add(whoosh(.3, True), ct[-1]+.08, .35, .4)
     m0 = s0+st['rel']/T.FPS; rw = s0+st['rew']/T.FPS; end = s0+st['len']/T.FPS; A = int(m0*SR)
+    if T.MELON:
+        for c in ct[:3]: add(crack(), c-.02, .8)
+        add(crack(.4), m0+.02, .8)
     if N <= 4:
         for k in range(N): add(thunk(.8), m0+.30+.045*k, .55, (-.4, .4)[k % 2]); add(squish(.3, .7), m0+.02+.03*k, .7, (-.4, .4)[k % 2])
     else:

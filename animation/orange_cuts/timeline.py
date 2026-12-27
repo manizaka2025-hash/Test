@@ -1,7 +1,9 @@
 """Single source of truth for timing: used by the sim, the renderer, the overlay and the audio."""
 import numpy as np, os
 W = os.environ.get("ORANGE_WORK", "work")
-FPS = 30; RZ = .95
+FPS = 30
+from cut_orange import R, MELON
+RZ = float(R[2]); RX = float(R[0])
 #    N      len  first cut, last cut, release, rewind start, gap
 S = [(2,     138, 34,  34,  37,  118, .02),
      (4,     147, 26,  56,  60,  127, .02),
@@ -9,6 +11,9 @@ S = [(2,     138, 34,  34,  37,  118, .02),
      (500,   195, 18,  98,  110, 174, .014),
      (1000,  195, 16,  98,  110, 174, .012),
      (10000, 285, 18,  146, 162, 262, .0062)]
+if MELON:
+    S = [(2, 138, 34, 34, 37, 118, .02), (4, 147, 26, 56, 60, 127, .02), (100, 175, 18, 86, 96, 156, .034),
+         (1000, 190, 16, 96, 107, 170, .013), (10000, 205, 16, 104, 116, 184, .0065), (50000, 285, 16, 152, 166, 262, .0042)]
 KEYS = "N len c0 c1 rel rew gap".split()
 STAGES = []; _t = 0
 for s in S:
@@ -48,7 +53,7 @@ def n_pieces(st, t):
     g = np.zeros(st['N'], dtype=np.int64)
     for a in range(3):
         m = st['cax'] == a; o = np.argsort(st['cpos'][m]); made = (st['ct'][m][o] <= t).astype(int)
-        g = g*64 + np.concatenate([[0], np.cumsum(made)])[st['idx'][:, a]]
+        g = g*128 + np.concatenate([[0], np.cumsum(made)])[st['idx'][:, a]]
     return len(np.unique(g)), int((st['ct'] <= t).sum())
 
 def qmul(a, b):
@@ -68,8 +73,8 @@ def opened(st, k):
     q, p = [], []; k_ = k
     for i, c in enumerate(st['cen']):
         sg = np.sign(c)
-        if st['N'] == 2: a = np.array([-sg[0], 0, 0]); b = np.array([-sg[0]*.22, -.66, .72]); d = np.array([sg[0]*1.04, -.1*0, 0])
-        else: a = np.array([-sg[0], -sg[1], 0]); b = np.array([-sg[0]*.10, -.42-.1*sg[1], .85]); d = np.array([sg[0]*.98, sg[1]*.80, 0])
+        if st['N'] == 2: a = np.array([-sg[0], 0, 0]); b = np.array([-sg[0]*.22, -.66, .72]); d = np.array([sg[0]*(1.10 if MELON else 1.04), 0, 0])
+        else: a = np.array([-sg[0], -sg[1], 0]); b = np.array([-sg[0]*.10, -.42-.1*sg[1], .85]); d = np.array([sg[0]*(1.16 if MELON else .98), sg[1]*.80, 0])
         qi = arc(a, b, k_); v = st['v'][np.isin(st['pid_v'], i)][::3]
         z = -qrot(qi[None], v)[:, 2].min(); q.append(qi)
         p.append(np.array([d[0]*k_, d[1]*k_, z]) + np.array([sg[0], sg[1] if st['N'] == 4 else 0, 0])*st['gap']/2)
@@ -99,7 +104,7 @@ def knife_at(st, a, d, lift):
     """edge position for a cut (lift 0 = through, 1 = fully clear)"""
     if a == 0: return np.array([d, -.25, .012 + 2.15*lift])
     if a == 1: return np.array([.25, d, .012 + 2.15*lift])
-    return np.array([.25 + 3.3*lift, 1.12 - 1.3*lift, RZ + d + .06*lift])
+    return np.array([.25 + 3.3*lift, 1.12 - 1.3*lift, RZ + d + .06*lift]) if not MELON else np.array([.05 + 3.8*lift, 1.12 - 1.3*lift, RZ + d + .06*lift])
 def knife(st, t):
     ct, P = st['ct'], st['cuts']; n = len(P)
     if t <= ct[0]:
@@ -122,7 +127,7 @@ def knife(st, t):
 
 def camera(st, t):
     """returns (yaw deg, elev deg, visible width, look-at z)"""
-    wide = {2: 4.75, 4: 4.5, 50: 4.9, 500: 4.9, 1000: 4.9, 10000: 5.1}[st['N']]; tight = 3.15
+    wide = {2: 4.75, 4: 4.5, 50: 4.9, 500: 4.9, 1000: 4.9, 10000: 5.1}.get(st['N'], 5) if not MELON else {2: 5.0, 4: 5.3}.get(st['N'], 5.7); tight = 3.75 if MELON else 3.15
     k = sm((t-st['rel']+2)/(30 if st['N'] > 4 else 15))*(1-sm((t-st['rew'])/(st['len']-st['rew'])))
     el = {2: 34, 4: 38}.get(st['N'], 31); u = t/st['len']
     push = .25*sm(u/.4)*(1-sm((t-st['rew'])/(st['len']-st['rew'])))      # slow push during the cutting
@@ -135,6 +140,7 @@ def camera(st, t):
 if __name__ == "__main__":      # run the sims, all stages at once
     import subprocess, sys, struct
     P = {50: (40, .75, .9, 13), 500: (30, .62, .9, 13), 1000: (24, .58, .9, 13), 10000: (8, .50, .9, 13)}; pr = []
+    if MELON: P = {100: (36, .55, .9, 13), 1000: (24, .45, .9, 13), 10000: (8, .38, .9, 13), 50000: (8, .36, .9, 13)}
     for st in STAGES:
         N = st['N']
         if N < 50 or (len(sys.argv) > 1 and str(N) not in sys.argv[1:]): continue

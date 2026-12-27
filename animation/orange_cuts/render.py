@@ -76,7 +76,36 @@ def orange_flesh():
     rough = m.f('MULTIPLY_ADD', pulp, -.33, .58)
     return m.bsdf(Base_Color=col, Roughness=rough, Normal=nb, Emission_Color=col, Emission_Strength=.10)
 
+def melon_rind():
+    m = M('peel'); p = m.attr('op'); wn = m.attr('wn')
+    e = m.n('VectorMath', {'operation': 'DIVIDE'}, i0=p, i1=tuple(RAD)); x, y, z = [m.n('SeparateXYZ', out=i, Vector=e) for i in range(3)]
+    ax = m.f('SQRT', m.f('ADD', m.f('MULTIPLY', y, y), m.f('MULTIPLY', z, z)))
+    jag = m.n('TexNoise', Vector=p, Scale=5.5, Detail=4., Roughness=.65); slow = m.n('TexNoise', Vector=p, Scale=1.3)
+    th = m.f('ADD', m.f('ARCTAN2', z, y), m.f('ADD', m.f('MULTIPLY_ADD', jag, .42, -.21), m.f('MULTIPLY_ADD', slow, .30, -.15)))
+    w = m.f('COSINE', m.f('MULTIPLY', th, 11.))
+    vein = m.n('TexNoise', Vector=p, Scale=11., Detail=3., Distortion=1.5)
+    light = m.mix(m.ss(vein, .42, .62), (.21, .40, .065), (.085, .235, .030)); dark = m.mix(m.ss(vein, .35, .7), (.008, .052, .010), (.018, .095, .016))
+    col = m.mix(m.ss(w, -.12, .22), light, dark)
+    on = m.ss(x, 0., .1); col = m.mix(m.f('MULTIPLY', on, m.ss(ax, .30, .05)), col, (.20, .27, .06)); col = m.mix(m.f('MULTIPLY', on, m.ss(ax, .075, .05)), col, (.10, .06, .02))
+    nb = m.n('Bump', Strength=.25, Distance=.01, Height=slow, Normal=wn)
+    return m.bsdf(Base_Color=col, Roughness=.27, Normal=nb, Emission_Color=col, Emission_Strength=.05, Specular_IOR_Level=.6)
+
+def melon_flesh():
+    m = M('flesh'); p = m.attr('op'); wn = m.attr('wn')
+    e = m.n('VectorMath', {'operation': 'DIVIDE'}, i0=p, i1=tuple(RAD)); r0 = m.n('VectorMath', {'operation': 'LENGTH'}, out='Value', i0=e)
+    big = m.n('TexNoise', Vector=p, Scale=2.6, Detail=2.); grain = m.n('TexNoise', Vector=p, Scale=24., Detail=3.); r = m.f('MULTIPLY_ADD', big, .05, m.f('SUBTRACT', r0, .025))
+    red = m.mix(m.ss(big, .3, .7), (.80, .028, .022), (.93, .075, .045)); red = m.mix(m.f('MULTIPLY', m.ss(grain, .5, .75), .40), red, (1., .22, .15))
+    # seeds: true 3D ovals, one per voronoi cell, only in a shell around the heart
+    sp = m.n('VectorMath', {'operation': 'MULTIPLY_ADD'}, i0=p, i1=(4.4, 6.0, 6.0), i2=(.5, .5, .42)); v = m.n('TexVoronoi', out=None, Vector=sp, Scale=1., Randomness=.75)
+    shell = m.f('MULTIPLY', m.ss(r0, .38, .46), m.ss(r0, .80, .74)); keep = m.f('GREATER_THAN', m.n('SeparateXYZ', Vector=v.outputs['Color']), .30)
+    d = v.outputs['Distance']; k = m.f('MULTIPLY', shell, keep); seed = m.f('MULTIPLY', k, m.ss(d, .26, .23)); halo = m.f('MULTIPLY', k, m.ss(d, .38, .24))
+    red = m.mix(m.f('MULTIPLY', halo, .45), red, (1., .30, .20)); red = m.mix(seed, red, (.018, .008, .005))
+    col = m.mix(m.ss(r, .845, .905), red, (.90, .80, .55)); col = m.mix(m.ss(r, .90, .95), col, (.62, .76, .36)); col = m.mix(m.ss(r0, .968, .982), col, (.03, .13, .02))
+    nb = m.n('Bump', Strength=.45, Distance=.012, Height=m.f('ADD', grain, m.f('MULTIPLY', seed, 1.2)), Normal=wn)
+    return m.bsdf(Base_Color=col, Roughness=m.f('MULTIPLY_ADD', grain, .25, .34), Normal=nb, Emission_Color=col, Emission_Strength=.10, Specular_IOR_Level=.3)
+
 def juice():
+    if T.MELON: return M('juice').bsdf(Base_Color=(.90, .035, .025), Roughness=.08, Coat_Weight=.6, Emission_Color=(1., .05, .03), Emission_Strength=.08)
     return M('juice').bsdf(Base_Color=(1., .30, .01), Roughness=.08, Coat_Weight=.6, Emission_Color=(1., .25, 0.), Emission_Strength=.08)
 
 def wood():
@@ -167,7 +196,7 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('c')); sc.collection.obje
 cam.data.sensor_fit = 'HORIZONTAL'; cam.data.sensor_width = 24; cam.data.lens = 50
 
 # ---------- per-stage piece mesh ----------
-mats = [orange_peel(), orange_flesh(), juice()]
+mats = [melon_rind(), melon_flesh(), juice()] if T.MELON else [orange_peel(), orange_flesh(), juice()]
 gold = (1+5**.5)/2
 IV = np.array([(-1, gold, 0), (1, gold, 0), (-1, -gold, 0), (1, -gold, 0), (0, -1, gold), (0, 1, gold), (0, -1, -gold), (0, 1, -gold), (gold, 0, -1), (gold, 0, 1), (-gold, 0, -1), (-gold, 0, 1)])/np.hypot(1, gold)
 IF = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
@@ -177,10 +206,10 @@ def droplets(st):
     if len(st['cuts']) <= 9: per = 34
     for tc, (a, d) in zip(st['ct'], st['cuts']):
         for _ in range(per):
-            an = rng.uniform(0, 2*np.pi) if a == 2 else rng.uniform(.05, np.pi-.05); rr = np.sqrt(max(.02, 1-d*d))
+            an = rng.uniform(0, 2*np.pi) if a == 2 else rng.uniform(.05, np.pi-.05); rr = np.sqrt(max(.02, 1-(d/RAD[a])**2))
             o = [k for k in range(3) if k != a]; p = np.zeros(3); p[a] = d; p[o[0]] = rr*np.cos(an); p[o[1]] = rr*np.sin(an)
             nrm = p.copy(); nrm[a] = 0; v = nrm*rng.uniform(.5, 2.6) + rng.normal(0, .5, 3); v[2] += rng.uniform(.3, 2.8); v[a] += rng.choice([-1, 1])*rng.uniform(.3, 1.8)
-            D.append((tc, *(p*[1, 1, .95]+[0, 0, T.RZ]), *v, rng.uniform(.007, .024)*(1 if rng.random() < .85 else 1.5)))
+            D.append((tc, *(p*np.where(np.arange(3) == a, 1, RAD)+[0, 0, T.RZ]), *v, rng.uniform(.007, .024)*(1 if rng.random() < .85 else 1.5)))
     D = np.array(D); g = 11.; b = D[:, 6]; disc = b*b+2*g*np.maximum(D[:, 3]-.004, 0); st['dr'] = D; st['tl'] = (b+np.sqrt(disc))/g
 def drop_pose(st, t):
     D = st['dr']; a = np.maximum(t-D[:, 0], 0)/T.FPS; s = np.minimum(a, st['tl']); p = D[:, 1:4]+D[:, 4:7]*s[:, None]; p[:, 2] -= 5.5*s*s

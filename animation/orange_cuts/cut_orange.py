@@ -1,10 +1,12 @@
 """Cut a convex orange into an EXACT number of pieces with axis-aligned planes.
 Writes one npz per stage: polygon soup (unshared verts), piece ids, cut planes."""
-import numpy as np, sys, os
+import numpy as np, sys, os, time
 from multiprocessing import Pool
 W = os.environ.get("ORANGE_WORK", "work")
-R = np.array([1.0, 1.0, 0.95])          # ellipsoid radii; stem axis = X
-TARGETS = [2, 4, 50, 500, 1000, 10000]
+FRUIT = os.environ.get("FRUIT", "orange")
+MELON = FRUIT == "watermelon"
+R = np.array([1.36, 1.0, .97]) if MELON else np.array([1.0, 1.0, 0.95])     # ellipsoid radii; stem axis = X
+TARGETS = [2, 4, 100, 1000, 10000, 50000] if MELON else [2, 4, 50, 500, 1000, 10000]
 
 def cells(px, py, pz):
     """occupied grid cells (analytic: nearest point of the cell to the centre is inside)"""
@@ -25,6 +27,7 @@ def find(N, target=None):
     if N == 2: return [np.array([0.]), np.zeros(0), np.zeros(0)]
     if N == 4: return [np.array([0.]), np.array([0.]), np.zeros(0)]
     if N == 50: return [planes(4, 1, 0, 1)*.98, planes(4, 1, 0, 1)*.98, np.array([0.])]
+    if MELON: return find_aspect(N, target)
     rng = np.random.default_rng(N); best = None
     n0 = (N/0.62)**(1/3)
     for _ in range(60000 if N < 5000 else 25000):
@@ -36,6 +39,22 @@ def find(N, target=None):
         q = (1 - c[c < 1].max()) - .004*np.ptp(n)
         if best is None or q > best[0]: best = (q, p)
     print(N, "score", best[0], [len(x) for x in best[1]]); return best[1]
+
+def find_aspect(N, target):
+    """as find(), but with cut counts proportional to the radii so pieces stay near-cubic"""
+    rng = np.random.default_rng(target); best = None; k = R/np.prod(R)**(1/3); n0 = (N/0.60)**(1/3)*k
+    tol = 0 if N < 5000 else 25; end = time.time()+(12 if N < 5000 else 25)
+    while time.time() < end:
+        n = [max(1, int(round(a*(rng.uniform(.75, 1.2) if N < 5000 else rng.uniform(.93, 1.07))))-1) for a in n0]
+        p = [planes(c, r, o, s) for c, r, o, s in zip(n, R, rng.uniform(-.3, .3, 3), rng.uniform(.95, 1.0, 3))]
+        c = cells(*p); got = (c < 1).sum()
+        if abs(got-target) > tol: continue
+        side = 2*R/(np.array(n)+1); q = (1-c[c < 1].max()) - .15*(side.max()/side.min()-1)
+        if best is None or q > best[0]: best = (q, p)
+    print(N, "score", best[0], [len(x) for x in best[1]], flush=True); return best[1]
+
+def volume(ps):
+    return sum(np.einsum('i,ki->', q[0], np.cross(q[1:-1], q[2:]))/6 for _, q in ps)
 
 def sphere(nu, nv):
     polys = []
@@ -93,10 +112,14 @@ def work(a):
     return [(i, j, k, p) for j, q in rec(polys, 1, py) for k, p in rec(q, 2, pz)]
 
 def stage(N, pool, target=None, tries=0):
-    px, py, pz = find(N, target)
-    nu, nv = (128, 64) if N < 5000 else (96, 48)
+    drop = MELON and N >= 5000          # big grids: cut a few extra, then discard the thinnest invisible slivers
+    px, py, pz = find(N, target or (N+N//160 if drop else None))
+    nu, nv = (128, 64) if N < 5000 or MELON else (96, 48)
     slabs = rec(sphere(nu, nv), 0, px)
     out = sum(pool.map(work, [(i, p, py, pz) for i, p in slabs]), [])
+    if drop and len(out) > N:
+        vol = np.array(pool.map(volume, [o[3] for o in out], chunksize=500)); keep = np.sort(np.argsort(-vol)[:N])
+        gone = np.sort(vol)[:len(out)-N]; print(f"  dropped {len(gone)} slivers = {gone.sum()/vol.sum()*100:.5f}% of the fruit"); out = [out[i] for i in keep]
     if len(out) != N and tries < 12:   # facets lose a few slivers: aim higher and re-cut
         print("  got", len(out), "-> retry", flush=True)
         return stage(N, pool, (target or N) + N - len(out), tries+1)
