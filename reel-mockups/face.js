@@ -89,8 +89,8 @@ mk('podcast_full',(b,t)=>SC.podcast_full(b,t),60,SCRIPT,pods,true);mk('podcast_v
 const hb=document.createElement('canvas');hb.width=W;hb.height=H;const hx=hb.getContext('2d');
 SC.face_broadcast_clean=(bb,tt)=>{const PB=21,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length*FACE.rep:0;window.HEADSHOT=b<7;
  const st=P(b,-.55,.5),draw=(x,y,h,yaw,pit,rim)=>{HEAD3D.rim(rim);const s=h/HEAD3D.hp;g.drawImage(HEAD3D.render(yaw,pit),x-S*s/2,y-S*s/2,S*s,S*s)};
- if(b<0){const f=Math.floor((tt+1e-4)*60);g.drawImage(f<im?window._cur:last,0,0,W,H);if(st>0){for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
- SC.broadcast(b,t);if(b>=7)return;
+ if(b<0){const f=Math.floor((tt+1e-4)*60);const Y=window.LAYER;if(!Y)g.drawImage(f<im?window._cur:last,0,0,W,H);if(st>0){if(!Y||Y=='static')for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');if(!Y||Y=='head')draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
+ if(!window.LAYER||LAYER=='bg')SC.broadcast(b,t);if(b>=7||(window.LAYER&&LAYER!='head'))return;
  const j=ease(0,.6),m=ease(3,.7),drift=Math.sin(t*1.1),x=lerp(lerp(HOME.x,540,j),660,m),y=lerp(lerp(HOME.y,905,j),555,m)+drift*5,h=lerp(lerp(HOME.h,640,j),530,m)*(1+.03*P(b,3.7,3.3));
  const yaw=-.5*ease(.1,.5)+1.0*ease(1,.45)-.5*ease(2,.45)-.34*m+.62*ease(4.6,2.2)+drift*.03,pit=.1*m;                      // one slow look per count, then a slow turn while the name types on
  const o=g;g=hx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);

@@ -8,7 +8,7 @@ def filt(x,f,k,o=2): return sosfiltfilt(butter(o,f,k,fs=SR,output='sos'),x,axis=
 def trim(x): e=np.abs(x).max(1);x=x[max(0,int(np.argmax(e>e.max()*.02))-40):];return x/np.abs(x).max()
 S={}
 for f in sorted(glob.glob('samples/face/*.wav')): S.setdefault(re.sub(r'_\d$','',f.split('/')[-1][:-4]),[]).append(trim(rd(f)))
-base=rd(f'output/{K}.wav');N=int(round(PRE*SR))+len(base);out=np.zeros((N+SR*3,2));cnt={}
+base=rd(f'output/{K}.wav');N=int(round(PRE*SR))+len(base);out=np.zeros((N+SR*3,2));cnt={};EV=[];TAG=None;MUL=1;import os
 def add(k,t,g,pan=0,apex=False,rate=1,skip=0):
     c=cnt[k]=cnt.get(k,-1)+1;x=S[k][c%len(S[k])]
     if skip: x=x[skip:].copy();x[:200]*=np.linspace(0,1,200)[:,None];t+=skip/SR/rate                    # drop the handling noise before the hit
@@ -16,12 +16,13 @@ def add(k,t,g,pan=0,apex=False,rate=1,skip=0):
     if apex: e=np.convolve(np.abs(x).mean(1),np.ones(441)/441,'same');t-=np.argmax(e)/SR                 # put the loudest moment, not the start, on the cue
     i=int(t*SR)
     if i<0: x=x[-i:];i=0
-    a=(pan+1)*np.pi/4;x=x[:max(0,len(out)-i)]*np.array([np.cos(a),np.sin(a)])*1.414*g;out[i:i+len(x)]+=x
+    a=(pan+1)*np.pi/4;x=x[:max(0,len(out)-i)]*np.array([np.cos(a),np.sin(a)])*1.414*g;out[i:i+len(x)]+=x;EV.append((TAG or k,i,x,MUL))
 # intro bed: the reel's own groove heard through a wall, opening up until the channel changes
 src=rd('output/podcast_full.wav' if K.startswith('podcast') else 'output/broadcast_full.wav');s0=int((44 if CLEAN or K.startswith('podcast') else 46)*B*SR);lp=src[s0:s0+int((8 if CLEAN else 4)*B*SR)];n=int(PRE*SR);bed=np.concatenate([lp]*6)[:n];fade=int(.004*SR)
 for q in range(1,6): c=q*len(lp);w=np.abs(np.linspace(-1,1,2*fade))[:,None];bed[c-fade:c+fade]*=w[:len(bed[c-fade:c+fade])]
 t=np.arange(n)/SR;u=t/PRE;L=[filt(bed,f,'low') for f in(220,600,1800,6000)];pos=np.clip(u*1.05,0,1)**1.4*3;mix=sum(x*np.clip(1-np.abs(pos-j),0,1)[:,None] for j,x in enumerate(L))
 g=np.interp(t,[0,.25,PRE-1.1*B,PRE-.55*B,PRE-.5*B,PRE],[0,.8 if CLEAN else 1.1,1.0,.9,.12,.05]);
+BED=mix*g[:,None]
 if CLEAN:
     for q in range(27): d=t-(38+23*q)/60;g=g*(1-.45*np.where(d<0,np.clip(1+d/.02,0,1),np.exp(-d/.09)))                  # the groove dips a touch under each click
 out[:n]+=mix*g[:,None]
@@ -32,7 +33,7 @@ def hit(k,t,g,pan=0,rate=1):                                                    
 if CLEAN:                                                                                          # one marble click per piece that joins: every 23 frames, ending on the four visible lock-ins
     for q in range(27):
         f=39+23*q;x=(f-1)/60;end=q>=23;v=(.44+.10*q/26)*(1.12 if end else 1)*(1 if q%2 or end else .86);p=[-.35,-.3,.3,0][q-23] if end else .4*np.sin(q*1.9);r=LOCK[q-23][3] if end else [1.0,1.08,.94,1.12,.9][q%5]
-        hit('latch',x,.62*v,p,r);hit('kn',x,.55*v,p,.95*r);hit('land',x,.5*v,p,r)
+        TAG='click%02d'%q;hit('latch',x,.62*v,p,r);hit('kn',x,.55*v,p,.95*r);hit('land',x,.5*v,p,r);TAG=None
         if end: add('airy',x-.075,.10*v,p,True,1.25)
     c=rd('output/clip2x.wav')[int(.016*SR):int((PRE-.55*B)*SR)];c[-2000:]*=np.linspace(1,0,2000)[:,None];out[:len(c)]+=c*1.1;snap=636/60   # the clip's own sound, nudged so its tick and the click are one hit
 else:
@@ -45,8 +46,9 @@ else:
 if not CLEAN: add('cork',8.06*B,.5,-.35);add('cork',8.16*B,.5,.35,rate=1.12);add('pop',9.0*B,.32)                                                 # eyes pop on; grin
 ns=filt(rg.standard_normal((int(.62*B*SR),2)),[700,7500],'band');ns*=np.repeat(.6+.4*rg.random(len(ns)//400+1),400)[:len(ns),None]*np.linspace(.15,1,len(ns))[:,None];i=int((PB-.6)*B*SR);out[i:i+len(ns)]+=ns*.13
 sw=S['swell'][0];p=int(np.argmax(np.convolve(np.abs(sw).mean(1),np.ones(4410)/4410,'same')));sw=sw[max(0,p-int(1.5*SR)):p+300]*np.linspace(0,1,p+300-max(0,p-int(1.5*SR)))[:,None]**2;e=int(PRE*SR);out[e-len(sw):e]+=sw*.22
+EV.append(('riser',e-len(sw),sw*.22,1));EV.append(('static',i,ns*.13,1))
 add('low',PRE,.34,0,True);add('land',PRE,.5)
-# head foley: whoosh on the way, land on arrival, a pop or a chime for the gag
+MUL=.8                                                                  # head foley: whoosh on the way, land on arrival, a pop or a chime for the gag
 fx=np.zeros_like(out);out,intro=fx,out
 if CLEAN:
     for b,g_,p in((.3,.22,0),(1.2,.16,.4),(2.2,.16,-.3),(3.3,.22,.2)): add('airy',PRE+b*B,g_,p,True)
@@ -66,7 +68,10 @@ for j,(b,x,y,ex,op,li) in enumerate(keys):
 fx,out=out,intro;end=int((PRE+({'broadcast':17}.get(K,60 if K.endswith('full') else 76)-(0 if K=='broadcast' else .8))*B)*SR);fx[end:]*=np.linspace(1,0,len(fx)-end)[:,None]**8
 def lufs(x):
     p=subprocess.run(['ffmpeg','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-af','ebur128','-f','null','-'],input=x.astype(np.float32).tobytes(),capture_output=True).stderr.decode();return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',p)[-1])
-bg=10**((-15-lufs(base))/20);out[:n]*=10**((-16.5-lufs(out[:n]))/20);out+=fx*.8;i=int(round(PRE*SR));out[i:i+len(base)]+=base*bg;out=out[:N];out=filt(out,28,'high')
-for _ in range(3): m=10**((-13.9-lufs(out))/20);out=np.tanh(out*m/.92)*.92 if np.abs(out*m).max()>.9 else out*m
+bg=10**((-15-lufs(base))/20);G1=10**((-16.5-lufs(out[:n]))/20);out[:n]*=G1;out+=fx*.8;i=int(round(PRE*SR));out[i:i+len(base)]+=base*bg;out=out[:N];out=filt(out,28,'high')
+GM=1
+for _ in range(3): m=10**((-13.9-lufs(out))/20);GM*=m;out=np.tanh(out*m/.92)*.92 if np.abs(out*m).max()>.9 else out*m
 w=wave.open(f'output/face_{K}{"_clean" if CLEAN else ""}.wav','wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(out,-1,1)*32767).astype('<i2').tobytes())
 print(K,'intro',round(lufs(out[:n]),1),'body',round(lufs(out[n:]),1),'all',round(lufs(out),1),'peak',np.abs(out).max().round(2),'snap',round(snap,2),round(N/SR,2),'nan',np.isnan(out).any())
+if os.environ.get('LAYERS'):
+    import pickle;pickle.dump(dict(EV=EV,BED=BED*G1*GM,CLIP=c*1.1*G1*GM,BASE=base*bg*GM,G1=G1,GM=GM,n=n,i=int(round(PRE*SR))),open(os.environ['LAYERS'],'wb'))
