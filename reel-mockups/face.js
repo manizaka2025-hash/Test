@@ -87,7 +87,7 @@ mk('broadcast',(b,t)=>SC.broadcast(b,t),18,null,null,false);mk('broadcast_full',
 mk('podcast_full',(b,t)=>SC.podcast_full(b,t),60,SCRIPT,pods,true);mk('podcast_v2',(b,t)=>SC.podcast_v2(b,t),76,SCRIPT2,pods,true);
 // CLEAN: just the client's own head, no cartoon features. Clip -> film leader -> "I'm <name>" screen, then the untouched reel.
 const hb=document.createElement('canvas');hb.width=W;hb.height=H;const hx=hb.getContext('2d');
-SC.face_broadcast_clean=(bb,tt)=>{const PB=42,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length*2:0;window.HEADSHOT=b<7;
+SC.face_broadcast_clean=(bb,tt)=>{const PB=21,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length*FACE.rep:0;window.HEADSHOT=b<7;
  const st=P(b,-.55,.5),draw=(x,y,h,yaw,pit,rim)=>{HEAD3D.rim(rim);const s=h/HEAD3D.hp;g.drawImage(HEAD3D.render(yaw,pit),x-S*s/2,y-S*s/2,S*s,S*s)};
  if(b<0){const f=Math.floor((tt+1e-4)*60);g.drawImage(f<im?window._cur:last,0,0,W,H);if(st>0){for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
  SC.broadcast(b,t);if(b>=7)return;

@@ -1,7 +1,7 @@
 """Intro (beats -10..0) + head foley, mixed under the finished track of each broadcast reel. usage: face_audio.py <concept>   needs output/face_keys.json, output/<concept>.wav"""
 import sys,json,glob,wave,subprocess,re,numpy as np
 from scipy.signal import butter,sosfiltfilt
-K=sys.argv[1];CLEAN=K.endswith('_clean');K=K.replace('_clean','');PB=42 if CLEAN else 10;SR=44100;B=60/112.5;PRE=PB*B;keys=json.load(open('output/face_keys.json'))[K];rg=np.random.default_rng(5)
+K=sys.argv[1];CLEAN=K.endswith('_clean');K=K.replace('_clean','');PB=21 if CLEAN else 10;SR=44100;B=60/112.5;PRE=PB*B;keys=json.load(open('output/face_keys.json'))[K];rg=np.random.default_rng(5)
 def rd(f):
     p=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout;return np.frombuffer(p,np.float32).reshape(-1,2).astype(float)
 def filt(x,f,k,o=2): return sosfiltfilt(butter(o,f,k,fs=SR,output='sos'),x,axis=0)
@@ -24,8 +24,8 @@ g=np.interp(t,[0,.25,PRE-1.1*B,PRE-.55*B,PRE-.5*B,PRE],[0,.8 if CLEAN else 1.1,1
 # the clip's own ticks (one per moving piece, every .7665 s) mapped through the same speed ramp as the picture
 n1=round(7.4*B*60);uu=np.linspace(0,1,2000);sf=638*(.6*uu+.4*(1-(1-uu)**2));tick=[np.interp((1.33+.7665*q)*30,sf,uu)*n1/60 for q in range(26)]
 tsnap=np.interp(637,sf,uu)*n1/60
-if CLEAN:                                                            # clip at its own speed: its own sound plus the knocks on its own ticks
-    tick=[1.33+.7665*q for q in range(26)];tsnap=637/30;c=rd('output/clip.wav')[:int((PRE-.55*B)*SR)];c[-2000:]*=np.linspace(1,0,2000)[:,None];out[:len(c)]+=c*2.2
+if CLEAN:                                                            # clip at 2x: its own sound (clip2x.wav = atempo 2) plus the knocks on its own ticks
+    tick=[(1.33+.7665*q)/2 for q in range(26)];tsnap=637/60;c=rd('output/clip2x.wav')[:int((PRE-.55*B)*SR)];c[-2000:]*=np.linspace(1,0,2000)[:,None];out[:len(c)]+=c*2.2
 for q,x in enumerate(tick):
     v=.10+.16*q/25;add('kn',x,v*(1.15 if q%2 else .8),.5*np.sin(q*1.9),rate=.8+.02*q)
     if q%3==2: add('bag',x,.18+.10*q/25,-.4*np.sin(q),rate=1.15)
