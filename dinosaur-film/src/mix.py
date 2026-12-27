@@ -1,5 +1,6 @@
-# Sound design for the first minute. python3 src/mix.py -> output/first-minute-sfx.wav (48 kHz, 24-bit)
-import math, os, subprocess
+# Sound for the first minute. python3 src/mix.py -> output/first-minute-{sfx,voice,mix}.wav and the .srt
+# sfx = effects alone, voice = narration alone, mix = both with the effects ducked under the voice
+import json, math, os, subprocess
 import numpy as np
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); SR = 48000; N = 60 * SR
 mix = np.zeros((N, 2))
@@ -38,8 +39,23 @@ hit('whoosh_gust', 52.8 - 1.5, -15, -.1)       # globe turns
 hit('label', 54.93, -15, .15)
 hit('whoosh_deep', 56.9 - 1.2, -11)
 for i in range(74, 78): hit(f'step_{i % 3 + 1}', (math.pi / 2 + math.pi * i) / 4.1 - .02, -4, -.35 + .12 * (i - 74))  # T. rex foot plants
-hit('roar', 58.45, -7, -.15)
+hit('roar', 58.92, -5, -.15)
 f = int(.2 * SR); mix[-f:] *= np.linspace(1, 0, f)[:, None]
 pk = np.abs(mix).max(); print('peak before trim %.2f dBFS' % (20 * math.log10(pk))); mix *= min(1, 10 ** (-3 / 20) / pk)
 os.makedirs(f'{R}/output', exist_ok=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', f'{R}/output/first-minute-sfx.wav'], input=mix.tobytes(), check=True)
+def save(a, n, af='anull'):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', af, '-ar', str(SR), '-c:a', 'pcm_s24le', f'{R}/output/first-minute-{n}.wav'], input=a.tobytes(), check=True)
+lines = json.load(open(f'{R}/assets/voice/lines.json')); vo = np.zeros((N, 2)); env = np.zeros(N)
+EQ = 'highpass=f=70,equalizer=f=140:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1.2:g=1.5,acompressor=threshold=-24dB:ratio=2.5:attack=12:release=160'
+for k, (t, e, _) in enumerate(lines):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{R}/assets/voice/{k + 1:02d}.wav', '-af', EQ, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.float32).astype(float); loud = np.sqrt(np.mean(a[np.abs(a) > .01] ** 2)); a = a * (.125 / loud); m = np.abs(a); a = np.sign(a) * np.where(m > .45, .45 + .25 * np.tanh((m - .45) / .25), m)  # same level for every line, soft peaks
+    i = round(t * SR); vo[i:i + len(a)] += a[:N - i, None]
+    T = np.arange(N) / SR; env = np.maximum(env, np.clip(np.minimum((T - t + .25) / .25, (e + .35 - T) / .35), 0, 1))
+duck = mix * (10 ** (-7 * env / 20))[:, None]; db = lambda x: 20 * math.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
+print('voice peak %.1f dBFS' % (20 * math.log10(np.abs(vo).max())))
+for t, e, x in lines: i, j = round(t * SR), round(e * SR); print(f'{t:5.1f}  voice over effects {db(vo[i:j]) - db(duck[i:j]):+5.1f} dB  {x[:34]}')
+save(mix, 'sfx'); save(vo, 'voice')
+save(duck + vo, 'mix', 'volume=1.5dB,alimiter=limit=0.84:level=false:attack=3:release=80')
+ts = lambda x: '%02d:%02d:%02d,%03d' % (x // 3600, x // 60 % 60, x % 60, round(x % 1 * 1000) % 1000)
+open(f'{R}/output/first-minute-voiceover.srt', 'w').write('\n'.join(f'{k + 1}\n{ts(t)} --> {ts(e)}\n{x}\n' for k, (t, e, x) in enumerate(lines)))
