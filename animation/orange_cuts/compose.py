@@ -40,7 +40,7 @@ if __name__ == "__main__":
         sys.exit()
     n = T.TOTAL; miss = [i for i in range(n) if not os.path.exists(f"{fd}/{i:05d}.png")]; assert not miss, f"missing {miss[:5]}"
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-i', wav, '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-        '-af', 'loudnorm=I=-14:TP=-2:LRA=11', '-ar', '48000', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{n/30}', out], stdin=subprocess.PIPE)
+        '-af', 'loudnorm=I=-14:TP=-2:LRA=11,aresample=192000,alimiter=limit=0.74:level=false:attack=2:release=40', '-ar', '48000', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-t', f'{n/30}', out], stdin=subprocess.PIPE)
     with ThreadPoolExecutor(3) as ex:
         for a in range(0, n, 24):
             for im in ex.map(frame, range(a, min(n, a+24))): p.stdin.write(im.tobytes())
