@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import butter,sosfiltfilt,fftconvolve
 from scipy.ndimage import maximum_filter1d,uniform_filter1d
 from type_plan import L,hits,CUTS,GAP,END
+START=3                                                     # the reel opens on "I'M": nothing from the old 3-2-1 count-in may sound
 SR=48000;B=60/112.5;N=int(END*B*SR);r=np.random.default_rng(5)
 SF=os.environ['SF2'];TMP=os.environ['STEMS'];os.makedirs(TMP,exist_ok=True)
 def filt(x,f,k,o=2): return sosfiltfilt(butter(o,f,k,fs=SR,output='sos'),x,axis=0)
@@ -12,6 +13,7 @@ def load(f,ch=2): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i
 class Bus:
     def __init__(s): s.d=np.zeros((N+SR*3,2));s.w=np.zeros((N+SR*3,2))
     def add(s,x,b,g=1.,pan=0.,send=.1,at=0.):                # at = where the hit sits inside the clip (s): that moment lands on the beat
+        if 0<b<START or (b==0 and len(x)<N): return
         i=int(b*B*SR)-int(at*SR);x=x if x.ndim==2 else np.stack([x,x],1)
         if i<0: x=x[-i:];i=0
         x=x[:len(s.d)-i]*g*np.array([min(1,1-pan),min(1,1+pan)]);s.d[i:i+len(x)]+=x;s.w[i:i+len(x)]+=x*send
@@ -26,7 +28,9 @@ def onset(x): return np.abs(np.diff(x.mean(1))).argmax()/SR
 # (name, bank-10 drums?, program, target dB, pan, reverb send, high-pass)
 INS=dict(kit=(1,32,-19,0,.10,30),bass=(0,32,-19.5,0,.03,38),ep=(0,4,-27,-.35,.16,180),gtr=(0,26,-31,.45,.12,220),vib=(0,11,-27,.25,.28,250),tpt=(0,59,-29,-.2,.30,300),brs=(0,61,-23,.1,.20,130),pno=(0,0,-27,-.1,.14,70),timp=(0,47,-25,0,.25,35))
 ev={k:[] for k in INS}
-def nt(k,b,m,v=90,d=.2,h=.004): ev[k].append((max(0,b+r.normal(0,h)/B),int(m),int(np.clip(v*(1+r.normal(0,.05)),1,127)),d))
+def nt(k,b,m,v=90,d=.2,h=.004):
+    if b<START: return
+    ev[k].append((max(0,b+r.normal(0,h)/B),int(m),int(np.clip(v*(1+r.normal(0,.05)),1,127)),d))
 KEY=dict(D=0,G=5,A=-5)
 RIFF={'D':[(0,38,112,.55),(3,38,78,.2),(6,41,98,.4),(8,43,104,.4),(10,44,88,.22),(11,45,104,.5),(14,48,96,.4)],
       'G':[(0,43,112,.55),(3,43,78,.2),(6,46,98,.4),(8,48,104,.4),(10,49,88,.22),(11,50,104,.5),(14,41,92,.4)],
@@ -156,12 +160,13 @@ def limit(y,c):                                              # look-ahead limite
     p=maximum_filter1d(np.abs(y).max(1),int(.010*SR));return y*uniform_filter1d(np.minimum(1,c/np.maximum(p,1e-9)),int(.005*SR))[:,None]
 fo=np.ones(N);k=int(.12*SR);fo[-k:]=np.linspace(1,0,k)
 def save(p,y):
+    q=round(START*B*SR);y=y[q:].copy();y[:16]*=np.linspace(0,1,16)[:,None]
     with wave.open(p,'wb') as w: w.setparams((2,2,SR,0,'NONE',''));w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes())
 def lufs(p): return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',subprocess.run(['ffmpeg','-i',p,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr)[-1])
 MX,FX=float(os.environ.get('MUS',.9)),float(os.environ.get('FXG',1.5));Y=(M*MX+X*FX)*g[:,None]*fo[:,None];o='output/typewriter';k=1.
 for _ in range(3): save(o+'.wav',limit(Y*k,.80));k*=10**((-14-lufs(o+'.wav'))/20)
 Z=limit(Y*k,.80);save(o+'.wav',Z);save(o+'_sfx_only.wav',limit(X*FX*k*(g*fo)[:,None],.8));save(o+'_music_only.wav',limit(M*MX*k*(g*fo)[:,None],.8))
-h=SR//120;json.dump([round(float(v),3) for v in np.abs(Z).max(1)[:N//h*h].reshape(-1,h).max(1)],open(o+'.env.json','w'))
+h=SR//120;json.dump([round(float(v),3) for v in np.abs(Z[round(START*B*SR):]).max(1)[:(N-round(START*B*SR))//h*h].reshape(-1,h).max(1)],open(o+'.env.json','w'))
 rm=lambda z,b,l:20*np.log10(np.sqrt((z[int(b*B*SR):int((b+l)*B*SR)]**2).mean())+1e-9)
-print('LUFS',lufs(o+'.wav'),'peak',np.abs(Z).max().round(2),'limiting >3dB on %.1f%% of samples'%(100*(np.abs(Z).max(1)<.7*np.abs(Y*k).max(1)).mean()));print('mix  dB',[round(rm(Z,b,4)) for b in range(0,40,4)]);print('sfx-music',[round(rm(X*FX,b,4)-rm(M*MX,b,4)) for b in range(0,40,4)])
+print('LUFS',lufs(o+'.wav'),'peak',np.abs(Z).max().round(2),'limiting >3dB on %.1f%% of samples'%(100*(np.abs(Z).max(1)<.7*np.abs(Y*k).max(1)).mean()));print('mix  dB',[round(rm(Z,b,4)) for b in range(START,40,4)]);print('sfx-music',[round(rm(X*FX,b,4)-rm(M*MX,b,4)) for b in range(START,40,4)])
 for k_ in st: print(k_,round(rm(st[k_],20,8),1),end=' ')
