@@ -8,3 +8,11 @@ typewriter reel, sound (samples/): all CC0 1.0, no credit required
 typewriter reel, music: original composition played by the MuseScore General soundfont (MIT; Debian package musescore-general-soundfont)
   samples/es-*: rendered with earshot 1.0.0 (MIT, github.com/Leonxlnx/earshot) from its models of public-domain recordings; no credit required
   samples/face/*: rendered with earshot 1.0.0 (MIT), see above
+
+photos.js (v_* styles): cutouts made from these photographs
+  Smithsonian Open Access, CC0, no credit required (National Museum of American History): Original Kodak Camera no. 540; Phantoscope/Vitascope #1 projector; Underwood Model 5; Victor Talking Machine; Bell experimental telephone 1876; "New Type Edison" lamp; hourglass; scissors 1725-75; goggles; speaking trumpet; Edison tin foil phonograph
+  CC BY 2.0, CREDIT REQUIRED when a reel using them is posted (cut out, recoloured; the picture on the TV screen was removed):
+    television: R Barraez D'Lucca, https://www.flickr.com/photos/rahul3/2873745549
+    microphone: Robert Couse-Baker, "london calling", https://www.flickr.com/photos/29233640@N07/6962251308
+  licence: https://creativecommons.org/licenses/by/2.0/   source set: Google Open Images V7
+v_offair music: original composition, same soundfont as above; static, hum and power-off tone generated in styles_audio.py

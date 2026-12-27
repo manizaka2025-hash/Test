@@ -140,6 +140,16 @@ def m_metro(b):                                                                 
         b.pat('kit',a,'x---x---x---x---',36,120);b.pat('kit',a,'----x-------x---',39,100);b.pat('kit',a,'--x---x---x---x-',46,80);b.pat('kit',a,'oo-ooo-ooo-ooo-o',42,56);b.pat('bass',a,'--x-o-x---x-o-x-',r+(12 if r<33 else 0),108,.2);b.pat('pno',a,'x--x--x--x--x-x-',[x+12 for x in c],94,.18);b.pat('org',a,'--x---x---x---x-',c,80,.15)
         if a: b.n('str',a,[c[0]+12,c[2]+12],72,3.9)
     b.n('pno',20,[45,57,69,72,76,79],110,1.8);b.n('bass',20,33,112,1);b.n('kit',20,[36,49],112)
+def m_offair(b):                                                                    # 70s station-ident funk: clavinet, organ, flute and brass
+    b.ins('kit',8,-18,drum=1);b.ins('bass',33,-18);b.ins('clv',7,-24,-.35,.1,220);b.ins('org',16,-27,.3,.25,180);b.ins('fl',73,-24,.12,.35,300);b.ins('brs',61,-21,-.12,.18,140);b.ins('vib',11,-28,.4,.4,400)
+    C=[(38,[60,65,69,72]),(43,[59,65,69,74]),(38,[60,65,69,72]),(46-12,[62,65,69,72]),(45-12,[61,67,70,76])]
+    for a,(r,c) in zip(BARS,C):
+        for i,k,d in((0,0,.4),(3,0,.15),(4,12,.15),(6,10,.2),(7,12,.2),(8,0,.3),(11,7,.15),(12,10,.3),(14,7,.2)): b.n('bass',a+i/4,r+k,108 if i%8==0 else 90,d)
+        b.pat('kit',a,'x-----x--xx-----',36,114);b.pat('kit',a,'----x--o-o--x--o',38,108);b.pat('kit',a,'x-xxx-xxx-xxx-xo',42,74);b.pat('kit',a,'o-o-x-o-o-o-x-o-',54,54);b.pat('clv',a,'x-ox--xo-xo-x-xo',c[:3],86,.09);b.n('org',a,c,72,3.8)
+    for q,s_ in((0,0),(1,3),(2,5),(3,7),(6,0),(8,2),(10,0),(12.5,7),(13.5,-2),(16,3),(18,2)): b.n('brs',q,[57+s_,60+s_,65+s_,69+s_],118,.22 if q not in(3,12.5,16) else .7)
+    for q,m,d in((3.5,81,.2),(3.75,79,.2),(4,77,.4),(4.5,74,.2),(5,72,.4),(5.5,74,.4),(6.5,77,.2),(7,79,.4),(7.5,81,.4),(8.5,84,.4),(9,81,.4),(9.5,79,.4),(10.5,77,.4),(11,74,.4),(11.75,72,.2),(12,74,.4),(14,77,.4),(14.5,81,.4),(15,84,.4),(15.5,86,.4),(16,88,1.2),(17.5,84,.2),(18.5,81,.4),(19,79,.4),(19.5,76,.4)): b.n('fl',q,m,96,d)
+    for i in range(4): b.n('kit',17+i/4,[48,47,45,43][i],96+5*i)
+    b.n('org',20,[50,57,60,65,69,76],96,1.3);b.n('brs',20,[57,60,65,69,76],118,.6);b.n('bass',20,38,114,1.3);b.n('kit',20,[36,49],112);b.n('vib',20,[81,84,88],84,1.3)
 # ---------------------------------------------------------------- effects
 def name(m,f):                                                                      # one call per name word
     for i,q in enumerate((1,2,3)): f(i,q)
@@ -235,12 +245,38 @@ def f_metro(m):
     m.fx('impact-heavy-firm',12.5,.45);m.fx('train',14.9,.32,mode='peak',cut=3.2)
     for q in(14.35,14.85,15.35): m.fx('pluck',q,.4,0,1+.12*(q-14))
     m.fx('impact-heavy-firm',16,.5);m.fx('subway',18.6,.22,cut=1.6,mode='peak');m.fx('es-shut_4',18,.55);m.fx('chime',19,.45,send=.3,mode='start');m.fx('doors',19.4,.5)
-S={'s1_board':(m_board,f_board,0),'s2_neon':(m_neon,f_neon,0),'s3_blueprint':(m_blue,f_blue,0),'s4_comic':(m_comic,f_comic,0),'s5_arcade':(m_arcade,f_arcade,0),'s6_chat':(m_chat,f_chat,0),'s7_cinema':(m_cinema,f_cinema,0),'s8_newspaper':(m_news,f_news,0),'s9_vinyl':(m_vinyl,f_vinyl,0),'s10_metro':(m_metro,f_metro,0)}
+def f_offair(m):                                                                    # a set being tuned: knob clunk + static on every picture change, mains hum underneath
+    r=m.r;t=np.arange(N)/SR
+    def snow(q,d,g,pan=0,lead=.012):                                                  # static: band-limited noise, a hard edge and a crackling tail
+        n=int((d+lead)*SR);x=filt(r.standard_normal((n,2)),[500,9000],'band');e=np.minimum(np.arange(n)/SR/max(lead,.002),1)*np.exp(-np.maximum(np.arange(n)/SR-lead,0)/(d/3.2));e*=.7+.3*np.sign(np.sin(2*np.pi*59.94*np.arange(n)/SR));i=int(q*B*SR)-int(lead*SR);x=x*e[:,None]*g*[min(1,1-pan),min(1,1+pan)]
+        if i<0: x=x[-i:];i=0
+        x=x[:len(m.d)-i];m.d[i:i+len(x)]+=x
+    end=21.45;w=(t<end*B);h=sum(np.sin(2*np.pi*60*k*t+k)*a for k,a in((1,.5),(2,1),(4,.35),(6,.2)));m.d[:N]+=(h*.010*w)[:,None]+filt(r.standard_normal((N,2)),[1500,7500],'band')*.0055*w[:,None]
+    m.fx('switch',0,.8);m.fx('power',0,.16,0,.6);snow(0,.55,.34,lead=.002)
+    for i,q in enumerate((1,2,3,6,8,10,13.5,18)): m.fx('lever-1',q,.62,0,.9);m.fx('es-latch_2',q,.55,.15,.85);m.fx('soft',q,.26,(-1)**i*.3,.9,mode='peak');snow(q,.30,.24)
+    for q in(6,8,10,13.5,18): m.fx('buzz',q-.18,.20,0,.7,.13,mode='start')               # picture tears just before it rolls
+    m.fx('impact-heavy-firm',1,.36);m.fx('impact-heavy-firm',3,.36)
+    for q in(6.4,8.4,11,15): m.fx('es-latch_1',q,.42,.2,.9);snow(q,.10,.12,.2)
+    for j,q in enumerate((6.25,6.5,6.62,6.87)): m.fx(f'es-key-{3+j}',q,.34,-.2+.1*j)
+    m.fx('es-bell_2',7,.16,.3,send=.3);m.fx('spark',7.35,.30,.4);m.fx('shutter',1.12,.5,-.1)
+    for q in np.arange(8.25,10,.125): m.fx('es-latch_3',q,.17,.25,1.5,.05)              # projector claw
+    for q in np.arange(10.25,12.5,.5): m.fx('slash',q,.36,.5-(q-10)*.4,1.15,.28);m.fx('es-latch_1',q+.12,.26,.5-(q-10)*.4,1.3)
+    m.fx('lever-1',12.5,.7);m.fx('es-shut_4',12.5,.6);m.fx('impact-heavy-firm',12.5,.4);snow(12.5,.14,.12)
+    for i,q in enumerate((13.95,14.78,15.55)): m.fx('pop',q,.42,-.5+.5*i,.85+.12*i,takes=3)
+    m.fx('spark',15.6,.26,.5);m.fx('impact-deep-hard',16,.55);m.fx('es-latch_2',16,.5);snow(16,.24,.2)
+    for q in(18.05,18.98,20.0): m.fx('es-bell_3',q,.20,.1,1,.42,.25)
+    m.fx('es-stamp_1',19,.5);snow(19,.12,.14)
+    m.fx('switch',end,.85);m.fx('bass-sub-drop-medium',end,.26,cut=.45);i=int(end*B*SR);n=N-i;z=np.arange(n)/SR;m.d[i:N]+=(np.sin(2*np.pi*(2600*z*np.exp(-z*6)))*np.exp(-z*16)*.10)[:,None];snow(end,.10,.2)
+S={'v_offair':(m_offair,f_offair,0),'s1_board':(m_board,f_board,0),'s2_neon':(m_neon,f_neon,0),'s3_blueprint':(m_blue,f_blue,0),'s4_comic':(m_comic,f_comic,0),'s5_arcade':(m_arcade,f_arcade,0),'s6_chat':(m_chat,f_chat,0),'s7_cinema':(m_cinema,f_cinema,0),'s8_newspaper':(m_news,f_news,0),'s9_vinyl':(m_vinyl,f_vinyl,0),'s10_metro':(m_metro,f_metro,0)}
 def lufs(p): return float(re.findall(r'I:\s+(-?[\d.]+) LUFS',subprocess.run(['ffmpeg','-hide_banner','-i',p,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr)[-1])
 def wav(p,y): subprocess.run(['ffmpeg','-v','error','-y','-f','f64le','-ar',str(SR),'-ac','2','-i','-','-c:a','pcm_f32le',p],input=y.astype('<f8').tobytes(),check=True)
 def go(k):
     mf,ff,_=S[k];bd=Band(7);mf(bd);M=bd.render(k);m=Mix(5);ff(m);X=room(m,.3)
     if k=='s9_vinyl': M=filt(M,9500,'low');M=np.tanh(M*2.2)/2.0
+    if k.startswith('v_'):                                                           # through a small television speaker, off a tired tape: wow, flutter, soft clipping; the picture tears pull the pitch down
+        t=np.arange(N)/SR;w=.0011*np.sin(2*np.pi*.8*t)+.00016*np.sin(2*np.pi*7.3*t)
+        for q in(0,6,8,10,13.5,18): u=np.maximum(t/B-q,0)*B;w=w+.010*(t/B>=q)*u/.05*np.exp(1-u/.05)*.6
+        off=np.clip((t/B-21.45)*B,0,None);w=w+off**2*1.6;p=np.clip((t-w)*SR,0,N-1);M=np.stack([np.interp(p,np.arange(N),M[:N,c]) for c in(0,1)],1);M=np.tanh(filt(filt(M,85,'high'),7800,'low')*2.4)/2.2;M=.6*M+.4*M.mean(1,keepdims=True);M*=np.where(off>0,np.exp(-off/.05),1)[:,None]
     M*=.115/np.sqrt((M**2).mean());h=int(.004*SR);e=np.abs(X[:N]).max(1);e=np.maximum.reduceat(e,np.arange(0,N,h));g=[];v=0                            # music dips under each effect
     for q in e: v=max(q,v*math.exp(-.004/.13));g.append(1-.5*min(1,v/.55))
     g=np.interp(np.arange(N),np.arange(len(g))*h,g);Y=M*g[:,None]+X*.95;Y[-int(.35*SR):]*=np.linspace(1,0,int(.35*SR))[:,None]**1.5
