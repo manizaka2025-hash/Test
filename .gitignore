@@ -1,3 +1,5 @@
 animation/output/*.wav
 animation/output/stills/
 __pycache__/
+dinosaur-film/node_modules/
+dinosaur-film/output/*.wav
