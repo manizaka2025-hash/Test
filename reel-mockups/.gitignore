@@ -3,3 +3,4 @@ output/*.json
 output/*.jpg
 face_data.js
 face_model.js
+face_data_slow.js

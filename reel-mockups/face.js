@@ -2,7 +2,7 @@
    eyes, brows and mouth are drawn on top as cartoon stickers. Beats -10..0: the supplied clip, sped up; then the reel starts. */
 (()=>{const PRE_B=10,INK='#120B08',CR='#FFF3D6',CX=299,CY=379,HD=677;let po=[],intro=[],last;
 const load=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});
-PRE.push(async()=>{if(!String(window.K).startsWith('face_'))return;await new Promise((r,j)=>{const s=document.createElement('script');s.src='face_data.js';s.onload=r;s.onerror=j;document.head.append(s)});
+PRE.push(async()=>{if(!String(window.K).startsWith('face_'))return;await new Promise((r,j)=>{const s=document.createElement('script');s.src=K.endsWith('_clean')?'face_data_slow.js':'face_data.js';s.onload=r;s.onerror=j;document.head.append(s)});
  await new Promise((r,j)=>{const s=document.createElement('script');s.src='face3d.js';s.onload=()=>{const m=document.createElement('script');m.src='face_model.js';m.onload=r;m.onerror=j;document.head.append(m)};s.onerror=j;document.head.append(s)});await HEAD3D.init(FACE_GLB);
  intro=FACE.intro;last=await load('data:image/jpeg;base64,'+FACE.last);
  for(const p of FACE.poses){const im=await load('data:image/webp;base64,'+p.s),mk=c=>{const a=document.createElement('canvas');a.width=700;a.height=920;const x=a.getContext('2d');x.drawImage(im,50,50);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,700,920);return a},ring=(c,r)=>{const o=mk(c),a=document.createElement('canvas');a.width=700;a.height=920;const x=a.getContext('2d');for(let q=0;q<32;q++)x.drawImage(o,Math.cos(q*.19635)*r,Math.sin(q*.19635)*r);x.drawImage(o,0,0);return a};
@@ -87,7 +87,7 @@ mk('broadcast',(b,t)=>SC.broadcast(b,t),18,null,null,false);mk('broadcast_full',
 mk('podcast_full',(b,t)=>SC.podcast_full(b,t),60,SCRIPT,pods,true);mk('podcast_v2',(b,t)=>SC.podcast_v2(b,t),76,SCRIPT2,pods,true);
 // CLEAN: just the client's own head, no cartoon features. Clip -> film leader -> "I'm <name>" screen, then the untouched reel.
 const hb=document.createElement('canvas');hb.width=W;hb.height=H;const hx=hb.getContext('2d');
-SC.face_broadcast_clean=(bb,tt)=>{const PB=9,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length:0;window.HEADSHOT=b<7;
+SC.face_broadcast_clean=(bb,tt)=>{const PB=12,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length:0;window.HEADSHOT=b<7;
  const st=P(b,-.55,.5),draw=(x,y,h,yaw,pit,rim)=>{HEAD3D.rim(rim);const s=h/HEAD3D.hp;g.drawImage(HEAD3D.render(yaw,pit),x-S*s/2,y-S*s/2,S*s,S*s)};
  if(b<0){const f=Math.floor((tt+1e-4)*60);if(f<im){g.drawImage(window._cur,0,0,W,H);return}g.drawImage(last,0,0,W,H);if(st>0){for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
  SC.broadcast(b,t);if(b>=7)return;
