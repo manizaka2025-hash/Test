@@ -4,10 +4,10 @@ import argparse,os,re,subprocess
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 ap=argparse.ArgumentParser(); [ap.add_argument(x) for x in('src','docu','capt','modern')]
-ap.add_argument('--scores',default='?|?|?'); ap.add_argument('--frames'); ap.add_argument('--stills'); ap.add_argument('--range'); ap.add_argument('--out'); a=ap.parse_args()
+ap.add_argument('--scores',default='?|?|?'); ap.add_argument('--frames'); ap.add_argument('--stills'); ap.add_argument('--range'); ap.add_argument('--avatar'); ap.add_argument('--name',default=''); ap.add_argument('--out'); a=ap.parse_args()
 HERE=os.path.dirname(os.path.abspath(__file__)); FONT=HERE+'/assets/fonts/Inter-ExtraBold.ttf'
-W,H=1080,1920; BX,BY,BW,BH,BR=24,664,370,656,26          # before card: unchanged place and size
-AW,AH,AR=616,1094,38; AX,AY=BX+BW-round(BW*.10),444       # after card covers 10% of the before card
+W,H=1080,1920; BX,BY,BW,BH,BR=24,664+24,370,656,26          # before card: unchanged place and size
+AW,AH,AR=616,1094,38; AX,AY=BX+BW-round(BW*.10),444+24       # after card covers 10% of the before card
 PX=W-round(AW*.10)                                        # next card: 10% of it shows at the right edge
 FADE,SLIDE0,TR=16,6,28                                    # card fades 16 f; next one slides from f6 to f28
 CLIPS=[dict(f=a.docu,name='Doc style',n=636,cut=629,dark=1),dict(f=a.capt,name='Captions',n=616,cut=616,dark=0),dict(f=a.modern,name='Modern',n=644,cut=644,dark=1)]
@@ -46,7 +46,12 @@ def text(txt,cap,tr=-.035,k=4):
     w=sum(f.getlength(c)+t for c in txt)-t; m=Image.new('L',(int(w+8*k),int(cap*1.6*k))); d=ImageDraw.Draw(m); x=4*k
     for c in txt: d.text((x,cap*1.2*k),c,font=f,fill=255,anchor='ls'); x+=f.getlength(c)+t
     return m.resize((m.width//k,m.height//k),Image.LANCZOS)
-L1,L2=text('Before',70),text('After',97)
+L1,L2=text('Before',70),text('After',86)
+HD=None
+if a.avatar:                                              # creator header: round photo + name, centred at the top
+    D=88; g=Image.open(a.avatar).convert('RGB'); q=min(g.size); g=g.crop(((g.width-q)//2,(g.height-q)//2,(g.width+q)//2,(g.height+q)//2)).resize((D,D),Image.LANCZOS); HD=(g,rr((D,D),D//2),text(a.name,31,-.02))
+def header(im,ink,y=214):
+    g,mk,n=HD; x=(W-D-18-n.width)//2; put(im,g,x,y,mk); put(im,ink,x+D+18,int(y+D/2+31/2-31*1.2),n)
 def pill(c):
     """style name + score, straddling the bottom edge of the card"""
     n,s=text(c['name'],27,-.015),text(c['score'],31,-.01); w=34+n.width+30+s.width+34; h=92
@@ -67,7 +72,8 @@ def frame(t):
     p,s=SB; put(im,(0,0,0),BX-p,BY-p,s); put(im,mix(238,(52,53,58)),BX-2,BY-2,rr((BW+4,BH+4),BR+2)); rf=RAW.get(RAWMAP[min(k if q<0 else c['cut']-1,615)])
     if q>=0: rf=Image.blend(rf,RAW0.get(RAWMAP[0]),io((q-8)/14))      # dissolve back to the first frame
     put(im,rf,BX,BY,MB)
-    put(im,ink,(BX+AX)/2-L1.width/2-4,BY-40-84,L1); put(im,ink,AX+AW/2-L2.width/2,AY-50-116,L2)
+    put(im,ink,(BX+AX)/2-L1.width/2-4,BY-40-84,L1); put(im,ink,AX+AW/2-L2.width/2,AY-34-103,L2)
+    if HD: header(im,ink)
     if q<0:
         if nx: card(im,nx,0,PX,score=0,dim=.35*io(k/12) if i else .35)
         card(im,c,min(k,c['n']-1),AX,score=ease((k-4)/12))
