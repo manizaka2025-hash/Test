@@ -2,7 +2,9 @@
 import numpy as np, os
 W = os.environ.get("ORANGE_WORK", "work")
 FPS = 30
-from cut_orange import R, MELON
+from cut_orange import R, MELON, PINE
+X0 = -.45 if PINE else 0.            # shift so body + crown sit centred
+DUST = 1000000                         # from here on: sand solver + point cloud
 RZ = float(R[2]); RX = float(R[0])
 #    N      len  first cut, last cut, release, rewind start, gap
 S = [(2,     138, 34,  34,  37,  118, .02),
@@ -14,6 +16,9 @@ S = [(2,     138, 34,  34,  37,  118, .02),
 if MELON:
     S = [(2, 138, 34, 34, 37, 118, .02), (4, 147, 26, 56, 60, 127, .02), (100, 175, 18, 86, 96, 156, .034),
          (1000, 190, 16, 96, 107, 170, .013), (10000, 205, 16, 104, 116, 184, .0065), (50000, 285, 16, 152, 166, 262, .0042)]
+if PINE:
+    S = [(2, 135, 34, 34, 37, 116, .02), (4, 145, 26, 56, 60, 126, .02), (100, 175, 18, 88, 98, 156, .032),
+         (10000, 190, 16, 98, 108, 170, .0062), (1000000, 200, 16, 104, 114, 179, 0.), (10000000, 295, 16, 156, 170, 270, 0.)]
 KEYS = "N len c0 c1 rel rew gap".split()
 STAGES = []; _t = 0
 for s in S:
@@ -27,13 +32,17 @@ def simframes(st):      # 50k bodies: Bullet needs >10 GB beyond ~62 frames, and
 
 def load(st):
     if 'cuts' in st: return st
-    z = np.load(f"{W}/s{st['N']}.npz"); st.update({k: z[k] for k in z.files})
+    dust = st['N'] >= DUST
+    if dust: z = np.load(f"{W}/d{st['N']}.npz"); st.update({k: z[k] for k in ('px', 'py', 'pz', 'cnt', 's', 'lo')}); z = np.load(f"{W}/s1.npz"); st.update({k: z[k] for k in z.files if k not in ('px', 'py', 'pz')})
+    else: z = np.load(f"{W}/s{st['N']}.npz"); st.update({k: z[k] for k in z.files})
     P = [(0, d) for d in st['px']] + [(1, d) for d in st['py']] + [(2, d) for d in st['pz'][::-1]]
     n = len(P); span = st['c1']-st['c0']; ax = np.array([a for a, _ in P])
     breaks = np.concatenate([[0], np.cumsum(ax[1:] != ax[:-1])])
     free = span - PASSGAP*(breaks[-1] if n > 4 else 0)
     u = (np.arange(n)/max(n-1, 1))**.78
     st['ct'] = st['c0'] + free*u + (PASSGAP*breaks if n > 4 else 0)
+    keep = np.unique(np.r_[np.arange(0, n, max(1, int(np.ceil(n/(span/1.7))))), np.flatnonzero(np.r_[True, ax[1:] != ax[:-1]]), n-1]) if n > 140 else np.arange(n)
+    st['vt'] = st['ct'][keep]; st['vc'] = [P[i] for i in keep]        # the strokes you can see/hear (max ~1 per 1.7 frames)
     st['cuts'] = P; st['cax'] = ax; st['cpos'] = np.array([d for _, d in P])
     st['sim'] = None
     f = f"{W}/sim{st['N']}.bin"
@@ -53,6 +62,7 @@ def offsets(st, t, scale=1.):
     return out*scale
 
 def n_pieces(st, t):
+    if 'cnt' in st: k = int((st['ct'] <= t).sum()); return int(st['cnt'][k]), k
     g = np.zeros(st['N'], dtype=np.int64)
     for a in range(3):
         m = st['cax'] == a; o = np.argsort(st['cpos'][m]); made = (st['ct'][m][o] <= t).astype(int)
@@ -76,17 +86,32 @@ def opened(st, k):
     q, p = [], []; k_ = k
     for i, c in enumerate(st['cen']):
         sg = np.sign(c)
-        if st['N'] == 2: a = np.array([-sg[0], 0, 0]); b = np.array([-sg[0]*.22, -.66, .72]); d = np.array([sg[0]*(1.10 if MELON else 1.04), 0, 0])
+        if PINE:                      # split lengthways: halves/quarters roll their long faces up to camera
+            sy = 1 if st['idx'][i][1] else -1; sx = 0 if st['N'] == 2 else (1 if st['idx'][i][0] else -1)
+            a = np.array([0, -sy, 0]); b = np.array([0, -.42, .91]) if sy > 0 else np.array([0, -.30, .95]); d = np.array([sx*.30, sy*.84, 0]); sg = np.array([sx, sy, 0])
+        elif st['N'] == 2: a = np.array([-sg[0], 0, 0]); b = np.array([-sg[0]*.22, -.66, .72]); d = np.array([sg[0]*(1.10 if MELON else 1.04), 0, 0])
+        elif PINE: k_ = k
         else: a = np.array([-sg[0], -sg[1], 0]); b = np.array([-sg[0]*.10, -.42-.1*sg[1], .85]); d = np.array([sg[0]*(1.16 if MELON else .98), sg[1]*.80, 0])
         qi = arc(a, b, k_); v = st['v'][np.isin(st['pid_v'], i)][::3]
         z = -qrot(qi[None], v)[:, 2].min(); q.append(qi)
-        p.append(np.array([d[0]*k_, d[1]*k_, z]) + np.array([sg[0], sg[1] if st['N'] == 4 else 0, 0])*st['gap']/2)
+        p.append(np.array([d[0]*k_, d[1]*k_, z]) + np.array([sg[0], sg[1] if st['N'] == 4 or PINE else 0, 0])*st['gap']/2 + [X0, 0, 0])
     return np.array(p), np.array(q)
+
+def dust_frame(st, t):
+    """which sand-sim frame is on screen (None = still a solid fruit)"""
+    if st['N'] < DUST or t < st['rel']: return None
+    nf = {1000000: 66, 10000000: 84}[st['N']]; s = min(t-st['rel'], nf-1)
+    if t >= st['rew']:
+        u = (t-st['rew'])/(st['len']-2-st['rew']); s = s*(1-sm(u/.8))
+        if u >= .8: return None
+    return int(round(s))
 
 def poses(st, t):
     """piece transforms at (float) stage frame t: world = P + rot(Q, v_rest), v_rest about the orange centre"""
     if 'pid_v' not in st: st['pid_v'] = np.repeat(st['pid'], st['n'])
-    n = st['N']; I = np.tile([1., 0, 0, 0], (n, 1)); base = np.array([0, 0, RZ])
+    n = st['N']; base = np.array([X0, 0, RZ])
+    if n >= DUST: return base[None], np.array([[1., 0, 0, 0]])
+    I = np.tile([1., 0, 0, 0], (n, 1))
     if t < st['rel']: return offsets(st, t) + base, I
     end = st['rew'] - st['rel']; s = t - st['rel']
     if t >= st['rew']:
@@ -107,11 +132,11 @@ Qk = [_q([0, 0, 1], -np.pi/2), np.array([1., 0, 0, 0]), _q([1, 0, 0], np.pi/2)]
 PARK = np.array([5.5, -3.0, 5.5])
 def knife_at(st, a, d, lift):
     """edge position for a cut (lift 0 = through, 1 = fully clear)"""
-    if a == 0: return np.array([d, -.25, .012 + 2.15*lift])
-    if a == 1: return np.array([.25, d, .012 + 2.15*lift])
-    return np.array([.25 + 3.3*lift, 1.12 - 1.3*lift, RZ + d + .06*lift]) if not MELON else np.array([.05 + 3.8*lift, 1.12 - 1.3*lift, RZ + d + .06*lift])
+    if a == 0: return np.array([d + X0, -.25, .012 + 2.15*lift])
+    if a == 1: return np.array([.12 if PINE else .25, d, .012 + 2.15*lift])
+    return np.array([.25 + 3.3*lift, 1.12 - 1.3*lift, RZ + d + .06*lift]) if not (MELON or PINE) else np.array([.05 + 3.8*lift, 1.12 - 1.3*lift, RZ + d + .06*lift])
 def knife(st, t):
-    ct, P = st['ct'], st['cuts']; n = len(P)
+    ct, P = st['vt'], st['vc']; n = len(P)
     if t <= ct[0]:
         u = np.clip((t-(ct[0]-14))/14, 0, 1); a, d = P[0]; top = knife_at(st, a, d, 1.)
         if u < .6: k = sm(u/.6); return PARK*(1-k)+top*k, Qk[a]
@@ -133,8 +158,9 @@ def knife(st, t):
 def camera(st, t):
     """returns (yaw deg, elev deg, visible width, look-at z)"""
     wide = {2: 4.75, 4: 4.5, 50: 4.9, 500: 4.9, 1000: 4.9, 10000: 5.1}.get(st['N'], 5) if not MELON else {2: 5.0, 4: 5.3}.get(st['N'], 5.7); tight = 3.75 if MELON else 3.15
+    if PINE: wide = {2: 4.5, 4: 5.0, 100: 5.3, 10000: 5.5, 1000000: 5.5, 10000000: 5.6}[st['N']]; tight = 4.05
     k = sm((t-st['rel']+2)/(30 if st['N'] > 4 else 15))*(1-sm((t-st['rew'])/(st['len']-st['rew'])))
-    el = {2: 34, 4: 38}.get(st['N'], 31); u = t/st['len']
+    el = {2: 44, 4: 46}.get(st['N'], 31) if PINE else {2: 34, 4: 38}.get(st['N'], 31); u = t/st['len']
     push = .25*sm(u/.4)*(1-sm((t-st['rew'])/(st['len']-st['rew'])))      # slow push during the cutting
     late = max(0, t-st['rel']-30)*.003*k
     w = (tight-push)*(1-k) + (wide-late)*k
@@ -145,11 +171,12 @@ def camera(st, t):
 if __name__ == "__main__":      # run the sims, all stages at once
     import subprocess, sys, struct
     P = {50: (40, .75, .9, 13), 500: (30, .62, .9, 13), 1000: (24, .58, .9, 13), 10000: (8, .50, .9, 13)}; pr = []
+    if PINE: P = {100: (36, .6, .9, 13), 10000: (8, .45, .9, 13)}
     if MELON: P = {100: (36, .55, .9, 13), 1000: (24, .45, .9, 13), 10000: (8, .38, .9, 13), 50000: (8, .36, .9, 13)}
     for st in STAGES:
         N = st['N']
-        if N < 50 or (len(sys.argv) > 1 and str(N) not in sys.argv[1:]): continue
-        load(st); pos = offsets(st, 1e9) + st['cen'] + [0, 0, RZ]; pv = np.repeat(st['pid'], st['n'])
+        if N < 50 or N >= DUST or (len(sys.argv) > 1 and str(N) not in sys.argv[1:]): continue
+        load(st); pos = offsets(st, 1e9) + st['cen'] + [X0, 0, RZ]; pv = np.repeat(st['pid'], st['n'])
         with open(f"{W}/hull{N}.bin", 'wb') as f:
             f.write(struct.pack('i', N)); b = np.searchsorted(pv, np.arange(N+1))
             for i in range(N):
@@ -160,7 +187,7 @@ if __name__ == "__main__":      # run the sims, all stages at once
         pr.append(subprocess.Popen([f"{W}/sim", f"{W}/hull{N}.bin", f"{W}/sim{N}.bin", *map(str, (fr, sub, bu, up, g, N))]))
     for p in pr: assert p.wait() == 0
     for st in STAGES:
-        if st['N'] < 50: continue
+        if st['N'] < 50 or st['N'] >= DUST: continue
         s = np.fromfile(f"{W}/sim{st['N']}.bin", 'f4').reshape(-1, st['N'], 7); e = s[-1, :, :3]
         print(st['N'], "finite", np.isfinite(s).all(), "|xy| p50/p95/max", np.round(np.percentile(np.hypot(e[:, 0], e[:, 1]), [50, 95, 100]), 2),
               "z min/max", e[:, 2].min().round(2), e[:, 2].max().round(2), "end speed", np.abs(s[-1, :, :3]-s[-2, :, :3]).max().round(3))

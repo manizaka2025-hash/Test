@@ -27,7 +27,7 @@ def frame(i):
         im = Image.fromarray((np.asarray(im)*g).astype('u1')); n, c, age, done, da = INFO[i]
         ly = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ly)
         k = 1+.07*np.exp(-age/2.5)+(.16*np.exp(-da/4.)*(da >= 0) if done else 0)
-        def t(xy, s, sz, col): d.text(xy, s, font=F(sz), fill=col+(255,), anchor='ms')
+        def t(xy, s, sz, col): d.text(xy, s, font=F(min(sz, int(sz*985/max(985, d.textlength(s, font=F(sz)))))), fill=col+(255,), anchor='ms')
         t((W/2, 318), f"{n:,}", int(208*k), GOLD if done and da < 5 else WHITE); t((W/2, 412), "PIECE" if n == 1 else "PIECES", 76, GOLD)
         t((W/2, 474), f"{c} CUT" + 'S'*(c != 1), 48, WHITE)
         sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh.putalpha(ly.getchannel('A').filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v*.6)))

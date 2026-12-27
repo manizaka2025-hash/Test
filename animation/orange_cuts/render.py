@@ -104,7 +104,67 @@ def melon_flesh():
     nb = m.n('Bump', Strength=.45, Distance=.012, Height=m.f('ADD', grain, m.f('MULTIPLY', seed, 1.2)), Normal=wn)
     return m.bsdf(Base_Color=col, Roughness=m.f('MULTIPLY_ADD', grain, .25, .34), Normal=nb, Emission_Color=col, Emission_Strength=.10, Specular_IOR_Level=.3)
 
+GROOVE = []        # per-axis (offset, spacing, lo, hi) value nodes, set every frame in the 1M / 10M rounds
+def groove(m, col, inner):
+    p = m.attr('op'); tot = 0.
+    for a in range(3):
+        v = [m.n('Value') for _ in range(4)]; GROOVE.append((a, [x.node for x in v])); x = m.n('SeparateXYZ', out=a, Vector=p)
+        ph = m.f('ABSOLUTE', m.f('SUBTRACT', m.n('Math', {'operation': 'FRACT'}, i0=m.f('DIVIDE', m.f('SUBTRACT', x, v[0]), v[1])), .5))
+        tot = m.f('MAXIMUM', tot, m.f('MULTIPLY', m.ss(ph, .36, .44), m.f('MULTIPLY', m.f('GREATER_THAN', x, v[2]), m.f('LESS_THAN', x, v[3]))))
+    return m.mix(m.f('MULTIPLY', tot, .75), col, inner)
+def set_groove(st, t):
+    val = [(0., 1., 9., -9.)]*3
+    if st['N'] >= T.DUST and t < st['rel']:
+        for a, key in enumerate(('px', 'py', 'pz')):
+            k = int((st['ct'][st['cax'] == a] <= t).sum()); p = st[key]; s = float(st['s'])
+            if k: val[a] = (float(st['lo'][a]), s, -9. if a < 2 else p[-k]-s/2, (p[k-1]+s/2) if a < 2 else 9.)
+    for a, ns in GROOVE:
+        for nd, x in zip(ns, val[a]): nd.outputs[0].default_value = x
+
+def pine_depth(m, p):
+    """0 at the core axis centre, 1 on the skin; also returns axial x, axis distance, angle"""
+    x, y, z = [m.n('SeparateXYZ', out=i, Vector=m.n('VectorMath', {'operation': 'DIVIDE'}, i0=p, i1=tuple(RAD))) for i in range(3)]
+    rho = m.f('SQRT', m.f('ADD', m.f('MULTIPLY', y, y), m.f('MULTIPLY', z, z)))
+    return m.f('POWER', m.f('ADD', m.f('POWER', m.f('ABSOLUTE', x), 2.5), m.f('POWER', rho, 2.5)), .4), x, rho, m.f('ARCTAN2', z, y)
+
+def pine_eyes(m, x, th):
+    """staggered diamond lattice: returns (distance to eye centre 0..1, per-eye random)"""
+    a = m.f('MULTIPLY', th, 13/(2*math.pi)); b = m.f('MULTIPLY', x, 5.2); u, v = m.f('ADD', a, b), m.f('SUBTRACT', a, b)          # 45-degree helices
+    fu, fv = [m.f('ABSOLUTE', m.f('SUBTRACT', m.n('Math', {'operation': 'FRACT'}, i0=q), .5)) for q in (u, v)]
+    d = m.f('MULTIPLY', m.f('SMOOTH_MAX', fu, fv, .12), 2.); rnd = m.n('TexWhiteNoise', {'noise_dimensions': '2D'}, Vector=m.n('CombineXYZ', X=m.f('FLOOR', u), Y=m.f('FLOOR', v), Z=0.)); return d, rnd
+
+def pine_skin_col(m, p, x, th):
+    d, rnd = pine_eyes(m, x, th); n = m.n('TexNoise', Vector=p, Scale=9., Detail=4.); g = m.ss(m.f('MULTIPLY_ADD', n, .9, m.f('MULTIPLY', x, .55)), .25, 1.05)
+    dome = m.mix(g, (.70, .29, .035), (.30, .27, .035)); dome = m.mix(m.f('MULTIPLY', rnd, .35), dome, (.85, .42, .06))
+    col = m.mix(m.ss(m.f('MULTIPLY_ADD', n, .25, d), .72, 1.06), dome, (.060, .040, .012)); col = m.mix(m.ss(d, .30, .10), col, (.17, .080, .022)); return col, d, n
+
+def pine_flesh_col(m, p, r, x, rho, th):
+    big = m.n('TexNoise', Vector=p, Scale=3., Detail=2.)
+    fib = m.n('TexNoise', Vector=m.n('CombineXYZ', X=m.f('MULTIPLY', m.f('COSINE', th), 9.), Y=m.f('MULTIPLY', m.f('SINE', th), 9.), Z=m.f('MULTIPLY_ADD', x, 20., m.f('MULTIPLY', rho, 2.2))), Scale=1.5, Detail=3.)
+    col = m.mix(m.ss(fib, .32, .68), (.98, .55, .022), (.92, .38, .008)); col = m.mix(m.f('MULTIPLY', m.ss(fib, .60, .75), .45), col, (1., .72, .14)); col = m.mix(m.f('MULTIPLY', m.ss(big, .5, .75), .25), col, (1., .72, .16))
+    core = m.ss(m.f('MULTIPLY_ADD', big, .06, rho), .25, .17); col = m.mix(m.f('MULTIPLY', core, .7), col, (.97, .70, .22))
+    d, _ = pine_eyes(m, x, th); pocket = m.f('MULTIPLY', m.ss(d, .42, .20), m.ss(r, .84, .93)); col = m.mix(m.f('MULTIPLY', pocket, .85), col, (.20, .075, .015))
+    col = m.mix(m.ss(m.f('MULTIPLY_ADD', fib, .03, r), .945, .985), col, (.33, .15, .03)); return col, fib
+
+def leaf_col(m, p):
+    x = m.n('SeparateXYZ', out=0, Vector=p); n = m.n('TexNoise', Vector=m.n('VectorMath', {'operation': 'MULTIPLY'}, i0=p, i1=(2., 26., 26.)), Scale=1., Detail=2.)
+    c = m.mix(m.ss(n, .3, .7), (.035, .170, .035), (.120, .340, .075)); return m.mix(m.ss(x, 1.35, .98), c, (.26, .33, .10))
+
+def pine_skin():
+    m = M('peel'); p = m.attr('op'); wn = m.attr('wn'); r, x, rho, th = pine_depth(m, p); col, d, n = pine_skin_col(m, p, x, th)
+    col = groove(m, col, (.95, .62, .12)); h = m.f('ADD', m.ss(d, 1.05, .35), m.f('ADD', m.f('MULTIPLY', m.ss(d, .24, .05), .55), m.f('MULTIPLY', n, .22)))
+    return m.bsdf(Base_Color=col, Roughness=.46, Normal=m.n('Bump', Strength=.9, Distance=.055, Height=h, Normal=wn), Emission_Color=col, Emission_Strength=.05)
+def pine_flesh():
+    m = M('flesh'); p = m.attr('op'); wn = m.attr('wn'); col, fib = pine_flesh_col(m, p, *pine_depth(m, p))
+    return m.bsdf(Base_Color=col, Roughness=.36, Normal=m.n('Bump', Strength=.45, Distance=.015, Height=fib, Normal=wn), Emission_Color=col, Emission_Strength=.09, Specular_IOR_Level=.35)
+def pine_leaf():
+    m = M('leaf'); p = m.attr('op'); col = groove(m, leaf_col(m, p), (.25, .45, .12)); return m.bsdf(Base_Color=col, Roughness=.42, Normal=m.n('NewGeometry', out='True Normal'), Emission_Color=col, Emission_Strength=.12)
+def pine_dust():
+    m = M('dust'); p = m.attr('op'); r, x, rho, th = pine_depth(m, p); fl, _ = pine_flesh_col(m, p, r, x, rho, th); sk, _, _ = pine_skin_col(m, p, x, th)
+    col = m.mix(m.ss(r, .955, .985), fl, sk); col = m.mix(m.attr('leaf', 'Fac'), col, leaf_col(m, p)); return m.bsdf(Base_Color=col, Roughness=.5, Emission_Color=col, Emission_Strength=.10, Specular_IOR_Level=.3)
+
 def juice():
+    if T.PINE: return M('juice').bsdf(Base_Color=(1., .62, .05), Roughness=.08, Coat_Weight=.6, Emission_Color=(1., .6, .05), Emission_Strength=.08)
     if T.MELON: return M('juice').bsdf(Base_Color=(.90, .035, .025), Roughness=.08, Coat_Weight=.6, Emission_Color=(1., .05, .03), Emission_Strength=.08)
     return M('juice').bsdf(Base_Color=(1., .30, .01), Roughness=.08, Coat_Weight=.6, Emission_Color=(1., .25, 0.), Emission_Strength=.08)
 
@@ -196,20 +256,20 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('c')); sc.collection.obje
 cam.data.sensor_fit = 'HORIZONTAL'; cam.data.sensor_width = 24; cam.data.lens = 50
 
 # ---------- per-stage piece mesh ----------
-mats = [melon_rind(), melon_flesh(), juice()] if T.MELON else [orange_peel(), orange_flesh(), juice()]
+mats = [pine_skin(), pine_flesh(), juice(), pine_leaf()] if T.PINE else [melon_rind(), melon_flesh(), juice()] if T.MELON else [orange_peel(), orange_flesh(), juice()]
 gold = (1+5**.5)/2
 IV = np.array([(-1, gold, 0), (1, gold, 0), (-1, -gold, 0), (1, -gold, 0), (0, -1, gold), (0, 1, gold), (0, -1, -gold), (0, 1, -gold), (gold, 0, -1), (gold, 0, 1), (-gold, 0, -1), (-gold, 0, 1)])/np.hypot(1, gold)
 IF = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
 
 def droplets(st):
-    rng = np.random.default_rng(st['N']+1); D = []; per = max(3, int(280/len(st['cuts'])))
-    if len(st['cuts']) <= 9: per = 34
-    for tc, (a, d) in zip(st['ct'], st['cuts']):
+    rng = np.random.default_rng(st['N']+1); D = []; per = max(3, int(280/len(st['vc'])))
+    if len(st['vc']) <= 12: per = 34
+    for tc, (a, d) in zip(st['vt'], st['vc']):
         for _ in range(per):
-            an = rng.uniform(0, 2*np.pi) if a == 2 else rng.uniform(.05, np.pi-.05); rr = np.sqrt(max(.02, 1-(d/RAD[a])**2))
+            an = rng.uniform(0, 2*np.pi) if a == 2 else rng.uniform(.05, np.pi-.05); rr = np.sqrt(max(.02, 1-(d/RAD[a])**2)) if not T.PINE else max(.15, 1-abs(d/RAD[a])**2.5)**.4 if d < RAD[a] else .25
             o = [k for k in range(3) if k != a]; p = np.zeros(3); p[a] = d; p[o[0]] = rr*np.cos(an); p[o[1]] = rr*np.sin(an)
             nrm = p.copy(); nrm[a] = 0; v = nrm*rng.uniform(.5, 2.6) + rng.normal(0, .5, 3); v[2] += rng.uniform(.3, 2.8); v[a] += rng.choice([-1, 1])*rng.uniform(.3, 1.8)
-            D.append((tc, *(p*np.where(np.arange(3) == a, 1, RAD)+[0, 0, T.RZ]), *v, rng.uniform(.007, .024)*(1 if rng.random() < .85 else 1.5)))
+            D.append((tc, *(p*np.where(np.arange(3) == a, 1, RAD)+[T.X0, 0, T.RZ]), *v, rng.uniform(.007, .024)*(1 if rng.random() < .85 else 1.5)))
     D = np.array(D); g = 11.; b = D[:, 6]; disc = b*b+2*g*np.maximum(D[:, 3]-.004, 0); st['dr'] = D; st['tl'] = (b+np.sqrt(disc))/g
 def drop_pose(st, t):
     D = st['dr']; a = np.maximum(t-D[:, 0], 0)/T.FPS; s = np.minimum(a, st['tl']); p = D[:, 1:4]+D[:, 4:7]*s[:, None]; p[:, 2] -= 5.5*s*s
@@ -223,11 +283,14 @@ def build(st):
     if cur[0]: me = cur[0].data; bpy.data.objects.remove(cur[0]); bpy.data.meshes.remove(me)
     V, n = st['v'].astype(float), st['n']; nd = len(st['dr']); nv = len(V)
     start = np.concatenate([[0], np.cumsum(n)[:-1]])
-    st['rn'] = V/RAD**2; st['rn'] /= np.linalg.norm(st['rn'], axis=1, keepdims=True)
+    if T.PINE:
+        rh = np.maximum(np.hypot(V[:, 1]/RAD[1], V[:, 2]/RAD[2]), 1e-6); st['rn'] = np.stack([np.sign(V[:, 0])*abs(V[:, 0]/RAD[0])**1.5/RAD[0], rh**.5*V[:, 1]/RAD[1]**2, rh**.5*V[:, 2]/RAD[2]**2], 1)
+    else: st['rn'] = V/RAD**2
+    st['rn'] /= np.linalg.norm(st['rn'], axis=1, keepdims=True)
     c = np.zeros((len(n), 3))              # flat normals for the cut faces: axis planes -> from polygon orientation
     pv = np.repeat(np.arange(len(n)), n); nxt = np.arange(nv)+1; nxt[start+n-1] = start; ctr = np.add.reduceat(V, start)/n[:, None]
     np.add.at(c, pv, np.cross(V-ctr[pv], V[nxt]-ctr[pv])); c /= np.maximum(np.linalg.norm(c, axis=1, keepdims=True), 1e-20)
-    cap = st['mat'][pv] == 1; st['rn'][cap] = c[pv][cap]
+    cap = st['mat'][pv] != 0; st['rn'][cap] = c[pv][cap]
     dv = np.arange(nd*12).reshape(nd, 12)+nv; df = dv[:, IF].reshape(-1, 3)
     loops = np.concatenate([np.arange(nv), df.ravel()]); ls = np.concatenate([start, nv+3*np.arange(len(df))])
     me = bpy.data.meshes.new('orange'); me.vertices.add(nv+nd*12); me.loops.add(len(loops)); me.polygons.add(len(ls))
@@ -238,6 +301,23 @@ def build(st):
     for a in ('op', 'wn', 'velocity'): me.attributes.new(a, 'FLOAT_VECTOR', 'POINT')
     me.attributes['op'].data.foreach_set('vector', np.concatenate([V, np.zeros((nd*12, 3))]).astype('f4').ravel())
     o = bpy.data.objects.new('orange', me); sc.collection.objects.link(o); cur[0], cur[1] = o, st
+    if pc[0]: d = pc[0].data; bpy.data.objects.remove(pc[0]); bpy.data.pointclouds.remove(d); pc[0] = None
+    if st['N'] >= T.DUST: z = np.load(f"{T.W}/d{st['N']}.npz"); st['dop'], st['dleaf'] = z['op'], z['leaf'].astype('f4')
+pc = [None]
+def dust(st, t):
+    """swap the solid fruit for the point cloud of real pieces while it is falling apart"""
+    f = T.dust_frame(st, t); me = cur[0].data
+    if pc[0]: d = pc[0].data; bpy.data.objects.remove(pc[0]); bpy.data.pointclouds.remove(d); pc[0] = None
+    if f is None: return
+    raw = open(f"{T.W}/dust{st['N']}/{f:03d}.bin", 'rb').read(); n = int(np.frombuffer(raw, 'i4', 1)[0]); p = np.frombuffer(raw, 'u2', 3*n, 4).reshape(-1, 3)/6553.-5; i = np.frombuffer(raw, 'u4', n, 4+6*n)
+    d = bpy.data.pointclouds.new('dust'); d.resize(n)
+    d.attributes.get('position') or d.attributes.new('position', 'FLOAT_VECTOR', 'POINT'); d.attributes['position'].data.foreach_set('vector', p.astype('f4').ravel())
+    ra = d.attributes.get('radius') or d.attributes.new('radius', 'FLOAT', 'POINT'); ra.data.foreach_set('value', np.full(n, float(st['s'])*.62, 'f4'))
+    d.attributes.new('op', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', st['dop'][i].ravel()); d.attributes.new('leaf', 'FLOAT', 'POINT').data.foreach_set('value', st['dleaf'][i])
+    d.materials.append(DUSTM[0]); pc[0] = bpy.data.objects.new('dust', d); sc.collection.objects.link(pc[0])
+    v = np.empty(len(me.vertices)*3, 'f4'); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); v[:len(st['v'])] = (0, 0, -50); me.vertices.foreach_set('co', v.ravel())      # hide the solid, keep the droplets
+    me.attributes['velocity'].data.foreach_set('vector', np.zeros(len(v)*3, 'f4')); me.update()
+DUSTM = [pine_dust()] if T.PINE else []
 def world_v(st, t):
     P, Q = T.poses(st, t); pv = st['pid_v']; q = Q[pv]; dp, ds = drop_pose(st, t)
     return np.concatenate([P[pv]+T.qrot(q, st['v'].astype(float)), (dp[:, None]+ds[:, None]*IV[None]).reshape(-1, 3)]), q
@@ -260,7 +340,7 @@ sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.compressi
 exec(os.environ.get('HOOK', ''))
 kn.rotation_mode = 'QUATERNION'
 def place(F, st, t):
-    update(t); kn.animation_data_clear()
+    update(t); set_groove(st, t); dust(st, t); kn.animation_data_clear()
     for s in (-.25, 0, .25):
         p, q = T.knife(st, t+s); kn.location = p; kn.rotation_quaternion = q
         kn.keyframe_insert('location', frame=F+s); kn.keyframe_insert('rotation_quaternion', frame=F+s)
