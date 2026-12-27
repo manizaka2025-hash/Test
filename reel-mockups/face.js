@@ -87,9 +87,9 @@ mk('broadcast',(b,t)=>SC.broadcast(b,t),18,null,null,false);mk('broadcast_full',
 mk('podcast_full',(b,t)=>SC.podcast_full(b,t),60,SCRIPT,pods,true);mk('podcast_v2',(b,t)=>SC.podcast_v2(b,t),76,SCRIPT2,pods,true);
 // CLEAN: just the client's own head, no cartoon features. Clip -> film leader -> "I'm <name>" screen, then the untouched reel.
 const hb=document.createElement('canvas');hb.width=W;hb.height=H;const hx=hb.getContext('2d');
-SC.face_broadcast_clean=(bb,tt)=>{const PB=12,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length:0;window.HEADSHOT=b<7;
+SC.face_broadcast_clean=(bb,tt)=>{const PB=42,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=(a,d)=>io(P(b,a,d)),fr=Math.floor(t*30),im=b<0?intro.length*2:0;window.HEADSHOT=b<7;
  const st=P(b,-.55,.5),draw=(x,y,h,yaw,pit,rim)=>{HEAD3D.rim(rim);const s=h/HEAD3D.hp;g.drawImage(HEAD3D.render(yaw,pit),x-S*s/2,y-S*s/2,S*s,S*s)};
- if(b<0){const f=Math.floor((tt+1e-4)*60);if(f<im){g.drawImage(window._cur,0,0,W,H);return}g.drawImage(last,0,0,W,H);if(st>0){for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
+ if(b<0){const f=Math.floor((tt+1e-4)*60);g.drawImage(f<im?window._cur:last,0,0,W,H);if(st>0){for(let y=0;y<H;y+=16)if(rnd(y*.7+fr)<st*1.6)for(let x=0;x<W;x+=16)rect(x,y,16,16,rnd(x*.37+y*1.13+fr)>.5?'#D8D3C6':'#1A130E');draw(HOME.x,HOME.y,HOME.h,0,0,0)}return}
  SC.broadcast(b,t);if(b>=7)return;
  const j=ease(0,.6),m=ease(3,.7),drift=Math.sin(t*1.1),x=lerp(lerp(HOME.x,540,j),660,m),y=lerp(lerp(HOME.y,905,j),555,m)+drift*5,h=lerp(lerp(HOME.h,640,j),530,m)*(1+.03*P(b,3.7,3.3));
  const yaw=-.5*ease(.1,.5)+1.0*ease(1,.45)-.5*ease(2,.45)-.34*m+.62*ease(4.6,2.2)+drift*.03,pit=.1*m;                      // one slow look per count, then a slow turn while the name types on
@@ -98,5 +98,5 @@ SC.face_broadcast_clean=(bb,tt)=>{const PB=12,b=bb-PB,t=tt-PB*B,S=HEAD3D.S,ease=
  const s0=Math.floor(b),gl=Math.max(0,1-P(b,s0,.28))*(s0==0||s0==3?.8:.25);                                                                          // same tracking tear as the tube, so the head belongs to the broadcast
  for(let y=0;y<H;y+=40)g.drawImage(hb,0,y,W,40,gl>.02?(rnd(y+fr)-.5)*220*gl*gl*(rnd(y*3+fr)>.45?1:0):0,y,W,40);
  if(b>=3){g.fillStyle='rgba(0,0,0,.13)';for(let q=0;q<H;q+=6)if(q>y-h*.6&&q<y+h*.6)g.fillRect(x-h*.5,q,h,3)}};
-const fr0=window.frame;window.frame=async(i,fps)=>{if(String(K).startsWith('face_')){const f=Math.floor((i+.06)*60/fps);if(f<intro.length)window._cur=await load('data:image/jpeg;base64,'+intro[f])}return fr0(i,fps)};
+const fr0=window.frame;window.frame=async(i,fps)=>{if(String(K).startsWith('face_')){const f=Math.floor((i+.06)*60/fps);const q=Math.floor(f/(FACE.rep||1));if(q<intro.length)window._cur=await load('data:image/jpeg;base64,'+intro[q])}return fr0(i,fps)};
 })();

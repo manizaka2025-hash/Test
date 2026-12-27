@@ -1,7 +1,7 @@
 """Intro (beats -10..0) + head foley, mixed under the finished track of each broadcast reel. usage: face_audio.py <concept>   needs output/face_keys.json, output/<concept>.wav"""
 import sys,json,glob,wave,subprocess,re,numpy as np
 from scipy.signal import butter,sosfiltfilt
-K=sys.argv[1];CLEAN=K.endswith('_clean');K=K.replace('_clean','');PB=12 if CLEAN else 10;SL=1.3 if CLEAN else 1;SR=44100;B=60/112.5;PRE=PB*B;keys=json.load(open('output/face_keys.json'))[K];rg=np.random.default_rng(5)
+K=sys.argv[1];CLEAN=K.endswith('_clean');K=K.replace('_clean','');PB=42 if CLEAN else 10;SR=44100;B=60/112.5;PRE=PB*B;keys=json.load(open('output/face_keys.json'))[K];rg=np.random.default_rng(5)
 def rd(f):
     p=subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','2','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout;return np.frombuffer(p,np.float32).reshape(-1,2).astype(float)
 def filt(x,f,k,o=2): return sosfiltfilt(butter(o,f,k,fs=SR,output='sos'),x,axis=0)
@@ -17,17 +17,20 @@ def add(k,t,g,pan=0,apex=False,rate=1):
     if i<0: x=x[-i:];i=0
     a=(pan+1)*np.pi/4;x=x[:max(0,len(out)-i)]*np.array([np.cos(a),np.sin(a)])*1.414*g;out[i:i+len(x)]+=x
 # intro bed: the reel's own groove heard through a wall, opening up until the channel changes
-src=rd('output/podcast_full.wav' if K.startswith('podcast') else 'output/broadcast_full.wav');s0=int((44 if K.startswith('podcast') else 46)*B*SR);lp=src[s0:s0+int(4*B*SR)];n=int(PRE*SR);bed=np.concatenate([lp]*4)[:n];fade=int(.004*SR)
-for q in(1,2,3): c=q*len(lp);w=np.abs(np.linspace(-1,1,2*fade))[:,None];bed[c-fade:c+fade]*=w[:len(bed[c-fade:c+fade])]
+src=rd('output/podcast_full.wav' if K.startswith('podcast') else 'output/broadcast_full.wav');s0=int((44 if CLEAN or K.startswith('podcast') else 46)*B*SR);lp=src[s0:s0+int((8 if CLEAN else 4)*B*SR)];n=int(PRE*SR);bed=np.concatenate([lp]*6)[:n];fade=int(.004*SR)
+for q in range(1,6): c=q*len(lp);w=np.abs(np.linspace(-1,1,2*fade))[:,None];bed[c-fade:c+fade]*=w[:len(bed[c-fade:c+fade])]
 t=np.arange(n)/SR;u=t/PRE;L=[filt(bed,f,'low') for f in(220,600,1800,6000)];pos=np.clip(u*1.05,0,1)**1.4*3;mix=sum(x*np.clip(1-np.abs(pos-j),0,1)[:,None] for j,x in enumerate(L))
-g=np.interp(t,[0,.25,PRE-1.1*B,PRE-.55*B,PRE-.5*B,PRE],[0,1.1,1.0,.9,.12,.05]);out[:n]+=mix*g[:,None]
+g=np.interp(t,[0,.25,PRE-1.1*B,PRE-.55*B,PRE-.5*B,PRE],[0,.8 if CLEAN else 1.1,1.0,.9,.12,.05]);out[:n]+=mix*g[:,None]
 # the clip's own ticks (one per moving piece, every .7665 s) mapped through the same speed ramp as the picture
-n1=round(7.4*SL*B*60);uu=np.linspace(0,1,2000);sf=638*(.6*uu+.4*(1-(1-uu)**2));tick=[np.interp((1.33+.7665*q)*30,sf,uu)*n1/60 for q in range(26)]
+n1=round(7.4*B*60);uu=np.linspace(0,1,2000);sf=638*(.6*uu+.4*(1-(1-uu)**2));tick=[np.interp((1.33+.7665*q)*30,sf,uu)*n1/60 for q in range(26)]
+tsnap=np.interp(637,sf,uu)*n1/60
+if CLEAN:                                                            # clip at its own speed: its own sound plus the knocks on its own ticks
+    tick=[1.33+.7665*q for q in range(26)];tsnap=637/30;c=rd('output/clip.wav')[:int((PRE-.55*B)*SR)];c[-2000:]*=np.linspace(1,0,2000)[:,None];out[:len(c)]+=c*2.2
 for q,x in enumerate(tick):
     v=.10+.16*q/25;add('kn',x,v*(1.15 if q%2 else .8),.5*np.sin(q*1.9),rate=.8+.02*q)
     if q%3==2: add('bag',x,.18+.10*q/25,-.4*np.sin(q),rate=1.15)
     if q%4==1: add('airy',x+.12,.09,.6*np.cos(q),True)
-snap=np.interp(637,sf,uu)*n1/60;add('soft',snap-.02,.34,0,True);add('latch',snap,.42);add('land',snap,.6);add('heavy',snap,.26)          # the face block seats
+snap=tsnap;add('soft',snap-.02,.34,0,True);add('latch',snap,.42);add('land',snap,.6);add('heavy',snap,.26)          # the face block seats
 if not CLEAN: add('cork',8.06*B,.5,-.35);add('cork',8.16*B,.5,.35,rate=1.12);add('pop',9.0*B,.32)                                                 # eyes pop on; grin
 ns=filt(rg.standard_normal((int(.62*B*SR),2)),[700,7500],'band');ns*=np.repeat(.6+.4*rg.random(len(ns)//400+1),400)[:len(ns),None]*np.linspace(.15,1,len(ns))[:,None];i=int((PB-.6)*B*SR);out[i:i+len(ns)]+=ns*.13
 sw=S['swell'][0];p=int(np.argmax(np.convolve(np.abs(sw).mean(1),np.ones(4410)/4410,'same')));sw=sw[max(0,p-int(1.5*SR)):p+300]*np.linspace(0,1,p+300-max(0,p-int(1.5*SR)))[:,None]**2;e=int(PRE*SR);out[e-len(sw):e]+=sw*.22
