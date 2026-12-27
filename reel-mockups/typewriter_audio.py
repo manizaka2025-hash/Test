@@ -93,19 +93,25 @@ for i in range(1,6):
     if e2.max()>.45*e[p]: c.append(int(e2.argmax()))
     for q in c: a=max(0,q-int(.028*SR));y=fade(x[a:q+int(.11*SR)],.004,.03);t=(np.arange(len(y))-(q-a))/SR;y=y*np.where(t<0,.55,np.exp(-np.maximum(0,t-.006)/.022))[:,None];TWS.append((nz(y),(q-a)/SR))
 KB=[nz(fade(smp[k][:int(.085*SR)],.001,.03)) for k in('060-typing','061-typing')];KB=[(y,onset(y)) for y in KB]
-print(len(TWS),'typewriter strikes')
+KEYS=[]
+for n in sorted(k for k in smp if k.startswith('es-key-')):
+    x=smp[n];q=int(np.abs(np.diff(x.mean(1),prepend=0)).argmax());a=max(0,q-int(.022*SR));y=fade(x[a:q+int(.13*SR)],.004,.05);t=(np.arange(len(y))-(q-a))/SR
+    KEYS.append((nz(y*np.where(t<0,.7,np.exp(-np.maximum(0,t-.012)/.045))[:,None]),(q-a)/SR))
+lv=[np.sqrt((y**2).mean()) for y,_ in KEYS];KEYS=[(y*np.median(lv)/l,a) for (y,a),l in zip(KEYS,lv)]
+print(len(KEYS),'full-range keys +',len(TWS),'grit takes')
 THD=nz(filt(fade(smp['impact-heavy-firm'][:int(.16*SR)],.001,.08),420,'low'));last=[-1]
 def strike(b,g=1.,p=0.,body=1.,send=.13):
-    z=r.integers(len(TWS))
-    if z==last[0]: z=(z+1)%len(TWS)                          # never the same take twice running
-    last[0]=z;k=1+r.uniform(-.045,.045);x,at=TWS[z];v=g*r.uniform(.86,1.1);fx.add(pitch(x,k),b,.50*v,p,send,at/k)
-    x,at=KB[r.integers(2)];k=.80+r.uniform(-.04,.04);fx.add(pitch(x,k),b,.42*v*body,p*.6,.05,at/k)
+    z=r.integers(len(KEYS))
+    while z in last[-3:]: z=r.integers(len(KEYS))            # none of the last three takes again
+    last.append(z);k=1+r.uniform(-.04,.04);x,at=KEYS[z];v=g*r.uniform(.86,1.1);fx.add(pitch(x,k),b,.62*v,p,send,at/k)
+    x,at=TWS[r.integers(len(TWS))];fx.add(x,b,.16*v,p*.5,.05,at)
+    x,at=KB[r.integers(2)];k=.80+r.uniform(-.04,.04);fx.add(pitch(x,k),b,.26*v*body,p*.6,.05,at/k)
     fx.add(THD,b,.16*v*body,p*.3,.03,onset(THD))
 def one(n,b,g=1.,p=0.,k=1.,send=.15,at=None,a=0,z=9): x=pitch(cut(n,a,z),k);fx.add(x,b,g,p,send,onset(x) if at is None else at)
-def slam(b,g=1.): strike(b,1.35*g,0,2);one('impact-deep-hard',b,.55*g,send=.2);one('cinematic-drum-big',b,.38*g,send=.15)
-def bell(b,g=.3,p=.35): one('bell-3',b,g,p,1.12,.35);one('bell-1',b,g*.22,p,.8,.3)
+def slam(b,g=1.): strike(b,1.35*g,0,2);one('es-stamp_3',b,.45*g,send=.12);one('es-boom_1',b,.55*g,send=.1);one('es-bd',b,.34*g,send=.2,z=1.6);one('impact-deep-hard',b,.25*g,send=.2)
+def bell(b,g=.3,p=.35): one('es-bell_%d'%(2+(int(b*4)%2)),b,g,p,2349.3/2158,.22)
 def carriage(b,g=1.):                                        # lever, zip along the rail, stop
-    one('lever-1',b,.40*g,-.5);x=filt(cut('169-zipper',0,.6,.02),350,'high');x=pitch(x,len(x)/(.30*B*SR));n=len(x);w=np.linspace(-.6,.6,n);x=x*np.stack([np.minimum(1,1-w),np.minimum(1,1+w)],1);fx.add(x,b+.05,.34*g,0,.10);one('mechanical-lock-heavy',b+.38,.42*g,.35,a=.08,z=.26);one('lever-2',b+.38,.40*g,.4)
+    one('es-ratchet',b,.40*g,-.5,a=1.40,z=1.62);x=filt(cut('es-zip_%d'%(1+2*(int(b)%2)),0,.72,.02),350,'high');x=pitch(x,len(x)/(.30*B*SR));n=len(x);w=np.linspace(-.6,.6,n);x=x*np.stack([np.minimum(1,1-w),np.minimum(1,1+w)],1);fx.add(x,b+.05,.34*g,0,.10);one('es-latch_%d'%(1+int(b)%3),b+.38,.40*g,.35);one('lever-2',b+.38,.34*g,.4)
 pan=lambda l,j:-.45+.9*(j+.5)/max(8,len(l['t']))
 for b,i,j,c in hits:
     l=L[i]
@@ -118,11 +124,13 @@ for i,l in enumerate(L):
     if l['k']=='art': strike(l['b'],.50,-.4+.08*l['n'],.35,.08)
     if i and l['k'] in('type','art') and L[i-1]['k']!='slam' and l.get('n',0)==0:
         far=l['y']-L[i-1]['y']>4;carriage(l['b']-.42,.9 if l['p']>.4 or far else .65)
-        if far: one('page_turn-%d'%(1,3,5)[i%3],l['b']-.40,.34,.1,1.1,at=0)
+        if far: one('es-page_%d'%(1,3)[i%2],l['b']-.40,.30,.1,1.25,at=0)
 # the symbols move: film gate on every frame, soft air on every turn of the cube
-for b in np.arange(11,15,1.): one('mechanical-ratchet-light',b,.20,.2,1.3,z=.22,at=0)
-for b in np.arange(21.75,26,1.): one('whoosh-medium-soft',b+.25,.16,.3*(-1)**int(b),1.5)
+one('es-clap',10.62,.42,.1)
+for b in np.arange(11,15,1.): one('es-shut_%d'%(2+2*(int(b)%2)),b,.17,.2)
+for b in np.arange(21.75,26,1.): one('es-wsoft_%d'%(1,3,4)[int(b)%3],b+.25,.22,.3*(-1)**int(b),at=.24)
 for b in(9.,14.5,20.,25.75): bell(b,.20)
+one('es-sw',27.98,.5)
 for q in range(4): bell(28.25+q*.125,.30-.03*q,.3*(-1)**q)
 # montage: machine-gun typing swelling under one hardware sound per cut
 q=29.
@@ -131,13 +139,14 @@ x=smp['riser-2s-strong'];fx.add(fade(x),GAP,.42,0,.1,len(x)/SR)
 for k,b in enumerate(CUTS):
     one('impact-heavy-firm',b,.40+.02*k,send=.1)
     if k in(1,5,7,9): one('whoosh-fast-medium',b,.30,.3*(-1)**k)
-    if k in(3,10): one('page_turn-3',b,.4,at=.1)
-    if k in(4,2): one('mechanical-ratchet-light',b,.42,-.3,at=0)
+    if k in(3,10): one('es-page_3',b,.4,at=.245)
+    if k in(5,9): one('es-shut_4',b,.4)
+    if k in(4,2): one('es-ratchet',b,.42,-.3,a=1.42,z=1.75)
     if k in(0,8): one('lever-2',b,.6)
     if k==6: bell(b,.46,0)
 one('cinematic-slam-big',33,.50,send=.2);one('bass-sub-drop-medium',34,.40,at=0,send=0)
 bell(34.8,.14);bell(39.35,.30)
-x=cut('164-paper-tear',.03,.78,.03);fx.add(x,41.72,.55,0,.12);one('page_turn-5',41.9,.4,at=0);one('lever-1',42.45,.4)
+one('es-ratchet',41.70,.45,.2,a=1.40,z=1.75,at=0);one('es-rip_2',41.78,.50,send=.14,at=.10);one('es-latch_2',42.45,.35)
 # ---------- mix ----------
 M=room(mu,1.6,.32,250,6500,.014);X=room(fx,1.1,.20,300,8500,.008)
 au=np.interp(np.arange(N)/SR/B,[0,28.4,29,32.7,33,41,43],[1,1,.8,.8,1,1.1,1.1]);X*=au[:,None]
