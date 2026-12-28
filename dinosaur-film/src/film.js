@@ -219,7 +219,8 @@ function coastShot(t, close) {
 }
 await Promise.all([700, 900].map(async (w) => { const f = new FontFace('Archivo', `url(/assets/archivo-${w}.ttf)`, { weight: String(w) }); await f.load(); document.fonts.add(f); }));
 const MARK = await (await fetch('/assets/voice/marks.json')).json(), VO = await (await fetch('/assets/voice/lines.json')).json();
-const more = (await import('./film2.js')).default({ T, V, C, W, H, c, cv, cam, gl, MARK, VO, cl, mix, io, out, ramp, rnd, path, mat, glow, flat, mesh, loft, pivot, eye, rex, trike, sauropod, ptero, mammal, human, rock, world, sunlight, stars, space, ast, sk1, sk2, sSun, earth, land, ocean, flood, stage, stL, floor, title, letters, sRex, sTri, sMam, sHum, coast, cL, height, waves, water, sunG, pine, fern, herd, cRex, fly, txt, scr, label, win, see, show, shade, lens, HZ });
+const CTX = { T, V, C, W, H, c, cv, cam, gl, MARK, VO, cl, mix, io, out, ramp, rnd, path, mat, glow, flat, mesh, loft, pivot, eye, rex, trike, sauropod, ptero, mammal, human, rock, world, sunlight, stars, space, ast, sk1, sk2, sSun, earth, land, ocean, flood, stage, stL, floor, title, letters, sRex, sTri, sMam, sHum, coast, cL, height, waves, water, sunG, pine, fern, herd, cRex, fly, txt, scr, label, win, see, show, shade, lens, HZ }, more = (await import('./film2.js')).default(CTX), thumbs = (await import('./thumbs.js')).default(CTX, more.x);
 SHOTS.push(...more.shots); window.INFO = { heart: more.heart, FLASH: more.FLASH, BOOM: more.BOOM, ENDS: more.ENDS, starts: more.starts };
 window.renderAt = (t) => { more.reset(); let i = 0; while (i < SHOTS.length - 1 && t >= SHOTS[i + 1][0] - 1e-6) i++; c.globalAlpha = 1; SHOTS[i][1](t); };
+window.renderThumb = (i) => { more.reset(); c.globalAlpha = 1; thumbs[i](); };
 window.ready = true;
