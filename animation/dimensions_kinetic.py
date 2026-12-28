@@ -62,7 +62,7 @@ def R(text, size=92, key=None, indent=0, kind="sans"):
 
 
 CLUSTERS = [
-    C(0.25, 1.15, 1.75, 2.9, 90, 500, 160, -5, 10, R("You live in"), R("*three*", 92, 150), R("*dimensions*", 92, 112, 24)),
+    C(0.06, 0.95, 1.75, 2.9, 90, 500, 160, -5, 10, R("You live in"), R("*three*", 92, 150), R("*dimensions*", 92, 112, 24)),
     C(1.70, 2.55, 3.0, 3.9, 560, 1010, 260, 5, -12, R("but there"), R("might be", 92, None, 30), R("*more*", 92, 190)),
     C(3.10, 3.80, 4.55, 5.9, 130, 600, 120, -4, 12, R("this is"), R("*a point*", 92, 150)),
     C(4.50, 5.10, 6.1, 6.9, 590, 985, 200, 4, -10, R("*zero*", 92, 180), R("dimensions", 84, None, 14)),
@@ -86,7 +86,7 @@ CLUSTERS = [
     C(27.05, 28.2, 29.1, 30.6, 470, 1160, 260, 4, -10, R("and you get a"), R("*tesseract*", 92, 138)),
     C(29.15, 30.6, 32.8, 33.0, 90, 430, 200, -4, 10, R("we can only"), R("see its", 92, None, 10), R("*3D shadow*", 92, 122, 10)),
 
-    C(33.15, 34.0, 34.8, 36.0, 110, 560, 160, -3, 10, R("Extra", 110, None, 0, "ital"), R("*dimensions*", 92, 140, 10, "serif")),
+    C(33.15, 34.0, 34.2, 36.0, 110, 560, 160, -3, 10, R("Extra", 110, None, 0, "ital"), R("*dimensions*", 92, 140, 10, "serif")),
     C(34.45, 35.5, 37.3, 37.5, 330, 1150, 200, 3, -8, R("could be", 84, None, 0, "ital"), R("*curled up*", 92, 142, 20, "serif")),
     C(35.95, 36.9, 37.4, 37.5, 120, 470, 200, -4, 10, R("*too small*", 92, 128), R("to notice", 92, None, 24)),
     C(37.65, 38.4, 39.2, 41.0, 100, 490, 240, -4, 12, R("string", 130), R("*theory*", 92, 175, 24)),
@@ -94,8 +94,8 @@ CLUSTERS = [
 
     C(41.25, 42.2, 43.0, 44.6, 130, 560, 200, -5, 12, R("we've tested"), R("*gravity*", 92, 180)),
     C(42.75, 44.0, 44.6, 46.0, 280, 1250, 220, 4, -9, R("down to *fifty*", 88, 155), R("micrometres", 92, None, 60)),
-    C(44.35, 45.3, 45.9, 47.2, 250, 640, 160, -4, 10, R("thinner than"), R("*a hair*", 92, 190, 20)),
-    C(46.05, 47.3, 48.8, 49.0, 260, 1215, 240, 3, -8, R("no extra", 100), R("dimensions", 92, None, 14), R("*yet*", 92, 230, 60)),
+    C(44.35, 45.3, 45.9, 47.2, 250, 770, 160, -4, 10, R("thinner than"), R("*a hair*", 92, 190, 20)),
+    C(46.05, 47.3, 48.8, 49.0, 260, 1335, 240, 3, -8, R("no extra", 100), R("dimensions", 92, None, 14), R("*yet*", 92, 190, 60)),
 
     C(49.15, 50.0, 50.5, 52.0, 100, 470, 200, -5, 12, R("the newest"), R("*idea*", 92, 200)),
     C(50.35, 51.3, 52.1, 53.6, 420, 1000, 260, 4, -11, R("one *dark*", 92, 190), R("*dimension*", 92, 118, 30)),
@@ -157,6 +157,14 @@ SHOTS = [
     (59.10, 0.65, 670, 1010, 1.18, -10, 4, -3),
 ]
 CUTS = [s[0] for s in SHOTS if len(s) > 8 and s[0] > 0]
+
+
+HOLD = 0.48       # the last word starts at least this long before the camera leaves
+for _c in CLUSTERS:
+    _next = min([s[0] for s in SHOTS if s[0] > _c["t0"] + 0.1], default=DUR)
+    _c["t1"] = max(_c["t0"], min(_c["t1"], _next - HOLD))
+    if _next not in CUTS:
+        _c["blur"] = max(_c["blur"], _next)
 
 
 def swing(x):
@@ -364,6 +372,8 @@ def fit():
             lo, hi = np.full(2, 1e9), np.full(2, -1e9)
             t = ws[0]["t"] + 0.3
             while t <= max(c["blur"], c["t1"] + 0.5):
+                if any(0 < k - t < 0.22 or ws[0]["t"] < k <= t for k in CUTS):
+                    break
                 shot = max(s[0] for s in SHOTS if s[0] <= t)
                 v = View(t)
                 for w in ws:
@@ -564,7 +574,7 @@ def render_frame(i):
     acc /= n
     acc += dust_layer(t, va, vb)[..., None] * np.array([150, 170, 235], np.float32)
 
-    ex = D.ramp(t, 0, 0.2) * (1 - D.ramp(t, 61.0, 61.4))
+    ex = (0.4 + 0.6 * D.ramp(t, 0, 0.12)) * (1 - D.ramp(t, 61.0, 61.4))
     for c in CUTS:
         if t >= c - 1e-6:
             ex = min(ex, 0.35 + 0.65 * D.ramp(t, c - 0.03, c + 0.2)) if c != 41.0 else ex
@@ -604,7 +614,7 @@ def main():
     else:
         D.make_audio(wav)
         cmd += ["-i", wav, "-af", "apad", "-t", str(DUR), "-c:a", "aac", "-b:a", "192k"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart", a.out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     with Pool(a.workers, init) as pool:
