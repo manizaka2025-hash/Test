@@ -133,7 +133,7 @@ PNGS = [
     P("photo:backpack", T[2] + .06, b1 + .16, (250, 270, -300), 320, 9, 60),
     P("photo:gamepad", T[3], b1 + .10, (930, 960, -130), 280, 16, 90),
     # friends
-    P("hug", T[6] - .04, b2 + .08, (190, 600, -170), 340, -8, -40),
+    P("shake", T[6] - .04, b2 + .08, (190, 600, -170), 340, -8, -40),
     P("hands", tFRIENDS - .06, b2 + .12, (540, 330, -330), 360, 0, 30),
     P("laugh", tFRIENDS - .02, b2 + .06, (910, 600, -200), 280, 12, 120),
     P("cool", tFRIENDS + .04, b2 + .12, (150, 940, -120), 240, -12, -120),
@@ -148,8 +148,8 @@ PNGS = [
     P("card:K♥", tMAGIC + .02, b3 + .05, (60, 830, -100), 250, -22, -420),
     P("card:Q♦", tMAGIC + .06, b3 + .08, (860, 200, -400), 230, 34, 500),
     P("joker", tMAGIC + .10, b3 + .10, (330, 640, -330), 220, -14, -460),
-    P("card:J♣", tMAGIC + .03, tMAGIC + .46, (1500, 1500, 1050), 260, 60, 700, travel=.44),
-    P("card:7♥", tMAGIC + .10, tMAGIC + .54, (-520, 400, 1050), 260, -50, -700, travel=.44),
+    P("card:J♣", tMAGIC + .03, tMAGIC + .46, (1500, 1500, 1050), 260, 60, 700, (850, 1350, -60), .44),
+    P("card:7♥", tMAGIC + .10, tMAGIC + .54, (-560, 1250, 1050), 260, -50, -700, (180, 1250, -60), .44),
     # memorable
     P("camera", T[11] - .05, CUT, (180, 1010, -100), 290, -14, -80),
     P("trophy", tMEMO + .05, CUT, (900, 1000, -120), 300, 12, 80),
@@ -266,7 +266,7 @@ def layer(fr, v, tex, O, U, V, op=1.0, add=False):
 # ----------------------------------------------------------------------------
 # SPEAKER: matte, rim light, background plate
 # ----------------------------------------------------------------------------
-HEAD_Y, FOOT_Y = 590, 2150      # where the top of his head and the bottom of the clip sit
+HEAD_Y, FOOT_Y = 590, 1945      # where the top of his head and the bottom of the clip sit
 
 
 def prepare(clip, offset, rvm):
@@ -315,12 +315,26 @@ def prepare(clip, offset, rvm):
     f, m = frames[len(frames) // 2].astype(np.float32), 1 - alphas[len(frames) // 2].astype(np.float32) / 255
     m = cv2.erode(m, np.ones((25, 25)))
     f, m = cv2.resize(f, (w // 4, h // 4)), cv2.resize(m, (w // 4, h // 4))
-    sig = h / 4 / 14
+    sig = h / 4 / 60
     num, den = cv2.GaussianBlur(f * m[..., None], (0, 0), sig), cv2.GaussianBlur(m, (0, 0), sig)
-    wide = cv2.GaussianBlur(f * m[..., None], (0, 0), sig * 5) / (cv2.GaussianBlur(m, (0, 0), sig * 5)[..., None] + 1e-3)
+    wide = cv2.GaussianBlur(f * m[..., None], (0, 0), sig * 22) / (cv2.GaussianBlur(m, (0, 0), sig * 22)[..., None] + 1e-3)
     k = np.clip(den * 4, 0, 1)[..., None]
     np.savez(os.path.join(CACHE, "meta.npz"), plate=num / (den[..., None] + 1e-3) * k + wide * (1 - k),
              head=np.array([cx - x0, top, h]))
+
+
+def onset(pcm, a, b):
+    """The recogniser starts a word inside the pause before it; move to where the voice begins."""
+    if b - a < 0.35:                    # normal length: nothing to trim
+        return a
+    hop, seg = 160, pcm[int(a * 16000):int(b * 16000)]
+    quiet = [np.sqrt((seg[i:i + 320] ** 2).mean()) < 0.006 for i in range(0, len(seg) - 320, hop)]
+    run = last = 0
+    for i, q in enumerate(quiet):
+        run = run + 1 if q else 0
+        if run >= 6:                    # 60 ms of silence is a pause; a hard consonant is shorter
+            last = i + 1
+    return a + last * hop / 16000
 
 
 def align(wav, offset):
@@ -337,8 +351,9 @@ def align(wav, offset):
         return
     pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", wav, "-ar", "16000", "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
-    segs, _ = model.transcribe(np.frombuffer(pcm, np.float32), word_timestamps=True, initial_prompt="My whole life was, uh, trying to make friends via magic")
-    heard = [(re.sub(r"\W", "", w.word.lower()), w.start + offset) for s in segs for w in s.words]
+    pcm = np.frombuffer(pcm, np.float32)
+    segs, _ = model.transcribe(pcm, word_timestamps=True)
+    heard = [(re.sub(r"\W", "", w.word.lower()), onset(pcm, w.start, w.end) + offset) for s in segs for w in s.words]
     got, j = [], 0
     for word, guess in SAID:
         m = [i for i in range(j, len(heard)) if heard[i][0] == word and abs(heard[i][1] - guess) < 0.7]
@@ -411,7 +426,7 @@ def rim_lit(rgba):
 def plate():
     if HAVE:
         p = np.load(os.path.join(CACHE, "meta.npz"))["plate"] / 255
-        p = p * .42 + p.mean(2, keepdims=True) * .06
+        p = p * .62
         return p.astype(np.float32)
     y, x = np.mgrid[0:400, 0:711].astype(np.float32)
     return np.dstack([.10 + .08 * np.exp(-((x - 200) / 160) ** 2), .08 + .04 * np.exp(-((x - 200) / 160) ** 2),
@@ -441,7 +456,7 @@ def big_word():
     im = Image.new("L", (w, 420))
     ImageDraw.Draw(im).text((40, 330), "MEMORABLE", font=f, fill=255, anchor="ls")
     m = np.asarray(im, np.float32) / 255
-    m = cv2.resize(m, (1200, 1150))
+    m = cv2.copyMakeBorder(cv2.resize(m, (1200, 1150)), 120, 120, 120, 120, cv2.BORDER_CONSTANT)
     gl = cv2.GaussianBlur(m, (0, 0), 26) * .5
     col = np.array(K.YELLOW, np.float32) / 255
     return np.dstack([np.clip((m + gl * (1 - m))[..., None] * col, 0, 1), m])
@@ -458,7 +473,7 @@ def draw_scene(fr, v, t, i, him, sprites):
         layer(fr, v, np.dstack([tex, np.ones(tex.shape[:2], np.float32)]),
               np.array([540 - tex.shape[1] * s / 2, -750, -700]), X * s, Y * s)
         pulse = .9 + .1 * math.sin(t * 3)
-        layer(fr, v, glow_tex(), np.array([540 - 1150, 800 - 1150, -420.]), X * 9.6, Y * 9.6, .34 * pulse, add=True)
+        layer(fr, v, glow_tex(), np.array([540 - 1150, 800 - 1150, -420.]), X * 9.6, Y * 9.6, .36 * pulse, add=True)
         burst = max(math.exp(-(t - tMAGIC) * 3) if t > tMAGIC else 0, .8 * math.exp(-(t - tMEMO) * 1.5) if t > tMEMO else 0)
         if burst > .02:
             r = K.rot(0, 0, t * 40)
@@ -471,7 +486,7 @@ def draw_scene(fr, v, t, i, him, sprites):
         if u > 0:                                       # the word slams up behind his head
             e = back_out(u)
             tw = big_word()
-            layer(fr, v, tw, np.array([540 - 600 * .80, 175 + 620 * (1 - e), -95.]), X * .80, Y * (.18 + .82 * e) * .60, min(1, u * 4))
+            layer(fr, v, tw, np.array([540 - 720 * .80, 175 + 620 * (1 - e) - 120 * (.18 + .82 * e) * .60, -95.]), X * .80, Y * (.18 + .82 * e) * .60, min(1, u * 4))
         tex, hx, hy, hh = him
         s = (FOOT_Y - HEAD_Y) / (hh - hy)
         layer(fr, v, tex, np.array([540 - hx * s, HEAD_Y - hy * s, 0.]), X * s, Y * s)
@@ -546,7 +561,7 @@ def render_frame(i):
         a, b = va.point(p), vb.point(p)
         move = max(move, math.hypot(a[0] - b[0], a[1] - b[1]))
     flying = any(0 < t - p["a"] < p["d"] or 0 <= t - p["b"] < .24 for p in PNGS)
-    n = int(np.clip(move / 6, 8 if flying else 1, 18))
+    n = int(np.clip(move / 6, 16 if flying else 1, 20))
     him = None
     if t < CUT:
         rgba, hx, hy, hh = speaker(i)
@@ -607,9 +622,9 @@ def main():
                "-r", str(FPS), "-i", "-"]
         if a.cached:
             off = float(open(os.path.join(CACHE, "offset.txt")).read()) if os.path.exists(os.path.join(CACHE, "offset.txt")) else a.offset
-            cuts = "".join(f"[1:a]atrim={x - off}:{y - off},asetpts=PTS-STARTPTS,afade=t=in:d=.012,"
-                           f"afade=t=out:st={y - x - .02}:d=.02[a{k}];" for k, (x, y) in enumerate(KEEP))
-            cuts += "".join(f"[a{k}]" for k in range(len(KEEP))) + f"concat=n={len(KEEP)}:v=0:a=1,apad[a]"
+            cuts = "".join(f"[1:a]atrim={x - off}:{y - off},asetpts=PTS-STARTPTS,afade=t=in:d=0.012,"
+                           f"afade=t=out:st={y - x - .02}:d=0.02[a{k}];" for k, (x, y) in enumerate(KEEP))
+            cuts += "".join(f"[a{k}]" for k in range(len(KEEP))) + f"concat=n={len(KEEP)}:v=0:a=1,volume=4dB,alimiter=limit=0.84:level=0,apad[a]"
             cmd += ["-i", os.path.join(CACHE, "voice.wav"), "-filter_complex", cuts, "-map", "0:v", "-map", "[a]",
                     "-t", f"{NF / FPS}", "-c:a", "aac", "-b:a", "192k"]
         cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", a.out]
