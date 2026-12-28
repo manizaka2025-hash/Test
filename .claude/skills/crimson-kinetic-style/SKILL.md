@@ -59,6 +59,13 @@ of one or two letters, never a whole one.
 
 ## 5. Motion
 
+**House rule (overrides the reference's easing below):** build in After Effects with everything
+editable (live text, shapes, stock effects, no plug-ins). EVERY keyframe gets the same bell-shaped
+ease: speed 0 at both keys, influence **46% outgoing, 52% incoming**. ExtendScript:
+`setTemporalEaseAtKey(i, [new KeyframeEase(0,52)], [new KeyframeEase(0,46)])` (3 entries for Scale).
+In CSS terms `cubic-bezier(0.46,0,0.48,1)`. For overshoot use a third key, not a different ease.
+Because this ease starts slowly, start moves 2-3 f earlier than the reference timings.
+
 **Camera (scale on a parent null).** Measured from chair width:
 - Opening: 100% -> 156% over about 24 f, decelerating hard: 41% of the move done after 3 f,
   64% after 6, 78% after 9, 91% after 15. That is exponential decay, half the remaining distance
