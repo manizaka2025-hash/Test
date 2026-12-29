@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desert launch</title>
-<meta name="claude:search" content="A real-time 3D cinematic of an angular armored off-road SUV on a desert highway at golden hour, with drifting clouds, dunes, rocky mountains and desert scrub. A physically simulated truck idles, revs, does a burnout and launches down the road, vanishing into a cloud of tire smoke. Plays as a short shot list with cuts, timecode, letterbox and a live synthesized engine sound; you can hold to rev or fly a free camera. Similar to a car commercial or a burnout scene.">
+<meta name="claude:search" content="A real-time 3D cinematic of an angular armored off-road SUV on a desert highway at golden hour, with drifting clouds, dunes, rocky mountains and desert scrub. A physically simulated truck idles, revs, does a burnout and launches down the road, vanishing into a cloud of tire smoke. A drive mode lets you steer it anywhere across an endless desert with a chase camera and a jet boost past 400 mph. Plays as a short shot list with cuts, timecode, letterbox and a live synthesized engine sound; you can hold to rev or fly a free camera. Similar to a car commercial or a burnout scene.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -39,6 +39,12 @@ h1{font-size:clamp(40px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:7
 #start p{font-size:18px;margin:0 0 20px;color:#f3dcc2;font-family:system-ui,sans-serif;font-size:16.5px;line-height:1.5}
 #go{background:var(--amber);color:#1b0f02;border:0;font-size:20px;padding:0 28px;min-height:52px;border-radius:28px}
 #start small{display:block;margin-top:14px;font:14px/1.45 system-ui,sans-serif;color:#d9bfa2}
+#go2{min-height:52px;font-size:20px;padding:0 24px;border-radius:28px;margin-left:6px}
+#pad{position:fixed;left:0;right:0;bottom:86px;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+#pad div{display:flex;gap:10px;pointer-events:auto}#pad button{min-width:70px;min-height:70px;border-radius:50%;font-size:17px}#pad button.on{background:var(--amber);color:#1b0f02}
+#hint{position:fixed;left:50%;transform:translateX(-50%);top:42px;width:max-content;max-width:calc(100% - 24px);font:14px/1.4 system-ui,sans-serif;color:#f3dcc2;text-shadow:0 1px 3px #000;display:none;text-align:center;pointer-events:none}
+body.drive #pad{display:flex}body.drive #hint{display:block}body.drive .film,body.drive #drive,body.drive #bar,body.drive #tc{display:none}
+@media (hover:hover) and (pointer:fine){body.drive #pad{display:none}}@media (pointer:coarse){body.drive #hint{display:none}}
 @media (prefers-reduced-motion:reduce){#grain{animation:none}.lb{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -52,18 +58,21 @@ h1{font-size:clamp(40px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:7
   <div id="low">
     <div id="bar"><i id="prog"></i></div>
     <div id="ctl">
-      <button id="replay">Replay</button>
-      <button id="rev">Hold to rev</button>
+      <button id="replay">Replay film</button>
+      <button id="drive">Drive</button>
+      <button id="rev" class="film">Hold to rev</button>
       <button id="snd" aria-pressed="true">Sound</button>
       <button id="lb" aria-pressed="true">Letterbox</button>
       <button id="cam" aria-pressed="false">Free camera</button>
     </div>
   </div>
 </div>
+<div id="pad"><div><button id="kL" aria-label="Steer left">◀</button><button id="kR" aria-label="Steer right">▶</button></div><div><button id="kB">Brake</button><button id="kN">Boost</button><button id="kG">Gas</button></div></div>
+<div id="hint">W or ↑ gas · S or ↓ brake, hold to reverse · A D or ← → steer · Shift boost · Space handbrake · R reset</div>
 <div id="start"><div class="in">
   <h1>Desert launch</h1>
-  <p>An armored off-roader sits on a desert highway at golden hour under drifting clouds. It idles, revs four times, lights up the rear tires and disappears into its own smoke. The truck is fully simulated: suspension, tire grip, engine, clutch and gearbox.</p>
-  <button id="go" disabled>Loading 3D engine…</button>
+  <p>An armored off-roader sits on a desert highway at golden hour under drifting clouds. It idles, revs four times, lights up the rear tires and disappears into its own smoke. The truck is fully simulated: suspension, tire grip, engine, clutch and gearbox. Watch the film, or take the wheel and drive it anywhere, with a jet boost past 400 mph.</p>
+  <button id="go" disabled>Loading 3D engine…</button> <button id="go2" disabled>Drive it yourself</button>
   <small>The engine, tire screech and backfires are synthesized live, so turn the sound up. Hold Space or “Hold to rev” to blip the throttle yourself before launch.</small>
 </div></div>
 
@@ -147,33 +156,61 @@ Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
 scene.add(sun,sun.target);
 
-/* ---------- desert terrain ---------- */
-function terrainH(x,z){const dx=Math.abs(x),flat=sstep(7.5,28,dx);
+/* ---------- desert terrain (endless: rebuilt around the truck in a worker) ---------- */
+function terrainH(x,z){const dx=Math.abs(x);if(dx<7.5)return 0;const flat=sstep(7.5,28,dx);
   let h=flat*((fbm(x*.0045+11,z*.0045-7,4)-.47)*16+(fbm(x*.021+3,z*.021,3)-.5)*2.4);
-  const m=Math.max(sstep(240,820,dx),sstep(480,1150,z)*sstep(70,380,dx),sstep(-2300,-3100,z)*sstep(90,420,dx));
+  const m=sstep(240,820,dx);
   if(m>0)h+=m*ridged(x*.0017+5,z*.0017+9,6)*520*(.55+.7*fbm(x*.0006,z*.0006,2));
   return h}
+function lin(h){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};return[f(h>>16&255),f(h>>8&255),f(h&255)]}
+function buildTerrain(cx,cz,N,S){
+  const n1=N+1,nv=n1*n1,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),uv=new Float32Array(nv*2),ax=new Float32Array(n1);
+  for(let i=0;i<n1;i++){const u=i/N*2-1;ax[i]=Math.sign(u)*(.035*Math.abs(u)+.965*Math.pow(Math.abs(u),2.3))*S}
+  for(let j=0;j<n1;j++)for(let i=0;i<n1;i++){const k=j*n1+i,x=cx+ax[i],z=cz+ax[j];pos[k*3]=x;pos[k*3+1]=terrainH(x,z);pos[k*3+2]=z;uv[k*2]=x/5;uv[k*2+1]=z/5}
+  const S1=lin(0xc9a47b),S2=lin(0xdfbd93),PV=lin(0x9a7c5f),GR=lin(0xa8998a),R1=lin(0xa36f4c),R2=lin(0x6c4734),R3=lin(0xb88a63),c=[0,0,0],c2=[0,0,0];
+  const mix=(o,a,b,t)=>{o[0]=a[0]+(b[0]-a[0])*t;o[1]=a[1]+(b[1]-a[1])*t;o[2]=a[2]+(b[2]-a[2])*t;return o};
+  for(let j=0;j<n1;j++)for(let i=0;i<n1;i++){const k=j*n1+i,a=j*n1+Math.min(i+1,N),b=j*n1+Math.max(i-1,0),cc=Math.min(j+1,N)*n1+i,d=Math.max(j-1,0)*n1+i;
+    const pxx=pos[a*3]-pos[b*3],pxy=pos[a*3+1]-pos[b*3+1],pzz=pos[cc*3+2]-pos[d*3+2],pzy=pos[cc*3+1]-pos[d*3+1];
+    let nx=-pzz*pxy,ny=pzz*pxx,nz=-pzy*pxx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;nor[k*3]=nx;nor[k*3+1]=ny;nor[k*3+2]=nz;
+    const x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2],dx=Math.abs(x);
+    mix(c,S1,S2,clamp(fbm(x*.008+3,z*.008,3)*1.6-.3,0,1));
+    mix(c,c,PV,clamp((vnoise(x*.05+7,z*.05)-.5)*2.4,0,1)*.55);
+    mix(c,c,GR,sstep(5.6,6.8,dx)*(1-sstep(7.5,10,dx))*.75);
+    const rk=sstep(.93,.74,ny)*sstep(4,25,y+dx*.02);
+    if(rk>0){mix(c2,R1,R2,clamp(fbm(x*.01,z*.01+y*.02,3)*1.8-.4,0,1));mix(c2,c2,R3,clamp(Math.sin(y*.09+fbm(x*.004,z*.004,2)*6)*.5,0,.5));mix(c,c,c2,rk)}
+    col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2]}
+  return{pos,nor,col,uv}}
+function buildScatter(cx,cz){
+  const T=[{cs:9,r:430,p:.36,s0:.4,s1:.65,sy0:.7,sy1:.5,sink:.05,min:7,hmax:80,c:[0x5e6236,0x6b6a3b,0x787447,0x8e8456,0x575a33],max:3000},
+    {cs:8,r:300,p:.3,s0:.12,s1:.75,sy0:.45,sy1:.35,sink:.35,min:6.4,hmax:400,c:[0x8b7563,0x7a6553,0x9c8873,0x6a5546,0xa08060],max:1800},
+    {cs:55,r:800,p:.35,s0:1.4,s1:2.6,sy0:.5,sy1:.4,sink:.4,min:16,hmax:400,c:[0x8b7563,0x7a6553,0xa08060],max:250},
+    {cs:6,r:190,p:.38,s0:.6,s1:.8,sy0:.8,sy1:.5,sink:0,min:6.6,hmax:60,c:[0xcdb57c,0xb89d64,0xdac792,0xa8915c],max:1500}];
+  return T.map((o,t)=>{const m=new Float32Array(o.max*16),cl=new Float32Array(o.max*3),cols=o.c.map(lin);let n=0;
+    const i0=Math.floor((cx-o.r)/o.cs),i1=Math.floor((cx+o.r)/o.cs),j0=Math.floor((cz-o.r)/o.cs),j1=Math.floor((cz+o.r)/o.cs);
+    for(let j=j0;j<=j1&&n<o.max;j++)for(let i=i0;i<=i1&&n<o.max;i++){
+      if(hash2(i*3+t*101,j*5-t*57)>o.p)continue;
+      const x=(i+hash2(i+11,j*7+t))*o.cs,z=(j+hash2(i*13+t,j+29))*o.cs,ddx=x-cx,ddz=z-cz;
+      if(ddx*ddx+ddz*ddz>o.r*o.r||Math.abs(x)<o.min)continue;
+      const y=terrainH(x,z);if(y>o.hmax)continue;
+      const h3=hash2(i*17+t,j*19),h4=hash2(i*23,j*29+t),s=o.s0+h3*o.s1,th=h4*6.283,co=Math.cos(th),sn=Math.sin(th);
+      const sx=s*(.8+h4*.5),sy=s*(o.sy0+h3*o.sy1),sz=s*(.8+(1-h4)*.5);
+      m.set([co*sx,0,-sn*sx,0,0,sy,0,0,sn*sz,0,co*sz,0,x,y-o.sink*s,z,1],n*16);
+      const cc=cols[Math.floor(hash2(i*31,j*37+t)*cols.length)%cols.length],k=.85+hash2(i*41+t,j*43)*.3;
+      cl[n*3]=cc[0]*k;cl[n*3+1]=cc[1]*k;cl[n*3+2]=cc[2]*k;n++}
+    return{m,cl,n}})}
 const sandTex=(()=>{const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),im=x.createImageData(S,S),d=im.data,T=Math.PI*2;
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){const u=i/S,v=j/S,wob=Math.sin(u*T*3+Math.sin(v*T*2)*1.3)*.5+Math.sin(u*T*7+v*T)*.25,rip=Math.sin((v*36+wob*1.4)*T);
     let g=234+rip*7+(Math.random()-.5)*26;if(Math.random()<.025)g-=45*Math.random();if(Math.random()<.015)g+=18;
     const k=(j*S+i)*4;d[k]=g;d[k+1]=g*.985;d[k+2]=g*.955;d[k+3]=255}
   x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;return t})();
-{const NX=300,NZ=380,nv=(NX+1)*(NZ+1),pos=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=[];
- const mp=(u,s)=>Math.sign(u)*(.035*Math.abs(u)+.965*Math.pow(Math.abs(u),2.3))*s;
- let n=0;for(let j=0;j<=NZ;j++){const v=j/NZ*2-1,z=mp(v,v<0?3400:2000);for(let i=0;i<=NX;i++){const x=mp(i/NX*2-1,3200);pos[n*3]=x;pos[n*3+1]=terrainH(x,z);pos[n*3+2]=z;uv[n*2]=x/5;uv[n*2+1]=z/5;n++}}
- for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;idx.push(a,b,a+1,b,b+1,a+1)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
- const nr=g.attributes.normal.array,col=new Float32Array(nv*3),c=new THREE.Color(),c2=new THREE.Color(),C=s=>new THREE.Color(s);
- const S1=C('#c9a47b'),S2=C('#dfbd93'),PV=C('#9a7c5f'),GR=C('#a8998a'),R1=C('#a36f4c'),R2=C('#6c4734'),R3=C('#b88a63');
- for(let k=0;k<nv;k++){const x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2],dx=Math.abs(x),ny=nr[k*3+1];
-  c.copy(S1).lerp(S2,clamp(fbm(x*.008+3,z*.008,3)*1.6-.3,0,1));
-  c.lerp(PV,clamp((vnoise(x*.05+7,z*.05)-.5)*2.4,0,1)*.55);
-  c.lerp(GR,sstep(5.6,6.8,dx)*(1-sstep(7.5,10,dx))*.75);
-  const rk=sstep(.93,.74,ny)*sstep(4,25,y+dx*.02);
-  c2.copy(R1).lerp(R2,clamp(fbm(x*.01,z*.01+y*.02,3)*1.8-.4,0,1)).lerp(R3,clamp(Math.sin(y*.09+fbm(x*.004,z*.004,2)*6)*.5,0,.5));
-  c.lerp(c2,rk);col[k*3]=c.r;col[k*3+1]=c.g;col[k*3+2]=c.b}
- g.setAttribute('color',new THREE.BufferAttribute(col,3));
- const terrain=new THREE.Mesh(g,cloudShadow(new THREE.MeshStandardMaterial({vertexColors:true,map:sandTex,roughness:.97})));terrain.receiveShadow=true;scene.add(terrain)}
+const TN=320,TS=3200,VEGMAX=[3000,1800,250,1500];
+const terrGeo=new THREE.BufferGeometry();
+{const n1=TN+1,nv=n1*n1,idx=new Uint32Array(TN*TN*6);let q=0;
+ for(let j=0;j<TN;j++)for(let i=0;i<TN;i++){const a=j*n1+i,b=a+n1;idx[q++]=a;idx[q++]=b;idx[q++]=a+1;idx[q++]=b;idx[q++]=b+1;idx[q++]=a+1}
+ terrGeo.setIndex(new THREE.BufferAttribute(idx,1));
+ for(const[n,s]of[['position',3],['normal',3],['color',3],['uv',2]])terrGeo.setAttribute(n,new THREE.BufferAttribute(new Float32Array(nv*s),s))}
+const terrain=new THREE.Mesh(terrGeo,cloudShadow(new THREE.MeshStandardMaterial({vertexColors:true,map:sandTex,roughness:.97})));
+terrain.receiveShadow=true;terrain.frustumCulled=false;scene.add(terrain);
 
 const ROADW=12;
 const roadTex=canvasTex(512,1024,(x,w,h)=>{const m=w/ROADW,X=v=>w/2+v*m;
@@ -188,23 +225,32 @@ const roadTex=canvasTex(512,1024,(x,w,h)=>{const m=w/ROADW,X=v=>w/2+v*m;
 });
 roadTex.repeat.set(1,5200/24);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(ROADW,5200),cloudShadow(new THREE.MeshStandardMaterial({map:roadTex,roughness:.78,transparent:true,polygonOffset:true,polygonOffsetFactor:-2})));
-road.rotation.x=-Math.PI/2;road.position.set(0,.01,-1000);road.receiveShadow=true;road.renderOrder=-1;scene.add(road);
+road.rotation.x=-Math.PI/2;road.position.set(0,.01,0);road.receiveShadow=true;road.renderOrder=-1;scene.add(road);
 
 /* ---------- vegetation and rocks ---------- */
 function lumpy(g,amt,seed){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+amt*(vnoise(x*2.3+seed,z*2.3+y*1.7)-.5);p.setXYZ(i,x*f,y*f,z*f)}g.computeVertexNormals();return g}
 const bushG=(()=>{const r=rng(17),parts=[];for(let i=0;i<8;i++){const g=new THREE.IcosahedronGeometry(.3+r()*.28,1);g.scale(1,.75+r()*.5,1);g.translate((r()-.5),.22+r()*.5,(r()-.5));parts.push(g)}return lumpy(mergeGeometries(parts),.5,3)})();
 const rockG=lumpy(new THREE.DodecahedronGeometry(1,1),.55,9);
 const grassG=(()=>{const r=rng(23),parts=[];for(let i=0;i<9;i++){const g=new THREE.ConeGeometry(.025,.45+r()*.35,3);g.translate(0,.3,0);g.rotateZ((r()-.5)*.9);g.rotateY(r()*6.3);g.translate((r()-.5)*.25,0,(r()-.5)*.25);parts.push(g)}return mergeGeometries(parts)})();
-function scatter(geo,n,cols,o){const im=new THREE.InstancedMesh(geo,cloudShadow(new THREE.MeshStandardMaterial({roughness:1,flatShading:!!o.flat})),n),ob=new THREE.Object3D(),c=new THREE.Color();let i=0,t=0;
-  while(i<n&&t<n*10){t++;const side=R()<.5?-1:1,x=side*(o.min+Math.pow(R(),o.pw)*o.max),z=R()<.45?(R()-.5)*180:650-R()*2300,y=terrainH(x,z);
-    if(y>o.hmax)continue;const s=o.s0+R()*o.s1;
-    ob.position.set(x,y-o.sink*s,z);ob.rotation.set(o.tilt?(R()-.5)*o.tilt:0,R()*6.3,o.tilt?(R()-.5)*o.tilt:0);ob.scale.set(s*(.8+R()*.5),s*(o.sy0+R()*o.sy1),s*(.8+R()*.5));ob.updateMatrix();
-    im.setMatrixAt(i,ob.matrix);im.setColorAt(i,c.set(cols[Math.floor(R()*cols.length)]).multiplyScalar(.85+R()*.3));i++}
-  im.count=i;im.castShadow=!!o.shadow;im.receiveShadow=true;scene.add(im);return im}
-scatter(bushG,3200,['#5e6236','#6b6a3b','#787447','#8e8456','#575a33'],{min:7,max:520,pw:2.3,hmax:80,s0:.4,s1:.65,sy0:.7,sy1:.5,sink:.05,shadow:true});
-scatter(rockG,2600,['#8b7563','#7a6553','#9c8873','#6a5546','#a08060'],{min:6.4,max:600,pw:2.6,hmax:400,s0:.12,s1:.75,sy0:.45,sy1:.35,sink:.35,tilt:.6,shadow:true,flat:true});
-scatter(rockG,160,['#8b7563','#7a6553','#a08060'],{min:16,max:700,pw:1.6,hmax:400,s0:1.4,s1:2.6,sy0:.5,sy1:.4,sink:.4,tilt:.5,shadow:true,flat:true});
-scatter(grassG,3000,['#cdb57c','#b89d64','#dac792','#a8915c'],{min:6.6,max:300,pw:2.4,hmax:60,s0:.6,s1:.8,sy0:.8,sy1:.5,sink:0});
+const veg=[bushG,rockG,rockG,grassG].map((g,i)=>{const max=VEGMAX[i],im=new THREE.InstancedMesh(g,cloudShadow(new THREE.MeshStandardMaterial({roughness:1,flatShading:i===1||i===2})),max);
+  im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(max*3),3);im.count=0;im.castShadow=i<3;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im});
+const world={cx:0,cz:0,busy:false,id:0};
+function applyWorld(cx,cz,t,s){const A=terrGeo.attributes;
+  A.position.array.set(t.pos);A.normal.array.set(t.nor);A.color.array.set(t.col);A.uv.array.set(t.uv);
+  for(const a of[A.position,A.normal,A.color,A.uv])a.needsUpdate=true;terrGeo.computeBoundingSphere();
+  s.forEach((v,i)=>{const im=veg[i];im.instanceMatrix.array.set(v.m.subarray(0,v.n*16));im.instanceMatrix.needsUpdate=true;im.instanceColor.array.set(v.cl.subarray(0,v.n*3));im.instanceColor.needsUpdate=true;im.count=v.n});
+  world.cx=cx;world.cz=cz}
+applyWorld(0,0,buildTerrain(0,0,TN,TS),buildScatter(0,0));
+let worker=null;
+try{const src=`function clamp(x,a,b){return Math.min(b,Math.max(a,x))}function sstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+${[hash2,vnoise,fbm,ridged,terrainH,lin,buildTerrain,buildScatter].map(f=>f.toString()).join('\n')}
+onmessage=e=>{const{cx,cz,id,N,S}=e.data,t=buildTerrain(cx,cz,N,S),s=buildScatter(cx,cz);postMessage({id,cx,cz,t,s},[t.pos.buffer,t.nor.buffer,t.col.buffer,t.uv.buffer].concat(s.flatMap(v=>[v.m.buffer,v.cl.buffer])))}`;
+  worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  worker.onmessage=e=>{const d=e.data;if(d.id===world.id)applyWorld(d.cx,d.cz,d.t,d.s);world.busy=false};
+  worker.onerror=()=>{worker=null;world.busy=false}}catch(e){worker=null}
+function checkWorld(){if(world.busy)return;const x=car.position.x,z=car.position.z,dx=x-world.cx,dz=z-world.cz;if(dx*dx+dz*dz<140*140)return;
+  const cx=Math.round((x+ph.v.x*1.2)/8)*8,cz=Math.round((z+ph.v.z*1.2)/8)*8;world.id++;
+  if(worker){world.busy=true;worker.postMessage({cx,cz,id:world.id,N:TN,S:TS})}else applyWorld(cx,cz,buildTerrain(cx,cz,TN,TS),buildScatter(cx,cz))}
 
 /* ---------- vehicle ---------- */
 const treadTex=canvasTex(512,64,(x,w,h)=>{x.fillStyle='#1d1d1d';x.fillRect(0,0,w,h);x.fillStyle='#0a0a0a';
@@ -344,7 +390,7 @@ function stepSmoke(dt){let w=0;
   for(let i=0;i<P.length;i++){const p=P[i];p.age+=dt;if(p.age>=p.life)continue;
     const k=Math.exp(-p.drag*dt);p.vx=(p.vx-WIND.x)*k+WIND.x;p.vz=(p.vz-WIND.z)*k+WIND.z;p.vy=p.vy*k+p.buoy*dt;
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=p.vr*dt;
-    if(p.y<.2){p.y=.2;p.vy=Math.abs(p.vy)*.2}
+    const gy=Math.abs(p.x)<7.5?.2:terrainH(p.x,p.z)+.2;if(p.y<gy){p.y=gy;p.vy=Math.abs(p.vy)*.2}
     P[w++]=p}
   P.length=w}
 const cp=new THREE.Vector3();
@@ -383,9 +429,10 @@ function initAudio(){
   noise().connect(sbp);sbp.connect(sg);sg.connect(air);
   const wob=ctx.createOscillator();wob.frequency.value=6.5;const wd=ctx.createGain();wd.gain.value=350;wob.connect(wd);wd.connect(sbp.frequency);wob.start();
   const wlp=ctx.createBiquadFilter();wlp.type='lowpass';wlp.frequency.value=380;const wg=ctx.createGain();wg.gain.value=.05;noise().connect(wlp);wlp.connect(wg);wg.connect(master);
-  return {ctx,master,air,lp,eng,o1,o2,o3,o4,lfo,lfd,bp,ig,sg,nb};
+  const jb=ctx.createBiquadFilter();jb.type='bandpass';jb.frequency.value=650;jb.Q.value=.5;const jl=ctx.createBiquadFilter();jl.type='lowpass';jl.frequency.value=2600;const jg=ctx.createGain();jg.gain.value=0;noise().connect(jb);jb.connect(jl);jl.connect(jg);jg.connect(air);
+  return {ctx,master,air,lp,eng,o1,o2,o3,o4,lfo,lfd,bp,ig,sg,nb,jg};
 }
-function audioUpdate(rpm,thr,dist,vAway,screech){if(!AU)return;const{ctx}=AU,t=ctx.currentTime,T=(p,v,k=.03)=>p.setTargetAtTime(v,t,k);
+function audioUpdate(rpm,thr,dist,vAway,screech,boost=0){if(!AU)return;const{ctx}=AU,t=ctx.currentTime,T=(p,v,k=.03)=>p.setTargetAtTime(v,t,k);
   const dop=343/(343+vAway),f=rpm/60*4*dop,att=1/(1+dist/16);
   T(AU.o1.frequency,f);T(AU.o2.frequency,f*.5*1.006);T(AU.o3.frequency,f*.25);T(AU.o4.frequency,f*.5);T(AU.lfo.frequency,f/4);
   T(AU.lfd.gain,.32*(1-thr));
@@ -394,6 +441,7 @@ function audioUpdate(rpm,thr,dist,vAway,screech){if(!AU)return;const{ctx}=AU,t=c
   T(AU.bp.frequency,f*3);T(AU.ig.gain,.1*thr*(rpm/6800)*att);
   T(AU.sg.gain,.2*screech*att,.06);
   T(AU.air.frequency,Math.max(500,15000/(1+dist/35)),.08);
+  T(AU.jg.gain,.5*boost/(1+dist/30),.08);
   T(AU.master.gain,soundOn?.85:0,.05)}
 function popSound(delay,dist){if(!AU)return;const{ctx}=AU,t=ctx.currentTime+delay,att=1/(1+dist/16);
   const s=ctx.createBufferSource();s.buffer=AU.nb;const b=ctx.createBiquadFilter();b.type='bandpass';b.frequency.value=rand(700,1500);b.Q.value=.8;
@@ -415,17 +463,21 @@ const S0=new THREE.Vector3(1.9,0,0);
    Integrated at a fixed 2400 Hz. The driver only works pedals, clutch, gears
    and steering; squat, roll, wheelspin and creep come out of the simulation. */
 const MASS=2900,INER=new THREE.Vector3(7140,7700,1790),COM=new THREE.Vector3(0,1.0,-.15);
-const SUS={rest:.35,k:76000,c:5600,bump:.25},IW=9,IE=.32,FD=4.3,GEAR=[0,3.9,2.55,1.85,1.42,1.13,.94],GN=['N','1st','2nd','3rd','4th','5th','6th'];
+const SUS={rest:.35,k:76000,c:5600,bump:.25},IW=9,IE=.32,FD=4.3,GEAR=[0,3.9,2.55,1.85,1.42,1.13,.94,.72,.52],REV=3.4,BOOST=45000;
+const gname=g=>g<0?'R':g===0?'N':g+(['st','nd','rd'][g-1]||'th');
 const CLC=120,CLMAX=1400,HSTEP=1/2400,CDA=1.12;
 const torque=rpm=>rpm<1000?380+rpm*.26:640+380*Math.sin(clamp((rpm-1000)/5000,0,1)*Math.PI*.9);   // supercharged V8, ~1,000 Nm peak
 const MF=s=>{const x=10*s;return Math.sin(2.3*Math.atan(x-.97*(x-Math.atan(x))))};
-const groundY=(x,z)=>.004*Math.sin(z*1.9+x*.4)*Math.sin(z*.37)+.003*Math.sin(z*5.3+1.3);
-const ph={p:new THREE.Vector3(),q:new THREE.Quaternion(),v:new THREE.Vector3(),w:new THREE.Vector3(),we:0,gear:0,clutch:0,cut:false,lim:0,thr:0,thrEff:0,steer:0,brakeF:0,brakeR:0};
+const bump=(x,z)=>.004*Math.sin(z*1.9+x*.4)*Math.sin(z*.37)+.003*Math.sin(z*5.3+1.3);
+const groundAt=(x,z)=>Math.abs(x)<6.2?bump(x,z):terrainH(x,z);
+function groundN(x,z,o){if(Math.abs(x)<7.5)return o.set(0,1,0);const e=.6;return o.set(terrainH(x-e,z)-terrainH(x+e,z),2*e,terrainH(x,z-e)-terrainH(x,z+e)).normalize()}
+const ph={p:new THREE.Vector3(),q:new THREE.Quaternion(),v:new THREE.Vector3(),w:new THREE.Vector3(),we:0,gear:0,clutch:0,cut:false,lim:0,thr:0,thrEff:0,steer:0,brakeF:0,brakeR:0,hb:0,abs:false,boost:0};
+const BOXC=[];for(const x of[-1.05,1.05])for(const y of[.72,2.25])for(const z of[-2.95,2.85])BOXC.push(new THREE.Vector3(x,y,z).sub(COM));
 const PW=[[-1,-1.68],[1,-1.68],[-1,1.68],[1,1.68]].map(([x,z],i)=>({hp:new THREE.Vector3(x,.833,z).sub(COM),side:x,front:z<0,w:0,ang:0,L:SUS.rest,Fz:0,slip:0,C:new THREE.Vector3(),mu:1,seed:i*7.3}));
 for(const w of wheels)w.pw=PW.find(p=>p.side===w.s&&p.front===!w.rear);
 const ex=new THREE.Vector3(),ey=new THREE.Vector3(),ez=new THREE.Vector3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),
   _F=new THREE.Vector3(),_T=new THREE.Vector3(),_H=new THREE.Vector3(),_r=new THREE.Vector3(),_vH=new THREE.Vector3(),_f=new THREE.Vector3(),_rg=new THREE.Vector3(),
-  _rc=new THREE.Vector3(),_vc=new THREE.Vector3(),_a=new THREE.Vector3(),_cr=new THREE.Vector3();
+  _rc=new THREE.Vector3(),_vc=new THREE.Vector3(),_a=new THREE.Vector3(),_cr=new THREE.Vector3(),_n=new THREE.Vector3();
 let simT=0;
 function physStep(h){
   simT+=h;
@@ -435,7 +487,7 @@ function physStep(h){
   if(!ph.cut&&rpm>6850){ph.cut=true;ph.lim++}else if(ph.cut&&rpm<6550)ph.cut=false;
   const th=ph.cut?0:Math.max(ph.thr,clamp((IDLE-rpm)*.004,0,.35));ph.thrEff=th;
   const Te=th*torque(rpm)-(1-th)*(20+.05*ph.we);
-  const ratio=ph.gear?GEAR[ph.gear]*FD:0,wr=(PW[2].w+PW[3].w)/2;
+  const ratio=ph.gear>0?GEAR[ph.gear]*FD:ph.gear<0?-REV*FD:0,wr=(PW[2].w+PW[3].w)/2;
   const Tc=ratio&&ph.clutch>0?clamp(CLC*(ph.we-ratio*wr),-CLMAX*ph.clutch,CLMAX*ph.clutch):0;
   ph.we=Math.max(25,ph.we+(Te-Tc)/IE*h);
   _T.addScaledVector(ez,Te-Tc);                 // crankshaft reaction rocks the body
@@ -443,23 +495,30 @@ function physStep(h){
   for(const k of PW){
     _H.copy(k.hp).applyQuaternion(ph.q).add(ph.p);
     _r.subVectors(_H,ph.p);_vH.crossVectors(ph.w,_r).add(ph.v);
-    let L=(_H.y-groundY(_H.x,_H.z))/Math.max(ey.y,.2)-WR,Fz=0;
-    if(L<SUS.rest){const x=SUS.rest-L;Fz=Math.max(0,SUS.k*x-SUS.c*_vH.y+(x>SUS.bump?9e5*(x-SUS.bump):0))}else L=SUS.rest;
+    const gy=groundAt(_H.x,_H.z);groundN(_H.x,_H.z,_n);const ne=Math.max(_n.dot(ey),.2);
+    let L=_n.y*(_H.y-gy)/ne-WR,Fz=0;
+    if(L<SUS.rest){const x=SUS.rest-L;Fz=Math.max(0,SUS.k*x-SUS.c*_vH.dot(_n)/ne+(x>SUS.bump?9e5*(x-SUS.bump):0))}else L=SUS.rest;
     k.L=Math.max(L,SUS.rest-SUS.bump-.04);k.Fz=Fz;
     k.C.copy(_H).addScaledVector(ey,-(L+WR));
     const d=k.front?ph.steer:0,cs=Math.cos(d),sn=Math.sin(d);
-    _f.copy(ez).multiplyScalar(-cs).addScaledVector(ex,-sn);_f.y=0;_f.normalize();_rg.set(-_f.z,0,_f.x);
+    _f.copy(ez).multiplyScalar(-cs).addScaledVector(ex,-sn);_f.addScaledVector(_n,-_f.dot(_n)).normalize();_rg.crossVectors(_f,_n);
     _rc.copy(k.C).addScaledVector(ey,WR).sub(ph.p);_vc.crossVectors(ph.w,_rc).add(ph.v);
     const vx=_vc.dot(_f),vy=_vc.dot(_rg),ws=k.w*WR;let Fx=0,Fy=0;
     if(Fz>0){const den=Math.max(Math.abs(vx),Math.abs(ws),3),sx=(ws-vx)/den,sy=vy/den,s=Math.hypot(sx,sy);
       if(s>1e-6){const f=Fz*k.mu*MF(s)/s;Fx=f*sx;Fy=-f*sy}k.slip=Math.hypot(ws-vx,vy)}else k.slip=0;
     _a.copy(ey).multiplyScalar(Fz);_F.add(_a);_T.add(_cr.crossVectors(_r,_a));
     _a.copy(_f).multiplyScalar(Fx).addScaledVector(_rg,Fy);_F.add(_a);_T.add(_cr.crossVectors(_rc,_a));
-    const drive=k.front?0:Td,brake=(k.front?ph.brakeF:ph.brakeR)+.012*Fz*WR+3;
+    let fb=k.front?ph.brakeF:ph.brakeR;if(ph.abs&&fb>0&&vx>2&&ws<vx*.8)fb*=.1;          // ABS
+    const drive=k.front?0:Td,brake=fb+(k.front?0:ph.hb)+.012*Fz*WR+3;
     const wf=k.w+(drive-Fx*WR)/IW*h,db=brake/IW*h,wn=Math.abs(wf)<=db?0:wf-Math.sign(wf)*db;
     _T.addScaledVector(ex,drive-(wf-wn)*IW/h);   // drive and brake torque react into the chassis
-    k.w=wn;k.ang+=wn*h;
+    k.w=wn;k.ang=(k.ang+wn*h)%6.2832;
   }
+  // body-to-ground contact (jumps, rollovers)
+  for(const c of BOXC){_H.copy(c).applyQuaternion(ph.q).add(ph.p);const gy=groundAt(_H.x,_H.z);if(_H.y>=gy)continue;
+    groundN(_H.x,_H.z,_n);_r.subVectors(_H,ph.p);_vH.crossVectors(ph.w,_r).add(ph.v);const vn=_vH.dot(_n),Fn=Math.max(0,3e5*(gy-_H.y)*_n.y-2.5e4*vn);
+    _vc.copy(_vH).addScaledVector(_n,-vn);const vt=_vc.length();_a.copy(_n).multiplyScalar(Fn);if(vt>1e-4)_a.addScaledVector(_vc,-.55*Fn/Math.max(vt,.4));_F.add(_a);_T.add(_cr.crossVectors(_r,_a))}
+  if(ph.boost)_F.addScaledVector(ez,-BOOST*ph.boost);   // jet thrust
   _F.addScaledVector(ph.v,-CDA*ph.v.length());
   ph.v.addScaledVector(_F,h/MASS);
   const lx=ph.w.dot(ex),ly=ph.w.dot(ey),lz=ph.w.dot(ez),Ix=INER.x,Iy=INER.y,Iz=INER.z;
@@ -470,7 +529,8 @@ function physStep(h){
   ph.q.set(ph.q.x+_q.x,ph.q.y+_q.y,ph.q.z+_q.z,ph.q.w+_q.w).normalize();
 }
 
-let st,manual=0,simAcc=0;
+let st,manual=0,simAcc=0,mode='film',steerIn=0;
+const K={thr:0,brk:0,l:0,r:0,boost:0,hb:0};
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),tmp3=new THREE.Vector3();
 const prevContact=PW.map(()=>new THREE.Vector3()),havePrev=PW.map(()=>false);
 function syncCar(){car.quaternion.copy(ph.q);car.position.copy(COM).negate().applyQuaternion(ph.q).add(ph.p);
@@ -478,14 +538,43 @@ function syncCar(){car.quaternion.copy(ph.q);car.position.copy(COM).negate().app
   const vib=(.0007+.001*ph.thrEff)*Math.sin(performance.now()*.001*ph.we*2);pivot.rotation.z=vib;pivot.position.y=1+vib*.5}
 function reset(){st={T:0,playing:false,ended:false,shiftT:0,engage:0,pops:[],accE:[0,0],accT:[0,0,0,0],prevThr:0,lim:0,thr:0,rpm:IDLE,vF:0};
   P.length=0;ph.p.copy(S0).add(COM);ph.q.identity();ph.v.set(0,0,0);ph.w.set(0,0,0);ph.we=IDLE*Math.PI/30;
-  Object.assign(ph,{gear:0,clutch:0,thr:0,steer:0,brakeF:2500,brakeR:2500,cut:false});
+  Object.assign(ph,{gear:0,clutch:0,thr:0,steer:0,brakeF:2500,brakeR:2500,cut:false,hb:0,abs:false,boost:0});
   for(const k of PW){k.w=0;k.ang=0}
   for(let i=0;i<2400;i++)physStep(HSTEP);
   havePrev.fill(false);car.visible=true;simAcc=0;syncCar()}
 function scripted(T){let th=0;for(const[t0,l,h]of REVS)if(T>=t0&&T<t0+h)th=Math.max(th,l*sstep(t0,t0+.05,T));return th}
 function triggerPops(n){const dist=camera.position.distanceTo(car.position);for(let i=0;i<n;i++){const d=i*rand(.05,.09)+rand(0,.03);st.pops.push(simT+d);popSound(d,dist)}}
 
+/* ---------- you drive: automatic gearbox, ABS, speed-sensitive steering, jet boost ---------- */
+function driveInput(dt){
+  const rpm=ph.we*30/Math.PI;
+  _m.makeRotationFromQuaternion(ph.q);_m.extractBasis(ex,ey,ez);
+  const vF=-ph.v.dot(ez);st.vF=vF;
+  if(st.shiftT>0){st.shiftT-=dt;ph.clutch=0;ph.thr=0;if(st.shiftT<=0)ph.gear=st.nextGear}
+  else{
+    if(K.brk&&!K.thr&&vF<.5&&ph.gear>=0)ph.gear=-1;
+    if(ph.gear<=0&&(K.thr||!K.brk)&&vF>-.5)ph.gear=1;
+    if(ph.gear>0){if(rpm>6300&&ph.gear<8){st.shiftT=.18;st.nextGear=ph.gear+1;if(K.thr)triggerPops(1)}else if(rpm<2500&&ph.gear>1)ph.gear--}
+    const wrpm=Math.abs((PW[2].w+PW[3].w)/2*(ph.gear>0?GEAR[ph.gear]:REV)*FD)*30/Math.PI;
+    ph.clutch=Math.max(sstep(950,2100,rpm),wrpm>1300?1:0);
+    ph.thr=ph.gear<0?K.brk:K.thr}
+  const braking=ph.gear<0?K.thr:K.brk;
+  ph.brakeF=braking*7000;ph.brakeR=braking*4500;
+  if(Math.abs(vF)<.3&&!K.thr&&!K.brk){ph.brakeF=ph.brakeR=700}
+  ph.hb=K.hb?6000:0;ph.abs=true;ph.boost=K.boost&&ph.gear>0?1:0;
+  steerIn+=clamp((K.l-K.r)-steerIn,-dt*4,dt*4);
+  const maxS=.6/(1+Math.abs(vF)/12);
+  ph.steer+=clamp(steerIn*maxS-ph.steer,-2.4*dt,2.4*dt);
+  for(const k of PW)k.mu=.96+.07*vnoise(k.seed+ph.p.z*.35,k.side*3+ph.p.x*.35);
+}
+function respawn(){_m.makeRotationFromQuaternion(ph.q);_m.extractBasis(ex,ey,ez);
+  const yaw=Math.atan2(ez.x,ez.z),x=ph.p.x,z=ph.p.z;
+  ph.q.setFromAxisAngle(V(0,1,0),yaw);ph.p.set(x,groundAt(x,z)+COM.y+.4,z);ph.v.set(0,0,0);ph.w.set(0,0,0);
+  for(const k of PW)k.w=0;ph.gear=1;for(let i=0;i<900;i++)physStep(HSTEP);syncCar();chase.init=false}
+
 function driver(dt){
+  if(mode==='drive')return driveInput(dt);
+  ph.hb=0;ph.abs=false;ph.boost=0;
   const T=st.T,rpm=ph.we*30/Math.PI;
   _m.makeRotationFromQuaternion(ph.q);_m.extractBasis(ex,ey,ez);
   const vF=-ph.v.dot(ez);st.vF=vF;
@@ -510,7 +599,6 @@ function simulate(dt){
   if(st.prevThr>.45&&ph.thr<.15&&st.rpm>3600&&ph.gear===0)triggerPops(2+Math.floor(Math.random()*3));
   st.prevThr=ph.thr;
   if(ph.lim>st.lim){st.lim=ph.lim;if(ph.gear&&Math.random()<.3)triggerPops(1)}
-  if(car.position.z<-2400)car.visible=false;
 }
 
 function emitters(dt){
@@ -527,7 +615,7 @@ function emitters(dt){
   // tire smoke from real slip velocity, dust from rolling speed
   const sp=v.length();
   PW.forEach((k,i)=>{
-    const sm=k.Fz>50&&car.visible?clamp((k.slip-3.5)/18,0,1.3)*80:0,du=sp>2&&k.Fz>50&&car.visible?Math.min(sp,40)*.22:0;
+    const sm=k.Fz>50&&car.visible?clamp((k.slip-3.5)/18,0,1.3)*80:0,du=sp>2&&k.Fz>50&&car.visible?Math.min(sp,40)*(Math.abs(k.C.x)>6.3?.9:.22):0;
     st.accT[i]+=(sm+du)*dt;const n=Math.floor(st.accT[i]);st.accT[i]-=n;
     for(let j=0;j<n;j++){const f=(j+Math.random())/n,pp=havePrev[i]?tmp.lerpVectors(prevContact[i],k.C,f):k.C;
       const isSmoke=Math.random()<sm/(sm+du),out=rand(.5,2.2)*k.side,bk=isSmoke?rand(2,6):rand(.5,3),col=isSmoke?[.93,.91,.89]:[.82,.64,.46];
@@ -538,8 +626,9 @@ function emitters(dt){
     prevContact[i].copy(k.C);havePrev[i]=true});
   // backfire flames
   const firing=st.pops.some(t=>simT>=t&&simT<t+.06);st.pops=st.pops.filter(t=>simT<t+.1);
-  for(const f of flames){f.visible=firing;if(firing)f.scale.set(rand(.7,1.3),rand(.7,1.3),rand(.6,1.6))}
-  flash.intensity=firing?rand(14,26):0;
+  const jet=ph.boost>0&&car.visible;
+  for(const f of flames){f.visible=firing||jet;if(jet)f.scale.set(rand(1.6,2.2),rand(1.6,2.2),rand(4,6));else if(firing)f.scale.set(rand(.7,1.3),rand(.7,1.3),rand(.6,1.6))}
+  flash.intensity=jet?rand(30,45):firing?rand(14,26):0;
   if(firing&&Math.random()<.5)for(let k=0;k<2;k++){tmp.copy(pipes[k]);body.localToWorld(tmp);
     emit({x:tmp.x,y:tmp.y,z:tmp.z,vx:-fw.x*5,vy:.3,vz:-fw.z*5,life:1.4,s0:.2,s1:1.2,a0:.35,r:.25,g:.24,b:.24,drag:2.5,buoy:.3,grow:2})}
 }
@@ -562,6 +651,20 @@ function cinematic(T){let pos,tgt,fov;
   pos.x+=amp*(Math.sin(t*37)+Math.sin(t*23.3)*.6);pos.y+=amp*(Math.sin(t*41.7)+Math.sin(t*29)*.5);
   camera.position.copy(pos);camera.lookAt(tgt);if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}}
 
+/* ---------- chase camera ---------- */
+const chase={init:false,dir:new THREE.Vector3(0,0,-1),h:2.6};
+function chaseCam(dt){
+  _m.makeRotationFromQuaternion(ph.q);_m.extractBasis(ex,ey,ez);
+  const fw=tmp2.set(-ez.x,0,-ez.z);if(fw.lengthSq()<1e-4)fw.copy(chase.dir);fw.normalize();
+  const sp=ph.v.length(),k=chase.init?1-Math.exp(-dt*5):1;
+  chase.dir.lerp(fw,k).normalize();chase.init=true;
+  const dist=7.5+Math.min(sp,190)*.02;chase.h+=(2.4+Math.min(sp,190)*.004-chase.h)*k;
+  const c=camera.position.copy(car.position).addScaledVector(chase.dir,-dist);c.y=Math.max(car.position.y+chase.h,groundAt(c.x,c.z)+.8);
+  const a=(reduce?.2:1)*(.004+Math.min(sp,190)*.00012+ph.boost*.02),t=performance.now()*.001;
+  c.x+=a*Math.sin(t*37);c.y+=a*Math.sin(t*41.7);
+  camera.lookAt(tmp.copy(car.position).addScaledVector(chase.dir,4).add(V(0,1.3,0)));
+  const fov=50+Math.min(sp,190)*.12;if(Math.abs(camera.fov-fov)>.05){camera.fov+=(fov-camera.fov)*k;camera.updateProjectionMatrix()}}
+
 /* ---------- post ---------- */
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
@@ -575,16 +678,27 @@ function layout(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener('resize',layout);layout();
 const tc=T=>{const f=Math.floor(T*24),p=n=>String(n).padStart(2,'0');return`00:${p(Math.floor(f/1440))}:${p(Math.floor(f/24)%60)}:${p(f%24)}`};
 const go=$('#go');go.disabled=false;go.textContent='Start engine';
-function play(){reset();st.playing=true;$('#ui').classList.add('on')}
-go.addEventListener('click',()=>{try{AU=AU||initAudio();AU.ctx.resume()}catch(e){AU=null}$('#start').classList.add('gone');play()});
+const go2=$('#go2');go2.disabled=false;
+function play(){mode='film';document.body.classList.remove('drive');reset();st.playing=true;shotIdx=-1;$('#ui').classList.add('on')}
+function setLetterbox(v){letterbox=v;$('#lb').setAttribute('aria-pressed',v);layout()}
+function enterDrive(){mode='drive';document.body.classList.add('drive');st.playing=false;st.ended=true;setLetterbox(false);chase.init=false;$('#ui').classList.add('on');$('#shot').textContent='Driving';$('#drive').blur()}
+function startAudio(){try{AU=AU||initAudio();AU.ctx.resume()}catch(e){AU=null}}
+go.addEventListener('click',()=>{startAudio();$('#start').classList.add('gone');play()});
+go2.addEventListener('click',()=>{startAudio();$('#start').classList.add('gone');reset();enterDrive()});
+$('#drive').addEventListener('click',()=>{startAudio();enterDrive()});
 $('#replay').addEventListener('click',()=>{if(AU)AU.ctx.resume();play()});
 const revB=$('#rev'),down=()=>{manual=1;revB.classList.add('hot')},up=()=>{manual=0;revB.classList.remove('hot')};
 revB.addEventListener('pointerdown',e=>{e.preventDefault();down()});for(const ev of['pointerup','pointerleave','pointercancel'])revB.addEventListener(ev,up);
 revB.addEventListener('keydown',e=>{if(e.key==='Enter')down()});revB.addEventListener('keyup',e=>{if(e.key==='Enter')up()});
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();down()}});addEventListener('keyup',e=>{if(e.code==='Space')up()});
+const KEYS={KeyW:'thr',ArrowUp:'thr',KeyS:'brk',ArrowDown:'brk',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'boost',ShiftRight:'boost'};
+addEventListener('keydown',e=>{if(mode==='drive'){const k=KEYS[e.code];if(k){K[k]=1;e.preventDefault()}else if(e.code==='Space'){K.hb=1;e.preventDefault()}else if(e.code==='KeyR'&&!e.repeat)respawn();return}if(e.code==='Space'&&!e.repeat){e.preventDefault();down()}});
+addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)K[k]=0;if(e.code==='Space'){K.hb=0;up()}});
+addEventListener('blur',()=>{for(const k in K)K[k]=0});
+for(const[id,k]of[['kL','l'],['kR','r'],['kB','brk'],['kG','thr'],['kN','boost']]){const b=$('#'+id),on=e=>{e.preventDefault();K[k]=1;b.classList.add('on')},off=()=>{K[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,off)}
 const tog=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.currentTarget,v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);fn(v)});
 tog('#snd',v=>{soundOn=v});
-tog('#lb',v=>{letterbox=v;layout()});
+tog('#lb',v=>setLetterbox(v));
 tog('#cam',v=>{freeCam=v;controls.enabled=v;if(v){controls.target.copy(car.position).add(V(0,1,0));lastCar.copy(car.position)}});
 
 /* ---------- loop ---------- */
@@ -596,19 +710,21 @@ function frame(){
   simulate(dt);
   emitters(dt);stepSmoke(dt);
   if(freeCam){const d=tmp.copy(car.position).sub(lastCar);if(d.length()<50){camera.position.add(d);controls.target.add(d)}lastCar.copy(car.position);controls.update();if(camera.fov!==34){camera.fov=34;camera.updateProjectionMatrix()}}
+  else if(mode==='drive')chaseCam(dt);
   else cinematic(st.T);
   camera.updateMatrixWorld();
   sky.position.copy(camera.position);
-  const focus=tmp.copy(car.position);focus.z=Math.max(focus.z,-40);sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(SUN,70);
+  const focus=tmp.copy(car.position);if(mode==='film')focus.z=Math.max(focus.z,-40);sun.target.position.copy(focus);sun.position.copy(focus).addScaledVector(SUN,70);
   drawSmoke();
   const camDist=camera.position.distanceTo(car.position);
   const vAway=car.visible?ph.v.dot(tmp2.copy(car.position).sub(camera.position).normalize()):0;
   let scr=0;for(const k of PW)if(k.Fz>50)scr+=Math.max(0,k.slip-3);
-  audioUpdate(st.rpm,ph.thrEff,camDist,vAway,car.visible?clamp(scr/30,0,1):0);
-  $('#tel').textContent=`${(Math.round(st.rpm/50)*50).toLocaleString('en-US')} rpm · ${GN[ph.gear]} · ${Math.max(0,Math.round(st.vF*3.6))} km/h`;
+  audioUpdate(st.rpm,ph.thrEff,camDist,vAway,car.visible?clamp(scr/30,0,1):0,ph.boost);
+  checkWorld();road.position.z=Math.round(car.position.z/24)*24;
+  $('#tel').textContent=`${Math.round(Math.abs(st.vF)*2.23694)} mph · ${gname(ph.gear)} · ${(Math.round(st.rpm/50)*50).toLocaleString('en-US')} rpm${ph.boost?' · boost':''}`;
   let si=0;for(let i=0;i<SHOTS.length;i++)if(st.T>=SHOTS[i][0])si=i;
-  if(si!==shotIdx){shotIdx=si;$('#shot').textContent=freeCam?'Free camera':SHOTS[si][1]}
-  if(freeCam)$('#shot').textContent='Free camera';
+  if(mode==='film'&&si!==shotIdx){shotIdx=si;$('#shot').textContent=SHOTS[si][1]}
+  if(freeCam)$('#shot').textContent='Free camera';else if(mode==='drive')$('#shot').textContent='Driving';
   $('#tc').textContent=tc(st.T);$('#prog').style.width=(st.T/END*100).toFixed(2)+'%';
   revB.disabled=st.T>=BURN&&st.playing;
   composer.render();
