@@ -4,3 +4,5 @@ __pycache__/
 animation/output/friends_cache/
 animation/output/friends_preview.mp4
 animation/output/friends_kinetic.mp4
+animation/output/friends_collage.mp4
+animation/output/friends_collage_frames/
