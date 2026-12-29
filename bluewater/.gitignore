@@ -1,0 +1,4 @@
+work/
+frames_out/
+__pycache__/
+*.wav
