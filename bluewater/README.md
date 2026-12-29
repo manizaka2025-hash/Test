@@ -20,8 +20,8 @@ pip install numpy scipy numba scikit-image opencv-python-headless soundfile
 export OIDN=/path/to/oidn BW_WORK=work      # OIDN 2.3.3 binary release
 mkdir -p work frames_out
 python3 model.py fish; python3 model.py whale .025; python3 scene.py; ./build.sh
-work/render work 720 1280 16 0 431 1 frames_out     # about 10 s a frame on 4 CPU cores; finished frames are skipped
-python3 sound.py bw.wav; python3 encode.py frames_out 720 1280 bw.wav bluewater.mp4
+work/render work 1080 1920 10 0 431 1 frames_out     # about 18 s a frame on 4 CPU cores; finished frames are skipped
+python3 sound.py bw.wav; python3 encode.py frames_out 1080 1920 bw.wav bluewater.mp4
 ```
 
 ## Easy things to change

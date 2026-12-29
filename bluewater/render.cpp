@@ -32,7 +32,7 @@ float vn(V3 p){int x=floorf(p.x),y=floorf(p.y),z=floorf(p.z);float a=p.x-x,b=p.y
  auto L=[&](int k){return mix(mix(h3(x,y,z+k),h3(x+1,y,z+k),a),mix(h3(x,y+1,z+k),h3(x+1,y+1,z+k),a),b);};return mix(L(0),L(1),c);}
 float fbm(V3 p,int o){float s=0,a=.5;for(int i=0;i<o;i++){s+=a*vn(p);p=p*2.03f+V3(17.1f,3.7f,9.2f);a*=.5f;}return s;}
 
-int NT=4;
+int NT=4;float PIX=.0009f; // pixel footprint per metre, set from the output height
 void par(int n,int g,const std::function<void(int,int)>&f){std::atomic<int>i{0};vector<std::thread>t;for(int k=0;k<NT;k++)t.emplace_back([&,k]{for(;;){int a=i.fetch_add(g);if(a>=n)break;for(int j=a;j<min(n,a+g);j++)f(j,k);}});for(auto&x:t)x.join();}
 struct Mesh{int nv,nt;vector<float>V;vector<uint32_t>F;};
 Mesh load(std::string p){Mesh m;FILE*f=fopen(p.c_str(),"rb");if(!f){perror(p.c_str());exit(1);}int h[2];if(fread(h,4,2,f)!=2)exit(1);m.nv=h[0];m.nt=h[1];m.V.resize(m.nv*6);m.F.resize(m.nt*3);if(!fread(m.V.data(),4,m.V.size(),f)||!fread(m.F.data(),4,m.F.size(),f))exit(1);fclose(f);return m;}
@@ -41,7 +41,7 @@ struct Cam{V3 p,d,u;float fov,foc,ap;};struct Fish{V3 p,d,u;float ph,amp,turn,L,
 // ---------------------------------------------------------------- water
 const V3 SUNW=nrm(V3(-.19f,.52f,.97f));               // toward the sun, already refracted into the water
 const V3 SIG(.140f,.060f,.047f),KD(.11f,.045f,.032f);const float ZR=-13;
-const int TN=512;const float TILE=11;
+const int TN=1024;const float TILE=11;
 struct Water{vector<float>hx,hy,c,c2;
  void build(float t){int n=TN;hx.assign(n*n,0);hy=hx;c=hx;c2=hx;struct W{int a,b;float A,w,p;};vector<W>w;Rng r{77};
   for(int i=0;i<46;i++){float k=2+11*powf(r(),1.5f),th=.9f+(r()-.5f)*3.0f;int a=lrintf(k*cosf(th)),b=lrintf(k*sinf(th));if(!a&&!b)continue;float K=2*PI*sqrtf(a*a+b*b)/TILE;w.push_back({a,b,.105f/K/sqrtf(46*.5f)*2.0f,sqrtf(9.81f*K),r()*6.283f});}
@@ -55,7 +55,7 @@ struct Water{vector<float>hx,hy,c,c2;
      #define Q(dx,dy,w) A[((yi+dy)%n)*n+(xi+dx)%n]+=w
      Q(0,0,(1-a)*(1-b));Q(1,0,a*(1-b));Q(0,1,(1-a)*b);Q(1,1,a*b);}});
    par(n,16,[&](int y,int){for(int i=y*n;i<y*n+n;i++){float s=0;for(auto&A:acc)s+=A[i];o[i]=s/(S*S);}});
-   for(int p=0;p<2;p++){vector<float>q=o;par(n,16,[&](int y,int){for(int x=0;x<n;x++){float s=0;for(int d=-1;d<=1;d++)for(int e=-1;e<=1;e++)s+=q[((y+d+n)%n)*n+(x+e+n)%n];o[y*n+x]=s/9;}});}};
+   for(int p=0;p<3;p++){vector<float>q=o;par(n,16,[&](int y,int){for(int x=0;x<n;x++){float s=0;for(int d=-1;d<=1;d++)for(int e=-1;e<=1;e++)s+=q[((y+d+n)%n)*n+(x+e+n)%n];o[y*n+x]=s/9;}});}};
   splat(c,9);splat(c2,17);}
  float S(const vector<float>&h,float x,float y)const{const int n=TN;x=x/TILE*n;y=y/TILE*n;float fx=floorf(x),fy=floorf(y);float a=x-fx,b=y-fy;int X=((int)fx)&(n-1),Y=((int)fy)&(n-1),x1=(X+1)&(n-1),y1=(Y+1)&(n-1);return mix(mix(h[Y*n+X],h[Y*n+x1],a),mix(h[y1*n+X],h[y1*n+x1],a),b);}
  float caust(V3 p)const{float k=-p.z/SUNW.z;float x=p.x+SUNW.x*k,y=p.y+SUNW.y*k;float a=S(c,x,y);float b=S(c2,.31f*x-.21f*y,.21f*x+.31f*y);float c=.16f+.95f*powf(a,2.f)*(.4f+.6f*b);return c/(1+.24f*c);}
@@ -99,17 +99,17 @@ struct Mat{V3 alb;float mir=0,rough=.3f,spec=.04f,trans=0,alpha=1;V3 tint=V3(1);
 // one overlapping fish scale lattice: returns dome height, id
 float scales(float x,float z,float s,int&id){ // front scale overlaps the one behind it: scalloped rear edges
  float gx=x/s*1.55f;int c=floorf(gx);id=0;for(int i=c-2;i<=c+1;i++){float oz=(i&1)*.5f,gz=z/s-oz;int j=floorf(gz+.5f);float dx=(gx-i-.5f)/1.55f,dz=gz-j;float rr=sqrtf(dx*dx*1.1f+dz*dz);if(rr<.62f){id=i*131+j*7919;return rr/.62f;}}return 1;}
-float fishBump(V3 r,int typ,float v,float lod){float h=0;if(typ==0){if(r.x>.235f&&r.x<.84f&&lod>0){int id;float q=scales(r.x,r.z,.0165f,id);h+=(.35f*q-q*q*q*q*q*q)*.0011f*lod;}
-  else if(r.x>.10f&&r.x<.235f){float a=atan2f(r.z+.03f+(r.x-.1f)*.1f,r.x-.03f);h+=.00010f*sinf(a*85+3*vn(r*40))*ss(.12f,.16f,r.x)*ss(.02f,-.02f,r.z)*lod;}
-  h+=.0016f*vn(r*V3(60,60,60))*(r.x<.235f?1.f:.3f)*lod;}
+float fishBump(V3 r,int typ,float v,float lod){float h=0;if(typ==0){if(r.x>.235f&&r.x<.84f&&lod>0){int id;float q=scales(r.x,r.z,.0165f,id);h+=((.35f*q-q*q*q*q*q*q)*.0011f+.00005f*sinf(q*42)*ss(1.f,.8f,q))*lod;}
+  else if(r.x>.10f&&r.x<.235f){float a=atan2f(r.z+.03f+(r.x-.1f)*.1f,r.x-.03f);h+=.00016f*sinf(a*120+3*vn(r*40))*ss(.12f,.16f,r.x)*ss(.02f,-.02f,r.z)*lod;}
+  h+=(.0011f*vn(r*60)+(r.x<.24f?.00055f*fbm(r*170,2):.0001f*vn(r*300)))*(r.x<.235f?1.f:.3f)*lod;}
  else h+=.0007f*vn(r*90)*lod;return h;}
 float wmouth(float x){float k=cl((x-1.9f)/1.25f);return .16f+.10f*sinf(cl(x/3.1f)*PI)-.62f*k*k;}
 float pleat(V3 r){float zm=wmouth(r.x);float m=ss(.35f,.9f,r.x)*ss(7.2f,5.6f,r.x)*ss(zm-.18f,zm-.34f,r.z)*ss(3.9f,3.3f,r.x-(r.z<-.75f?9.f:0.f));if(m<=0)return 0;float a=atan2f(-(r.z-.55f),fabsf(r.y)*1.05f)/(PI*.5f);a+=.004f*sinf(r.x*3+a*30);float n=17;float f=fabsf(a*n-floorf(a*n)-.5f)*2;return m*ss(.62f,1.f,f);}
-float whaleBump(V3 r,bool flip){float h=.006f*fbm(r*9,3)+.0022f*vn(r*48);if(!flip)h-=.045f*pleat(r);float s=vn(V3(r.x*1.3f,r.y*5+r.z*5,r.z*2));h+=.002f*s;return h;}
+float whaleBump(V3 r,bool flip){float h=.006f*fbm(r*9,3)+.0022f*vn(r*48);if(!flip)h-=.045f*pleat(r);float s=vn(V3(r.x*1.3f,r.y*5+r.z*5,r.z*2));h+=.002f*s;h+=.0042f*fbm(r*31,3)+.0011f*vn(r*120);float c=fabsf(vn(V3(r.x*7,r.y*16+r.z*13,r.z*7-r.x*3))-.5f);h-=.0008f*ss(.07f,.0f,c);return h;}
 Mat fishMat(const Fish&f,V3 r,int part,float u,float v,float lod,float&tilt1,float&tilt2,Rng&g){Mat m;tilt1=tilt2=0;bool tuna=f.typ>.5f;float sd=f.sd;
  if(part==2){float q=sinf(u*PI/2);float n=vn(V3(cosf(v)*6,sinf(v)*6,q*3+sd*9));m.alb=mix(V3(.17f,.16f,.11f),V3(.32f,.32f,.27f),n);if(!tuna)m.alb=mix(m.alb,V3(.55f,.42f,.18f),ss(.7f,.5f,q)*.6f);m.alb=mix(V3(.004f),m.alb,ss(.60f,.65f,q));m.alb=m.alb*mix(1.f,.25f,ss(.84f,.98f,q));m.mir=.30f*ss(.60f,.67f,q)*.6f;m.rough=.30f;m.spec=.35f;return m;}
  if(part==1){float ray=.5f+.5f*cosf(u*PI*2*(tuna?9:13));if(tuna){bool yel=r.x>.52f&&r.x<.90f;m.alb=yel?V3(.62f,.42f,.03f):V3(.035f,.05f,.07f);m.trans=.2f;m.alpha=.97f;}
-  else{m.alb=mix(V3(.09f,.11f,.11f),V3(.15f,.18f,.17f),ray);if(r.x>.84f)m.alb=mix(m.alb,V3(.09f,.12f,.12f),.55f+.45f*ss(.7f,1.f,v));m.alpha=mix(.90f,mix(.30f,.62f,ray),ss(0.f,.35f,v));m.trans=.45f;}m.spec=.004f;m.rough=.5f;return m;}
+  else{m.alb=mix(V3(.09f,.11f,.11f),V3(.15f,.18f,.17f),ray);if(r.x>.84f)m.alb=mix(m.alb,V3(.09f,.12f,.12f),.55f+.45f*ss(.7f,1.f,v));m.alpha=mix(.90f,mix(.30f,.62f,ray),ss(0.f,.35f,v));if(r.x>.84f)m.alpha=mix(m.alpha,.96f,.75f);m.trans=.45f;}m.spec=.004f;m.rough=.5f;return m;}
  float nz=vn(V3(r.x*25,r.z*25,sd*31));
  if(tuna){float b=ss(.12f,.42f,v+.10f*(nz-.5f));V3 flank=mix(V3(.62f,.66f,.66f),V3(.46f,.55f,.60f),ss(-.5f,.2f,v));m.alb=mix(flank*.75f,V3(.010f,.028f,.055f),b);m.mir=mix(.42f,.10f,b);m.rough=.20f;m.tint=mix(V3(.92f,.96f,1.f),V3(.35f,.55f,.8f),b);float ye=expf(-powf((v-.20f)/.07f,2))*ss(.15f,.35f,r.x);m.alb=mix(m.alb,V3(.42f,.36f,.10f),ye*.35f);m.spec=.05f;tilt2=(nz-.5f)*.06f;
   float bar=.5f+.5f*sinf(r.x*95+sinf(v*3));m.alb=m.alb*(1-.10f*bar*(1-b)*ss(.3f,.4f,r.x));return m;}
@@ -120,7 +120,7 @@ Mat fishMat(const Fish&f,V3 r,int part,float u,float v,float lod,float&tilt1,flo
  float gold=expf(-powf((v-.40f)/.10f,2));m.alb=mix(m.alb,V3(.34f,.33f,.16f),gold*.45f);m.tint=mix(m.tint,V3(1.f,.88f,.55f),gold*.5f);
  int id=0;if(!head){float h=scales(r.x,r.z,.0165f,id);float e=ss(1.f,.86f,h);float k=lod;m.alb=m.alb*mix(1.f,.70f+.30f*e,k);float a=hsh(id*31+(int)(sd*9999))*2.3283064e-10f,c=hsh(id*57+(int)(sd*9999)+5)*2.3283064e-10f;tilt1=(a-.5f)*.10f*lod;tilt2=(c-.5f)*.12f*lod;m.mir*=mix(1.f,.88f+.2f*a,lod);m.rough=mix(.30f,.16f+.12f*c,lod);
   float s0=.265f,sp=.058f;float kx=roundf((r.x-s0)/sp);if(kx>=0&&kx<9){float jx=h3(kx,sd*999,1)-.5f,jr=h3(kx,sd*999,2);float d=len(V3((r.x-s0-kx*sp-jx*.012f)/1.1f,0,(v-.20f)*.075f));float q=ss(.0115f*(.55f+.6f*jr),.004f,d+.004f*(nz-.5f));m.alb=m.alb*(1-.88f*q);m.mir*=1-.8f*q;}}
- else{m.mir*=.80f;m.rough=.20f+.15f*nz;m.tint=mix(m.tint,V3(1.f,.90f,.68f),.35f);m.alb=m.alb*(.8f+.3f*nz);float sn=ss(.05f,.0f,r.x);m.alb=mix(m.alb,V3(.10f,.13f,.12f),sn*.7f);m.mir*=1-.6f*sn;
+ else{m.mir*=.80f;m.rough=.20f+.15f*nz;m.tint=mix(m.tint,V3(1.f,.90f,.68f),.35f);m.alb=m.alb*(.45f+.55f*nz+.65f*fbm(r*95+V3(sd*7),3));m.mir*=.70f+.55f*vn(r*130);{float vz=fabsf(vn(V3(r.x*45,sd*9,r.z*70))-.5f);m.alb=m.alb*(1-.35f*ss(.05f,.0f,vz));}float sn=ss(.05f,.0f,r.x);m.alb=mix(m.alb,V3(.10f,.13f,.12f),sn*.7f);m.mir*=1-.6f*sn;
   float zm=-.30f-.35f*r.x/.062f;if(r.x<.066f)m.alb=m.alb*(1-.60f*expf(-powf((v-zm)/.055f,2))*ss(.062f,.040f,r.x));
   float dg=(.225f-.035f*(v+.15f)*(v+.15f))-r.x;m.alb=m.alb*(1-.50f*expf(-powf(dg/.0035f,2)));m.mir*=1-.55f*expf(-powf(dg/.004f,2));
   float de=len(V3(r.x-.082f,0,r.z-.010f))/.0195f;m.alb=m.alb*(1-.6f*expf(-powf((de-1.05f)/.10f,2)));}
@@ -128,7 +128,7 @@ Mat fishMat(const Fish&f,V3 r,int part,float u,float v,float lod,float&tilt1,flo
 Mat whaleMat(V3 r,int part,float fw,float span){Mat m;m.spec=.022f;m.rough=.46f;if(part==2){m.alb=V3(.012f,.009f,.007f);m.spec=.30f;m.rough=.06f;return m;}
  float n=fbm(r*1.1f,4),n2=fbm(r*6+V3(9),4),n3=vn(r*30);V3 dark=mix(V3(.045f,.052f,.057f),V3(.17f,.18f,.185f),n2);V3 white=mix(V3(.38f,.40f,.39f),V3(.66f,.67f,.64f),n2);float w=0;bool fl=fabsf(fw)>.35f;
  if(fl)w=ss(.42f,.60f,n+.12f*n2-.12f+.18f*span+(r.z<-1.05f-span*.75f?.45f:0.f));else{w=ss(-.80f,-1.25f,r.z+(n-.5f)*1.9f)*ss(9.5f,6.5f,r.x);if(r.x>11.3f)w=max(w,ss(.10f,.0f,r.z)*ss(.45f,.55f,n));}
- m.alb=mix(dark,white,w);
+ m.alb=mix(dark,white,w);{float g1=fbm(r*24+V3(3),4),g2=vn(r*95);m.alb=m.alb*(.42f+.95f*g1+.30f*g2);float sp=ss(.80f,.90f,vn(r*42+V3(7)));m.alb=mix(m.alb,V3(.30f,.32f,.32f),sp*.5f);for(int k=0;k<4;k++){float a=k*.8f+.3f;V3 q(r.x*cosf(a)+r.z*sinf(a),r.y*.4f,r.z*cosf(a)-r.x*sinf(a));float s=fabsf(vn(V3(q.x*1.1f+k*17,q.y*3,q.z*11))-.5f);m.alb=mix(m.alb,V3(.34f,.36f,.36f),ss(.012f,.002f,s)*ss(.55f,.70f,vn(r*2.3f+V3(k*23.f)))*.38f);}}
  // scars, scratches
  for(int k=0;k<3;k++){V3 q=k==0?V3(r.x*.8f+r.z*2.2f,r.y*.6f,r.z*.5f-r.x*.3f):k==1?V3(r.x*.5f-r.z*2.8f,r.y,r.x*.3f):V3(r.x*3.2f+r.z,r.z*.5f,r.y);float s=fabsf(vn(q*2.6f+V3(k*31.f))-.5f);float gate=ss(.52f,.68f,vn(r*1.7f+V3(k*13.f)));m.alb=mix(m.alb,V3(.30f,.32f,.32f),gate*ss(.010f,.002f,s)*.65f);}
  // cookie-cutter / barnacle rosettes
@@ -142,7 +142,7 @@ struct Out{V3 c,a,n;float z;};
 V3 shade(const Hit&h,V3 o,V3 d,float tm,Rng&g,float dist,V3&alb,V3&Nout,bool&pass){Geo&q=h.g?GW:G;uint32_t*f=&q.F[h.prim*3];float w=1-h.u-h.v;V3 P[3],p=o+d*h.t;for(int k=0;k<3;k++)P[k]=mix(q.a[f[k]],q.b[f[k]],tm);
  V3 N=nrm(q.n[f[0]]*w+q.n[f[1]]*h.u+q.n[f[2]]*h.v);const float*A[3]={q.at[f[0]],q.at[f[1]],q.at[f[2]]};float at[6];for(int k=0;k<6;k++)at[k]=A[0][k]*w+A[1][k]*h.u+A[2][k]*h.v;V3 r(at[0],at[1],at[2]);int part=lrintf(A[0][3]);
  V3 e1=P[1]-P[0],e2=P[2]-P[0],gn=nrm(cross(e1,e2));if(part==1&&h.g==0)N=nrm(N+gn*1e-3f);
- float scale=1;Mat m;float t1=0,t2=0;int inst=h.g?0:q.inst[f[0]];float lod;float pix=dist*.0009f;
+ float scale=1;Mat m;float t1=0,t2=0;int inst=h.g?0:q.inst[f[0]];float lod;float pix=dist*PIX;
  auto R=[&](int k){return V3(A[k][0],A[k][1],A[k][2]);};V3 r1=R(1)-R(0),r2=R(2)-R(0),rn=cross(r1,r2);float rl=len(rn);
  if(h.g==0){const Fish&F=F0[inst];scale=F.L;lod=ss(.012f,.004f,pix/scale);m=fishMat(F,r,part,at[4],at[5],lod,t1,t2,g);if(m.alpha<1&&g()>m.alpha){pass=true;return V3(0);}}
  else{lod=1;m=whaleMat(r,part,at[4],at[5]);}
@@ -172,14 +172,14 @@ Out trace(V3 o,V3 d,float tm,Rng&g){Out r{V3(0),V3(0),V3(0),80};V3 S(0);float tn
   if(hasW&&i%3!=wk)v=-1; float sh=water.shaft(p);sh=mix(.55f,sh/(1+.22f*sh),ss(.5f,6.f,t));V3 amb=Lenv(d,p.z);if(v>=0||!hasW){V3 q=sunE(p.z)*V3(.35f,.95f,1.1f)*(ph*sh*v);in+=Tr*SIG*q*(dt*(hasW?3.f:1.f));}in+=Tr*SIG*amb*dt;}
  V3 T=ex(SIG*-min(T0,75.f));c=c*T+in;float mx=max(c.x,max(c.y,c.z));if(mx>14)c=c*(14/mx);r.c=c;r.z=T0;return r;}
 
-int main(int ac,char**av){if(ac<9){puts("render work W H spp first last step outdir");return 1;}std::string wd=av[1],od=av[8];int W=atoi(av[2]),H=atoi(av[3]),spp=atoi(av[4]);NT=getenv("NT")?atoi(getenv("NT")):std::thread::hardware_concurrency();
+int main(int ac,char**av){if(ac<9){puts("render work W H spp first last step outdir");return 1;}std::string wd=av[1],od=av[8];int W=atoi(av[2]),H=atoi(av[3]),spp=atoi(av[4]);PIX=.0009f*1280/H;NT=getenv("NT")?atoi(getenv("NT")):std::thread::hardware_concurrency();
  M[0]=load(wd+"/sardine0.mesh");M[1]=load(wd+"/sardine1.mesh");M[2]=load(wd+"/sardine2.mesh");M[3]=load(wd+"/tuna.mesh");WM=load(wd+"/whale.mesh");dev=rtcNewDevice(("threads="+std::to_string(NT)).c_str());
  auto od_=oidn::newDevice(oidn::DeviceType::CPU);od_.set("numThreads",NT);od_.set("setAffinity",false);od_.commit();vector<V3>C(W*H),A(W*H),N(W*H),D(W*H);vector<float>Z(W*H);
  for(int fr=atoi(av[5]);fr<=atoi(av[6]);fr+=atoi(av[7])){char nm[600];snprintf(nm,600,"%s/%04d.f16",od.c_str(),fr);if(FILE*q=fopen(nm,"rb")){fclose(q);continue;}
   auto t0=std::chrono::steady_clock::now();char fn[600];snprintf(fn,600,"%s/frames/%04d.bin",wd.c_str(),fr);FILE*f=fopen(fn,"rb");if(!f){perror(fn);return 1;}int hd[4];Cam cm[2];float T;size_t ok=fread(hd,4,4,f);ok+=fread(cm,48,2,f)+fread(&T,4,1,f);F0.resize(hd[1]);F1.resize(hd[1]);static_assert(sizeof(Fish)==60&&sizeof(Cam)==48);ok+=fread(F0.data(),60,hd[1],f)+fread(F1.data(),60,hd[1],f);hasW=hd[2]>0;vector<Node>wn[2];float fl[2][2];for(int k=0;k<2&&hasW;k++){wn[k].resize(hd[2]);ok+=fread(wn[k].data(),24,hd[2],f)+fread(fl[k],4,2,f);}fclose(f);
   water.build(T+20);
   // LOD + skinning
-  int n=hd[1];vector<int>vo(n+1,0),to(n+1,0),ty(n);V3 cf=nrm(cm[0].d);for(int i=0;i<n;i++){float d=len(F0[i].p-cm[0].p);bool beh=dot(F0[i].p-cm[0].p,cf)<-.3f;ty[i]=F0[i].typ>.5f?3:beh?2:d<.75f?0:d<3.5f?1:2;vo[i+1]=vo[i]+M[ty[i]].nv;to[i+1]=to[i]+M[ty[i]].nt;}
+  int n=hd[1];vector<int>vo(n+1,0),to(n+1,0),ty(n);V3 cf=nrm(cm[0].d);for(int i=0;i<n;i++){float d=len(F0[i].p-cm[0].p);bool beh=dot(F0[i].p-cm[0].p,cf)<-.3f;ty[i]=F0[i].typ>.5f?3:beh?2:d<1.f?0:d<5?1:2;vo[i+1]=vo[i]+M[ty[i]].nv;to[i+1]=to[i]+M[ty[i]].nt;}
   G.a.resize(vo[n]);G.b.resize(vo[n]);G.at.resize(vo[n]);G.inst.resize(vo[n]);G.F.resize(to[n]*3);par(n,32,[&](int i,int){Mesh&m=M[ty[i]];for(int k=0;k<m.nv;k++){const float*v=&m.V[k*6];G.a[vo[i]+k]=skin(F0[i],v);G.b[vo[i]+k]=skin(F1[i],v);G.at[vo[i]+k]=v;G.inst[vo[i]+k]=i;}for(int k=0;k<m.nt*3;k++)G.F[to[i]*3+k]=m.F[k]+vo[i];});auto tb=std::chrono::steady_clock::now();normalsPar(G,vo,to);
   scn=rtcNewScene(dev);wscn=rtcNewScene(dev);attach(scn,G,0);if(hasW){GW.a.resize(WM.nv);GW.b.resize(WM.nv);GW.at.resize(WM.nv);GW.F=WM.F;par(WM.nv,2048,[&](int k,int){const float*v=&WM.V[k*6];GW.a[k]=wskin(wn[0],fl[0],v);GW.b[k]=wskin(wn[1],fl[1],v);GW.at[k]=v;});normals(GW);attach(scn,GW,1);GW.a.resize(WM.nv);GW.b.resize(WM.nv);attach(wscn,GW,0);}rtcCommitScene(scn);rtcCommitScene(wscn);
   auto t1=std::chrono::steady_clock::now();
@@ -189,7 +189,7 @@ int main(int ac,char**av){if(ac<9){puts("render work W H spp first last step out
     Out r=trace(p+l,dir,tm,g);c+=r.c;a+=r.a;nn+=r.n;zz+=1/r.z;}
    int i=y*W+x;C[i]=c*(1.f/spp);A[i]=a*(1.f/spp);N[i]=nn*(1.f/spp);Z[i]=spp/zz;}});
   auto t2=std::chrono::steady_clock::now();
-  auto flt=od_.newFilter("RT");flt.setImage("color",C.data(),oidn::Format::Float3,W,H);flt.setImage("albedo",A.data(),oidn::Format::Float3,W,H);flt.setImage("normal",N.data(),oidn::Format::Float3,W,H);flt.setImage("output",D.data(),oidn::Format::Float3,W,H);flt.set("hdr",true);flt.commit();flt.execute();const char*em;if(od_.getError(em)!=oidn::Error::None)puts(em);
+  for(auto*B:{&A,&N}){auto p=od_.newFilter("RT");p.setImage(B==&A?"albedo":"normal",B->data(),oidn::Format::Float3,W,H);p.setImage("output",B->data(),oidn::Format::Float3,W,H);p.set("quality",oidn::Quality::Fast);p.commit();p.execute();}auto flt=od_.newFilter("RT");flt.set("cleanAux",true);flt.set("quality",oidn::Quality::Balanced);flt.setImage("color",C.data(),oidn::Format::Float3,W,H);flt.setImage("albedo",A.data(),oidn::Format::Float3,W,H);flt.setImage("normal",N.data(),oidn::Format::Float3,W,H);flt.setImage("output",D.data(),oidn::Format::Float3,W,H);flt.set("hdr",true);flt.commit();flt.execute();const char*em;if(od_.getError(em)!=oidn::Error::None)puts(em);
   vector<uint16_t>o(W*H*4);for(int i=0;i<W*H;i++){V3 c=D[i];float v[4]={c.x,c.y,c.z,Z[i]};for(int k=0;k<4;k++)o[i*4+k]=_cvtss_sh(v[k],0);}std::string tmp=std::string(nm)+".tmp";f=fopen(tmp.c_str(),"wb");fwrite(o.data(),2,o.size(),f);fclose(f);rename(tmp.c_str(),nm);
   rtcReleaseScene(scn);rtcReleaseScene(wscn);auto t3=std::chrono::steady_clock::now();auto S=[](auto a,auto b){return std::chrono::duration<float>(b-a).count();};printf("%d build %.2f trace %.2f post %.2f\n",fr,S(t0,t1),S(t1,t2),S(t2,t3));fflush(stdout);}
 }

@@ -27,7 +27,7 @@ def grade(path,f,W,H,out=(OW,OH)):
     a=np.fromfile(path,np.float16).reshape(H,W,4).astype(np.float32);img,Z=a[...,:3].copy(),a[...,3];img=snow(img,Z,f)
     hi=np.maximum(img-.75,0);bl=sum(cv2.GaussianBlur(hi,(0,0),s*W/720)*w for s,w in((3,.10),(12,.09),(45,.08)));img=img+bl+cv2.GaussianBlur(img,(0,0),30*W/720)*.05
     img=cv2.resize(img,out,interpolation=cv2.INTER_CUBIC);img=np.maximum(img,0)
-    s=cv2.GaussianBlur(img,(0,0),1.1);img=np.maximum(img+(img-s)*.35,0)
+    s=cv2.GaussianBlur(img,(0,0),.9);img=np.clip(img+np.clip((img-s)*.7,-.12,.12),0,None)
     h,w=img.shape[:2];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);r2=((xx/w-.5)**2*.8+(yy/h-.5)**2)*2;img*=(1-.34*r2)[...,None]
     img*=np.array([1.06,1.0,.98],np.float32)*1.45*(1-.42*np.clip((f/24-11.5)/3.5,0,1)**1.5)
     x=tone(img);l=x@np.array([.25,.65,.10],np.float32);x=l[...,None]+(x-l[...,None])*1.06
