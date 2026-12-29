@@ -40,9 +40,12 @@ h1{font-size:clamp(40px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:7
 #go{background:var(--amber);color:#1b0f02;border:0;font-size:20px;padding:0 28px;min-height:52px;border-radius:28px}
 #start small{display:block;margin-top:14px;font:14px/1.45 system-ui,sans-serif;color:#d9bfa2}
 #go2{min-height:52px;font-size:20px;padding:0 24px;border-radius:28px;margin-left:6px}
-#pad{position:fixed;left:0;right:0;bottom:86px;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+#pad{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+#pad div:last-child{display:grid;grid-template-columns:auto auto;grid-template-areas:'. n' 'b g'}#kN{grid-area:n}#kB{grid-area:b}#kG{grid-area:g}
+body.drive #ui{justify-content:flex-start;gap:8px}body.drive #ctl button{min-height:40px;padding:0 14px;font-size:15px}
+@media (max-width:480px){#pad button{min-width:64px;min-height:64px}}
 #pad div{display:flex;gap:10px;pointer-events:auto}#pad button{min-width:70px;min-height:70px;border-radius:50%;font-size:17px}#pad button.on{background:var(--amber);color:#1b0f02}
-#hint{position:fixed;left:50%;transform:translateX(-50%);top:42px;width:max-content;max-width:calc(100% - 24px);font:14px/1.4 system-ui,sans-serif;color:#f3dcc2;text-shadow:0 1px 3px #000;display:none;text-align:center;pointer-events:none;transition:opacity 1s}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;width:max-content;max-width:calc(100% - 24px);font:14px/1.4 system-ui,sans-serif;color:#f3dcc2;text-shadow:0 1px 3px #000;display:none;text-align:center;pointer-events:none;transition:opacity 1s}
 body.drive #pad{display:flex}body.drive #hint{display:block}body.drive .film,body.drive #drive,body.drive #bar,body.drive #tc{display:none}
 @media (hover:hover) and (pointer:fine){body.drive #pad{display:none}}@media (pointer:coarse){body.drive #hint{display:none}}
 @media (prefers-reduced-motion:reduce){#grain{animation:none}.lb{transition:none}}
@@ -471,7 +474,7 @@ const MF=s=>{const x=10*s;return Math.sin(2.3*Math.atan(x-.97*(x-Math.atan(x))))
 const bump=(x,z)=>.004*Math.sin(z*1.9+x*.4)*Math.sin(z*.37)+.003*Math.sin(z*5.3+1.3);
 const groundAt=(x,z)=>Math.abs(x)<6.2?bump(x,z):terrainH(x,z);
 function groundN(x,z,o){if(Math.abs(x)<7.5)return o.set(0,1,0);const e=.6;return o.set(terrainH(x-e,z)-terrainH(x+e,z),2*e,terrainH(x,z-e)-terrainH(x,z+e)).normalize()}
-const ph={p:new THREE.Vector3(),q:new THREE.Quaternion(),v:new THREE.Vector3(),w:new THREE.Vector3(),we:0,gear:0,clutch:0,cut:false,lim:0,thr:0,thrEff:0,steer:0,brakeF:0,brakeR:0,hb:0,abs:false,boost:0};
+const ph={p:new THREE.Vector3(),q:new THREE.Quaternion(),v:new THREE.Vector3(),w:new THREE.Vector3(),we:0,gear:0,clutch:0,cut:false,lim:0,thr:0,thrEff:0,steer:0,brakeF:0,brakeR:0,hb:0,abs:false,boost:0,jet:0};
 const BOXC=[];for(const x of[-1.05,1.05])for(const y of[.72,2.25])for(const z of[-2.95,2.85])BOXC.push(new THREE.Vector3(x,y,z).sub(COM));
 const PW=[[-1,-1.68],[1,-1.68],[-1,1.68],[1,1.68]].map(([x,z],i)=>({hp:new THREE.Vector3(x,.833,z).sub(COM),side:x,front:z<0,w:0,ang:0,L:SUS.rest,Fz:0,slip:0,C:new THREE.Vector3(),mu:1,seed:i*7.3}));
 for(const w of wheels)w.pw=PW.find(p=>p.side===w.s&&p.front===!w.rear);
@@ -492,13 +495,14 @@ function physStep(h){
   ph.we=Math.max(25,ph.we+(Te-Tc)/IE*h);
   _T.addScaledVector(ez,Te-Tc);                 // crankshaft reaction rocks the body
   const Td=Tc*ratio/2;                           // open differential
+  let grounded=0;
   for(const k of PW){
     _H.copy(k.hp).applyQuaternion(ph.q).add(ph.p);
     _r.subVectors(_H,ph.p);_vH.crossVectors(ph.w,_r).add(ph.v);
     const gy=groundAt(_H.x,_H.z);groundN(_H.x,_H.z,_n);const ne=Math.max(_n.dot(ey),.2);
     let L=_n.y*(_H.y-gy)/ne-WR,Fz=0;
     if(L<SUS.rest){const x=SUS.rest-L;Fz=Math.max(0,SUS.k*x-SUS.c*_vH.dot(_n)/ne+(x>SUS.bump?9e5*(x-SUS.bump):0))}else L=SUS.rest;
-    k.L=Math.max(L,SUS.rest-SUS.bump-.04);k.Fz=Fz;
+    k.L=Math.max(L,SUS.rest-SUS.bump-.04);k.Fz=Fz;if(Fz>0)grounded++;
     k.C.copy(_H).addScaledVector(ey,-(L+WR));
     const d=k.front?ph.steer:0,cs=Math.cos(d),sn=Math.sin(d);
     _f.copy(ez).multiplyScalar(-cs).addScaledVector(ex,-sn);_f.addScaledVector(_n,-_f.dot(_n)).normalize();_rg.crossVectors(_f,_n);
@@ -518,7 +522,10 @@ function physStep(h){
   for(const c of BOXC){_H.copy(c).applyQuaternion(ph.q).add(ph.p);const gy=groundAt(_H.x,_H.z);if(_H.y>=gy)continue;
     groundN(_H.x,_H.z,_n);_r.subVectors(_H,ph.p);_vH.crossVectors(ph.w,_r).add(ph.v);const vn=_vH.dot(_n),Fn=Math.max(0,3e5*(gy-_H.y)*_n.y-2.5e4*vn);
     _vc.copy(_vH).addScaledVector(_n,-vn);const vt=_vc.length();_a.copy(_n).multiplyScalar(Fn);if(vt>1e-4)_a.addScaledVector(_vc,-.55*Fn/Math.max(vt,.4));_F.add(_a);_T.add(_cr.crossVectors(_r,_a))}
-  if(ph.boost)_F.addScaledVector(ez,-BOOST*ph.boost);   // jet thrust
+  // jet thrust: only with two or more tires on the ground and the truck upright, pushed along the ground,
+  // so it can never point the jet at the sky and fly
+  ph.jet=ph.boost&&grounded>=2&&ey.y>.85?ph.boost:0;
+  if(ph.jet){_a.set(-ez.x,0,-ez.z);const l=_a.length();if(l>.1)_F.addScaledVector(_a,BOOST*ph.jet/l)}
   _F.addScaledVector(ph.v,-CDA*ph.v.length());
   ph.v.addScaledVector(_F,h/MASS);
   const lx=ph.w.dot(ex),ly=ph.w.dot(ey),lz=ph.w.dot(ez),Ix=INER.x,Iy=INER.y,Iz=INER.z;
@@ -626,7 +633,7 @@ function emitters(dt){
     prevContact[i].copy(k.C);havePrev[i]=true});
   // backfire flames
   const firing=st.pops.some(t=>simT>=t&&simT<t+.06);st.pops=st.pops.filter(t=>simT<t+.1);
-  const jet=ph.boost>0&&car.visible;
+  const jet=ph.jet>0&&car.visible;
   for(const f of flames){f.visible=firing||jet;if(jet)f.scale.set(rand(1.6,2.2),rand(1.6,2.2),rand(4,6));else if(firing)f.scale.set(rand(.7,1.3),rand(.7,1.3),rand(.6,1.6))}
   flash.intensity=jet?rand(30,45):firing?rand(14,26):0;
   if(firing&&Math.random()<.5)for(let k=0;k<2;k++){tmp.copy(pipes[k]);body.localToWorld(tmp);
@@ -719,9 +726,9 @@ function frame(){
   const camDist=camera.position.distanceTo(car.position);
   const vAway=car.visible?ph.v.dot(tmp2.copy(car.position).sub(camera.position).normalize()):0;
   let scr=0;for(const k of PW)if(k.Fz>50)scr+=Math.max(0,k.slip-3);
-  audioUpdate(st.rpm,ph.thrEff,camDist,vAway,car.visible?clamp(scr/30,0,1):0,ph.boost);
+  audioUpdate(st.rpm,ph.thrEff,camDist,vAway,car.visible?clamp(scr/30,0,1):0,ph.jet);
   checkWorld();road.position.z=Math.round(car.position.z/24)*24;
-  $('#tel').textContent=`${Math.round(Math.abs(st.vF)*2.23694)} mph · ${gname(ph.gear)} · ${(Math.round(st.rpm/50)*50).toLocaleString('en-US')} rpm${ph.boost?' · boost':''}`;
+  $('#tel').textContent=`${Math.round(Math.abs(st.vF)*2.23694)} mph · ${gname(ph.gear)} · ${(Math.round(st.rpm/50)*50).toLocaleString('en-US')} rpm${ph.jet?' · boost':''}`;
   let si=0;for(let i=0;i<SHOTS.length;i++)if(st.T>=SHOTS[i][0])si=i;
   if(mode==='film'&&si!==shotIdx){shotIdx=si;$('#shot').textContent=SHOTS[si][1]}
   if(freeCam)$('#shot').textContent='Free camera';else if(mode==='drive')$('#shot').textContent='Driving';
