@@ -6,13 +6,15 @@ The speaker is cut out of his background, rim-lit, and placed in a 3D scene: PNG
 from behind him, captions hang in front, and the camera whips between them. Objects are real
 photo cutouts (photos/, credits in photos/CREDITS.txt); everything is graded orange.
 
-    python3 friends_kinetic.py --clip clip.mp4 --offset 451 --rvm rvm_resnet50_fp32.onnx
+    python3 friends_kinetic.py --clip clip.mp4 --offset 451 --rvm rvm_resnet50_fp32.onnx --face face_landmark.tflite
     python3 friends_kinetic.py                      # no clip: grey stand-in, silent
 
 --offset   where the supplied file starts in the original video, in seconds. If the file is
            already trimmed to the line, pass the second at which it was cut.
 --rvm      RobustVideoMatting model:
            github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx
+--face     MediaPipe face mesh: face_landmark.tflite from the mediapipe 0.10.21 wheel (needs ai-edge-litert).
+           The camera is pinned to his nose; PNGs, captions and the big word are parented to it.
 Speech is aligned with faster-whisper when it is installed; otherwise the YouTube caption
 times below are used.
 """
@@ -29,7 +31,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import dimensions_kinetic as K
-from dimensions_kinetic import C, D, FPS, H, R, W, View
+from dimensions_kinetic import C, D, FPS, H, R, W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "output", "friends_cache")
@@ -59,6 +61,50 @@ DUR = sum(b - a for a, b in KEEP) + TAIL
 NF = round(DUR * FPS)
 
 
+HEAD_Y, FOOT_Y = 590, 1945      # where the top of his head and the bottom of the clip sit
+PIN = np.array([490., 850.])    # the pixel his nose is locked to
+NULL = np.array([486., 900.])   # PNG and caption positions are written relative to this point = his nose
+
+
+def load_track():
+    """Nose x, y (scene px) and head tilt (degrees) for every frame, smoothed inside each source range."""
+    f = os.path.join(CACHE, "nose.npy")
+    if not os.path.exists(f):
+        return np.tile([500., 900., 0], (NF, 1)), NF
+    a = np.load(f)
+    hx, hy, hh = np.load(os.path.join(CACHE, "meta.npz"))["head"]
+    s = (FOOT_Y - HEAD_Y) / (hh - hy)
+    a = np.column_stack([540 + (a[:, 0] - hx) * s, HEAD_Y + (a[:, 1] - hy) * s, a[:, 2]])
+    cut = round((KEEP[0][1] - KEEP[0][0]) * FPS)
+    jump = [i for i in range(1, len(a)) if i != cut and np.hypot(*(a[i, :2] - a[i - 1, :2])) > 24]
+    if jump:                                                # the source cut to somebody else: hold the last good frame
+        a[jump[0] - 2:] = a[jump[0] - 3]
+    for lo, hi in ((0, cut), (cut, len(a))):
+        g = cv2.copyMakeBorder(a[lo:hi], 6, 6, 0, 0, cv2.BORDER_REPLICATE)
+        a[lo:hi] = cv2.GaussianBlur(g, (1, 13), sigmaX=.01, sigmaY=1.1)[6:-6]
+    a[:, 2] -= np.median(a[:, 2])
+    return a, cut
+
+
+TRACK, JUMP = load_track()
+
+
+def nose(t):
+    f = t * FPS
+    lo, hi = (0, JUMP - 1) if f < JUMP - .5 else (min(JUMP, len(TRACK) - 1), len(TRACK) - 1)    # never blend across the jump cut
+    f = min(max(f, lo), hi)
+    i = int(f)
+    return TRACK[i] + (TRACK[min(i + 1, hi)] - TRACK[i]) * (f - i)
+
+
+def link(O, t):
+    """Parent a scene point to the nose: it takes on his position and head tilt."""
+    n = nose(t)
+    O = np.array(O, float)
+    O[:2] = n[:2] + K.rot(0, 0, n[2])[:2, :2] @ (O[:2] - NULL)
+    return O, n[2]
+
+
 def times():
     f = os.path.join(CACHE, "words.txt")
     src = [float(x) for x in open(f)] if os.path.exists(f) else [t for _, t in SAID]
@@ -84,16 +130,16 @@ K.CLUSTERS = [
 ]
 K.YELLOW, K.WHITE = (255, 184, 26), (255, 243, 224)
 K.SHOTS = [
-    # hook: fall through the objects, rolling, and land on his face; then rip back out
-    (0.00, 0.46, 455, 960, 1.30, 15, -5, 5, "cut", (540, 960, .36, -34, 10, -62)),
-    (T[2] - .05, 0.42, 560, 960, 1.05, -19, 5, -6),
-    (T[3] + .14, 0.60, 500, 950, 1.20, 15, -3, 4),
-    (b1, 0.42, 590, 960, 1.10, -18, 5, -7),
-    (b2, 0.38, 520, 930, 1.24, 17, -5, 8),
-    (tMAGIC + .32, 0.65, 570, 950, 1.08, -13, 4, -4),
-    (b3, 0.36, 540, 950, 1.00, 9, 6, 5),
-    (tMEMO - .04, 0.40, 545, 880, 1.10, -10, -8, -4),
-    (tMEMO + .50, 0.62, 520, 900, 1.05, 11, 4, 3),
+    # x, y only matter in the empty room: while he is on screen every move turns round his nose
+    (0.00, 0.46, 0, 0, 1.26, 17, -5, 6, "cut", (0, 0, .36, -38, 12, -70)),
+    (T[2] - .05, 0.42, 0, 0, 1.04, -22, 6, -8),
+    (T[3] + .14, 0.60, 0, 0, 1.17, 18, -4, 6),
+    (b1, 0.42, 0, 0, 1.06, -21, 6, -9),
+    (b2, 0.38, 0, 0, 1.24, 20, -6, 10),
+    (tMAGIC + .32, 0.65, 0, 0, 1.05, -16, 5, -6),
+    (b3, 0.36, 0, 0, 1.00, 13, 7, 7),
+    (tMEMO - .04, 0.40, 0, 0, 1.10, -13, -9, -6),
+    (tMEMO + .50, 0.62, 0, 0, 1.04, 14, 4, 5),
     (CUT, 0.55, 470, 860, 1.14, 12, -3, 4, "cut", (540, 1290, 3.0, -30, 10, 46)),
     (tAWK - 0.10, 0.42, 560, 930, 1.02, -13, 4, -5),
     (tROOM + .15, 0.80, 540, 950, 1.04, 7, 2, 2),
@@ -102,6 +148,12 @@ _pose = K.cam_pose
 
 
 def cam_pose(t):
+    pose, n = cam_move(t), nose(t)
+    pose[:2] = n[:2] if t < CUT else pose[:2] + n[:2] - nose(CUT)[:2]     # his head keeps driving the camera in the room
+    return pose
+
+
+def cam_move(t):
     """The engine's camera, plus a steadier fall at the start and a pull-back and overshoot in every whip."""
     k = max([i for i, s in enumerate(K.SHOTS) if s[0] <= t + 1e-6], default=0)
     s = K.SHOTS[k]
@@ -123,6 +175,31 @@ def cam_pose(t):
 
 K.cam_pose = cam_pose
 K.CUTS = [CUT]
+
+
+class View(K.View):
+    """Camera whose pivot lands on PIN instead of the middle of the frame."""
+
+    def __init__(self, t):
+        super().__init__(t)
+        self.t, self.off = t, PIN - (W / 2, H / 2) if t < CUT else np.zeros(2)
+
+    def plane(self, O, U, V):
+        return np.array([[1, 0, self.off[0]], [0, 1, self.off[1]], [0, 0, 1]]) @ super().plane(O, U, V)
+
+    def point(self, p):
+        x, y, d = super().point(p)
+        return x + self.off[0], y + self.off[1], d
+
+
+def sprite_plane(v, it, c):
+    (x, y, _), tilt = link((c["x"], c["y"], 0), v.t)
+    if v.t >= CUT:
+        x, y, tilt = c["x"] + nose(v.t)[0] - nose(CUT)[0], c["y"] + nose(v.t)[1] - nose(CUT)[1], 0
+    return _plane(v, it, dict(c, x=x, y=y, roll=c["roll"] + tilt))
+
+
+_plane, K.sprite_plane, K.View = K.sprite_plane, sprite_plane, View
 K.WORDS = K.layout()
 for _w, _t in zip([w for w in K.WORDS], [t for i, t in enumerate(T) if i != 12]):
     _w["t"] = _t                                 # real speech times instead of an even spread
@@ -144,7 +221,7 @@ class Shot(View):
             if u > 0:
                 z += amt * math.exp(-u * 7) * min(1, u / 0.03)
                 s = math.exp(-u * 10) * amt * 120
-                self.T = self.T + [s * math.sin(u * 95), s * math.cos(u * 80), 0]
+                self.R = K.rot(0, 0, s * .16 * math.sin(u * 85)) @ self.R      # shake turns round the nose, never off it
         self.depth /= 1 + z
 
 
@@ -266,6 +343,9 @@ def draw_png(fr, v, p, t):
         pos[:2] += away * o * o * 2.2
         pos[2] += 500 * o * o
         ang += 60 * o * o * np.sign(p["spin"] or 1)
+    if t < CUT:
+        pos, tilt = link(pos, t)
+        ang += tilt
     tex, side = png(p["name"])
     h, w = tex.shape[:2]
     s = p["size"] * k / side
@@ -300,9 +380,6 @@ def layer(fr, v, tex, O, U, V, op=1.0, add=False):
 # ----------------------------------------------------------------------------
 # SPEAKER: matte, rim light, background plate
 # ----------------------------------------------------------------------------
-HEAD_Y, FOOT_Y = 590, 1945      # where the top of his head and the bottom of the clip sit
-
-
 def prepare(clip, offset, rvm):
     """Align the words, cut the clip, matte every frame, and cache the result."""
     import onnxruntime as ort
@@ -355,6 +432,34 @@ def prepare(clip, offset, rvm):
     k = np.clip(den * 4, 0, 1)[..., None]
     np.savez(os.path.join(CACHE, "meta.npz"), plate=num / (den[..., None] + 1e-3) * k + wide * (1 - k),
              head=np.array([cx - x0, top, h]))
+
+
+def track(model):
+    """Nose tip and head tilt in every cached frame, from the 468-point face mesh."""
+    from ai_edge_litert.interpreter import Interpreter
+    a = np.load(os.path.join(CACHE, "speaker.npy"), mmap_mode="r")
+    cx, cy, _ = np.load(os.path.join(CACHE, "meta.npz"))["head"]
+    size, tilt, out = a.shape[1] * .39, 0, []
+    cy += size * .37
+    net = Interpreter(model, num_threads=os.cpu_count())
+    net.allocate_tensors()
+    inp = net.get_input_details()[0]
+    mesh = [o for o in net.get_output_details() if o["shape"][-1] == 1404][0]["index"]
+    n = inp["shape"][1]
+    for i in range(len(a)):
+        for _ in range(8 if i == 0 else 2):                 # re-crop round the last result until it settles
+            M = cv2.getRotationMatrix2D((cx, cy), tilt, n / size)
+            M[:, 2] += [n / 2 - cx, n / 2 - cy]
+            crop = cv2.warpAffine(np.asarray(a[i, ..., :3]), M, (n, n), flags=cv2.INTER_AREA)
+            net.set_tensor(inp["index"], crop[None].astype(np.float32) / 255)
+            net.invoke()
+            inv = cv2.invertAffineTransform(M)
+            p = net.get_tensor(mesh).reshape(-1, 3)[:, :2] @ inv[:, :2].T + inv[:, 2]
+            e = p[[263, 362]].mean(0) - p[[33, 133]].mean(0)        # eye line
+            tilt = math.degrees(math.atan2(e[1], e[0]))
+            (cx, cy), size = (p.min(0) + p.max(0)) / 2, 1.5 * np.ptp(p, 0).max()
+        out.append([*p[[1, 4, 5, 45, 275]].mean(0), tilt])
+    np.save(os.path.join(CACHE, "nose.npy"), np.array(out))
 
 
 def onset(pcm, a, b):
@@ -516,12 +621,13 @@ def draw_scene(fr, v, t, i, him, sprites):
         layer(fr, v, np.dstack([tex, np.ones(tex.shape[:2], np.float32)]),
               np.array([540 - tex.shape[1] * s / 2, 900 - tex.shape[0] * s / 2, -700]), X * s, Y * s)
         pulse = .9 + .1 * math.sin(t * 3)
-        layer(fr, v, glow_tex(), np.array([540 - 1150, 800 - 1150, -420.]), X * 9.6, Y * 9.6, .36 * pulse, add=True)
+        layer(fr, v, glow_tex(), link((510, 800, -420.), t)[0] - (X + Y) * 1150, X * 9.6, Y * 9.6, .36 * pulse, add=True)
         burst = max(math.exp(-(t - tMAGIC) * 3) if t > tMAGIC else 0, .8 * math.exp(-(t - tMEMO) * 1.5) if t > tMEMO else 0)
         if burst > .02:
-            r = K.rot(0, 0, t * 14)
+            c, tilt = link((510, 800, -440.), t)
+            r = K.rot(0, 0, t * 14 + tilt)
             s = 2.0 + 1.5 * (1 - burst)
-            layer(fr, v, rays_tex(), np.array([540, 820, -440.]) - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, 1.25 * burst ** .6, add=True)
+            layer(fr, v, rays_tex(), c - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, 1.25 * burst ** .6, add=True)
         for p in PNGS:
             if p["to"][2] < 0 and p["b"] <= CUT + .001 and p["name"] != "chair":
                 draw_png(fr, v, p, t)
@@ -529,10 +635,13 @@ def draw_scene(fr, v, t, i, him, sprites):
         if u > 0:                                       # the word slams up behind his head
             e = back_out(u)
             tw = big_word()
-            layer(fr, v, tw, np.array([540 - 720 * .80, 175 + 620 * (1 - e) - 120 * (.18 + .82 * e) * .60, -95.]), X * .80, Y * (.18 + .82 * e) * .60, min(1, u * 4))
+            O, tilt = link((520 - 720 * .80, 175 + 620 * (1 - e) - 120 * (.18 + .82 * e) * .60, -95.), t)
+            r = K.rot(0, 0, tilt)
+            layer(fr, v, tw, O, r[:, 0] * .80, r[:, 1] * (.18 + .82 * e) * .60, min(1, u * 4))
         tex, hx, hy, hh = him
         s = (FOOT_Y - HEAD_Y) / (hh - hy)
-        layer(fr, v, tex, np.array([540 - hx * s, HEAD_Y - hy * s, 0.]), X * s, Y * s)
+        slip = nose(t) - nose(i / FPS)                      # the picture holds still inside one shutter; follow the track
+        layer(fr, v, tex, np.array([540 - hx * s + slip[0], HEAD_Y - hy * s + slip[1], 0.]), X * s, Y * s)
         for p in PNGS:
             if p["to"][2] >= 900:
                 draw_png(fr, v, p, t)
@@ -649,12 +758,16 @@ def main():
     ap.add_argument("--clip")
     ap.add_argument("--offset", type=float, default=451.0)
     ap.add_argument("--rvm", default="rvm_resnet50_fp32.onnx")
+    ap.add_argument("--face", help="face_landmark.tflite; with --cached, re-tracks the cached clip")
     ap.add_argument("--cached", action="store_true", help="reuse the clip prepared by an earlier --clip run")
     ap.add_argument("--out", default=os.path.join(HERE, "output", "friends_kinetic.mp4"))
     ap.add_argument("--stills")
     a = ap.parse_args()
-    if a.clip:
-        prepare(a.clip, a.offset, a.rvm)
+    if a.clip or a.face:
+        if a.clip:
+            prepare(a.clip, a.offset, a.rvm)
+        if a.face:
+            track(a.face)
         # word times feed the module-level timeline, so start again with them in place
         import sys
         args = [sys.executable, os.path.abspath(__file__), "--cached", "--out", a.out]
