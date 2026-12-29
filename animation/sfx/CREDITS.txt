@@ -17,3 +17,9 @@ Freesound recordings, all CC0 1.0 (public domain, no credit required): https://c
 256950: "Wine Glass Sustained Hard Note F#6" by spectral9, https://freesound.org/s/256950/
 332684: "plastic squeak3.wav" by Reitanna, https://freesound.org/s/332684/
 189688: "Dog Scratching Itself With Tags Jingling Foley" by Youmenanna, https://freesound.org/s/189688/
+676626: "Rip 9 - Long" by NearTheAtmoshphere, https://freesound.org/s/676626/
+342541: "Fast Paper Rip" by sgrowe, https://freesound.org/s/342541/
+683031: "Thump.mp3" by mpuffenbarger, https://freesound.org/s/683031/
+569532: "Super 8mm Film Camera Rolling and Stop.wav" by bmacphail, https://freesound.org/s/569532/
+763875: "CRWDReac_Crowd Gasping In Surprise, Voiced 01_ShaneVincent_GSC24_XY-AKG214-96k.wav" by ShangusBurger, https://freesound.org/s/763875/
+425463: "18'' Sabian china swell short reversed.wav" by trivialAccapella, https://freesound.org/s/425463/
