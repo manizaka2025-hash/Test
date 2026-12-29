@@ -3,7 +3,8 @@
 "MY WHOLE LIFE WAS TRYING TO MAKE FRIENDS": kinetic vertical edit of a talking-head clip.
 
 The speaker is cut out of his background, rim-lit, and placed in a 3D scene: PNGs burst out
-from behind him, captions hang in front, and the camera whips between them.
+from behind him, captions hang in front, and the camera whips between them. Objects are real
+photo cutouts (photos/, credits in photos/CREDITS.txt); everything is graded orange.
 
     python3 friends_kinetic.py --clip clip.mp4 --offset 451 --rvm rvm_resnet50_fp32.onnx
     python3 friends_kinetic.py                      # no clip: grey stand-in, silent
@@ -81,14 +82,46 @@ K.CLUSTERS = [
     C(tAWK, 0, DUR, DUR + 1, 130, 690, 240, 3, -5, R("*awkward*", 92, 178)),
     C(T[19], 0, DUR, DUR + 1, 560, 850, 200, 3, -9, R("in a room", 96)),
 ]
+K.YELLOW, K.WHITE = (255, 184, 26), (255, 243, 224)
 K.SHOTS = [
-    (0.00, 0.50, 490, 950, 1.12, 10, -3, 3, "cut", (540, 800, 3.4, 0, 0, -20)),
-    (b1, 0.45, 590, 960, 1.16, -13, 4, -4),
-    (b2, 0.40, 530, 940, 1.20, 9, -4, 6),
-    (b3, 0.45, 540, 930, 1.10, -7, 3, -3),
-    (CUT, 0.55, 470, 860, 1.16, 11, -3, 3, "cut", (540, 1200, 3.0, 0, 10, 16)),
-    (tAWK - 0.10, 0.45, 560, 900, 1.05, -8, 4, -2),
+    # hook: fall through the objects, rolling, and land on his face; then rip back out
+    (0.00, 0.46, 455, 960, 1.30, 15, -5, 5, "cut", (540, 960, .36, -34, 10, -62)),
+    (T[2] - .05, 0.42, 560, 960, 1.05, -19, 5, -6),
+    (T[3] + .14, 0.60, 500, 950, 1.20, 15, -3, 4),
+    (b1, 0.42, 590, 960, 1.10, -18, 5, -7),
+    (b2, 0.38, 520, 930, 1.24, 17, -5, 8),
+    (tMAGIC + .32, 0.65, 570, 950, 1.08, -13, 4, -4),
+    (b3, 0.36, 540, 950, 1.00, 9, 6, 5),
+    (tMEMO - .04, 0.40, 545, 880, 1.10, -10, -8, -4),
+    (tMEMO + .50, 0.62, 520, 900, 1.05, 11, 4, 3),
+    (CUT, 0.55, 470, 860, 1.14, 12, -3, 4, "cut", (540, 1290, 3.0, -30, 10, 46)),
+    (tAWK - 0.10, 0.42, 560, 930, 1.02, -13, 4, -5),
+    (tROOM + .15, 0.80, 540, 950, 1.04, 7, 2, 2),
 ]
+_pose = K.cam_pose
+
+
+def cam_pose(t):
+    """The engine's camera, plus a steadier fall at the start and a pull-back and overshoot in every whip."""
+    k = max([i for i, s in enumerate(K.SHOTS) if s[0] <= t + 1e-6], default=0)
+    s = K.SHOTS[k]
+    x = D.clamp((t - s[0]) / s[1])
+    if k == 0:
+        a, b = np.array(s[9], float), np.array(s[2:8], float)
+        a[2], b[2] = math.log(a[2]), math.log(b[2])
+        return a + (b - a) * (1 - (1 - x) ** 1.8)
+    pose = _pose(t)
+    if len(s) == 8:
+        prev = np.array(K.SHOTS[k - 1][2:8], float)
+        way = np.array(s[2:8], float) - prev
+        pose[2] -= .13 * math.sin(math.pi * x) ** 2                       # breathe out through the move
+        u = t - s[0] - s[1] * .75
+        if u > 0:                                                        # settle past the mark and back
+            pose[3:] += way[3:] * .16 * math.exp(-u * 6) * math.sin(u * 11)
+    return pose
+
+
+K.cam_pose = cam_pose
 K.CUTS = [CUT]
 K.WORDS = K.layout()
 for _w, _t in zip([w for w in K.WORDS], [t for i, t in enumerate(T) if i != 12]):
@@ -126,88 +159,89 @@ def P(name, a, b, to, size, tilt=0, spin=60, src=BACK, travel=0.50):
 
 
 PNGS = [
-    # my whole life: a childhood in polaroids
-    P("photo:teddy", T[1] - .10, b1 + .10, (175, 690, -160), 330, -14, -70),
-    P("photo:bike", T[1] + .02, b1 + .14, (890, 590, -230), 330, 12, 70),
-    P("photo:cake", T[2] - .06, b1 + .12, (800, 250, -330), 320, -6, -50),
-    P("photo:backpack", T[2] + .06, b1 + .16, (250, 270, -300), 320, 9, 60),
-    P("photo:gamepad", T[3], b1 + .10, (930, 960, -130), 280, 16, 90),
+    # my whole life: a childhood
+    P("teddy", T[1] - .04, b1 + .10, (170, 720, -160), 400, -12, -70),
+    P("bike", T[1] + .06, b1 + .14, (905, 640, -230), 460, 10, 70),
+    P("cake", T[2] - .02, b1 + .12, (800, 270, -330), 440, -5, -50),
+    P("bag", T[2] + .08, b1 + .16, (260, 290, -300), 410, 9, 60),
+    P("pad", T[3], b1 + .10, (930, 990, -110), 330, 14, 90),
     # friends
-    P("shake", T[6] - .04, b2 + .08, (190, 600, -170), 340, -8, -40),
-    P("hands", tFRIENDS - .06, b2 + .12, (540, 330, -330), 360, 0, 30),
-    P("laugh", tFRIENDS - .02, b2 + .06, (910, 600, -200), 280, 12, 120),
-    P("cool", tFRIENDS + .04, b2 + .12, (150, 940, -120), 240, -12, -120),
-    P("party", tFRIENDS + .02, b2 + .10, (860, 290, -380), 300, 14, 60),
-    P("heart", tFRIENDS + .09, b2 + .08, (290, 270, -350), 210, -10, -90),
+    P("hearthands", tFRIENDS - .14, b2 + .06, (540, 215, -260), 1010, 0, 6, (540, -700, -260), .40),
+    P("puppy", T[6] - .02, b2 + .08, (170, 850, -130), 470, -5, -40),
+    P("balloons", tFRIENDS - .02, b2 + .10, (925, 760, -200), 440, 8, 60),
     # magic: one hat, and everything that comes out of it
-    P("hat", T[8] - .02, b3 + .10, (850, 560, -220), 380, 14, -50),
-    P("wand", tMAGIC - .08, b3 + .06, (185, 520, -170), 400, -8, -200),
-    P("rabbit", tMAGIC + .02, b3 + .14, (560, 330, -340), 330, -6, 40),
-    P("dove", tMAGIC + .08, b3 + .12, (180, 300, -420), 300, -10, -40),
-    P("card:A♠", tMAGIC - .02, b3 + .02, (960, 760, -90), 250, 20, 420),
-    P("card:K♥", tMAGIC + .02, b3 + .05, (60, 830, -100), 250, -22, -420),
-    P("card:Q♦", tMAGIC + .06, b3 + .08, (860, 200, -400), 230, 34, 500),
-    P("joker", tMAGIC + .10, b3 + .10, (330, 640, -330), 220, -14, -460),
-    P("card:J♣", tMAGIC + .03, tMAGIC + .46, (1500, 1500, 1050), 260, 60, 700, (850, 1350, -60), .44),
-    P("card:7♥", tMAGIC + .10, tMAGIC + .54, (-560, 1250, 1050), 260, -50, -700, (180, 1250, -60), .44),
+    P("hat", T[8] - .02, b3 + .10, (870, 620, -200), 430, 13, -50),
+    P("rabbit", tMAGIC + .02, b3 + .14, (610, 300, -340), 440, -5, 40),
+    P("dove", tMAGIC + .08, b3 + .12, (200, 290, -400), 430, -8, -40),
+    P("cardfan", tMAGIC - .04, b3 + .04, (130, 790, -110), 560, -6, -30, (-700, 900, -110), .40),
+    P("king", tMAGIC + .06, b3 + .08, (905, 200, -390), 300, 20, 420),
+    P("joker", tMAGIC + .12, b3 + .06, (985, 980, -90), 260, 18, -460),
+    P("king", tMAGIC + .03, tMAGIC + .46, (1500, 1500, 1050), 280, 60, 700, (850, 1350, -60), .44),
+    P("joker", tMAGIC + .10, tMAGIC + .54, (-560, 1250, 1050), 280, -50, -700, (180, 1250, -60), .44),
     # memorable
-    P("camera", T[11] - .05, CUT, (180, 1010, -100), 290, -14, -80),
-    P("trophy", tMEMO + .05, CUT, (900, 1000, -120), 300, 12, 80),
-    P("star", tMEMO + .12, CUT, (900, 760, -330), 230, 10, 160),
-    P("sparkles", tMEMO + .18, CUT, (170, 740, -330), 230, -8, -90),
+    P("camera", T[11] - .05, CUT, (165, 960, -100), 390, -12, -80),
+    P("trophy", tMEMO + .05, CUT, (910, 930, -120), 430, 10, 80),
     # awkward: he's gone; one chair, and everybody looking at it
-    P("chair", CUT - .2, DUR + 1, (540, 1290, 0), 420, 0, 0, (540, 1290, 0), .01),
-    P("eyes", tAWK - .02, DUR + 1, (215, 1090, -240), 230, -6, 0, (-500, 1090, -240), .32),
-    P("neutral", tAWK + .06, DUR + 1, (865, 1100, -240), 230, 8, 0, (1600, 1100, -240), .32),
-    P("monocle", tAWK + .14, DUR + 1, (215, 1470, 60), 250, 10, 0, (-500, 1500, 60), .32),
-    P("grimace", tAWK + .20, DUR + 1, (865, 1480, 60), 260, -8, 0, (1650, 1500, 60), .32),
-    P("cricket", tROOM + .05, DUR + 1, (560, 1530, 120), 150, 0, 0, (1500, 1420, 120), .40),
+    P("chair", CUT - .2, DUR + 1, (540, 1270, 0), 560, 0, 0, (540, 1270, 0), .01),
+    P("owl1", tAWK - .02, DUR + 1, (185, 1180, -200), 470, 0, 0, (185, 1850, -200), .32),
+    P("owl2", tAWK + .08, DUR + 1, (895, 1180, -200), 470, 0, 0, (895, 1850, -200), .32),
+    P("owl3", tROOM - .12, DUR + 1, (190, 1650, 180), 500, 4, 0, (-500, 1800, 180), .34),
+    P("owl4", tROOM + .02, DUR + 1, (900, 1640, 180), 500, -3, 0, (1650, 1800, 180), .34),
 ]
 
+# the hook: (name, moment it passes the lens, offset from the lens, size, tilt, spin)
+FLY = []
+for _n, _t, _x, _y, _s, _a, _w in [("king", .07, -420, -560, 420, 30, 120), ("balloons", .11, 520, -460, 600, 0, 30),
+                                   ("teddy", .16, -480, 330, 560, -14, 40), ("camera", .20, 440, 480, 540, 15, -50),
+                                   ("hat", .24, -400, -440, 540, -20, 50), ("joker", .28, 420, -240, 340, 30, -120),
+                                   ("trophy", .32, -390, 400, 440, 12, 50), ("dove", .36, 400, -420, 460, 0, -30),
+                                   ("king", .39, 360, 380, 300, -25, 120), ("cake", .42, -360, -420, 420, 8, 30)]:
+    _v = View(_t)
+    FLY.append((_n, _v.T + _v.R.T @ np.array([_x, _y, _v.depth]), _s, _a, _w))
 
-def poly_card(rank, suit):
-    im = Image.new("RGBA", (360, 500))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((4, 4, 356, 496), 34, fill=(250, 248, 242, 255), outline=(205, 200, 190, 255), width=4)
-    col = (214, 32, 44, 255) if suit in "♥♦" else (24, 24, 30, 255)
-    big = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 230)
-    sm = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 66)
-    rk = ImageFont.truetype(os.path.join(HERE, "fonts", "PlayfairDisplay-Black.ttf"), 78)
-    d.text((180, 255), suit, font=big, fill=col, anchor="mm")
-    corner = Image.new("RGBA", (90, 150))
-    c = ImageDraw.Draw(corner)
-    c.text((45, 40), rank, font=rk, fill=col, anchor="mm")
-    c.text((45, 108), suit, font=sm, fill=col, anchor="mm")
-    im.alpha_composite(corner, (12, 14))
-    im.alpha_composite(corner.rotate(180), (258, 336))
-    return im
+
+def orange(rgb, mix=.86):
+    """The grade: brightness mapped from burnt brown through orange to warm cream."""
+    lum = rgb @ np.array([.34, .54, .12], np.float32)
+    at = [0, .12, .3, .5, .72, .9, 1]
+    ramp = ([.030, .18, .50, .86, 1.0, 1.0, 1.0], [.012, .060, .185, .400, .66, .86, .94], [.006, .012, .026, .070, .27, .60, .76])
+    g = np.dstack([np.interp(lum, at, c) for c in ramp]).astype(np.float32)
+    return g * mix + rgb * (1 - mix)
+
+
+FADE = {"teddy": "bottom", "owl1": "bottom", "owl2": "bottom", "owl3": "bottom", "hearthands": "top", "cardfan": "left"}
 
 
 @lru_cache(None)
 def png(name):
-    """Premultiplied float RGBA, with a soft shadow and padding; longest side is 1 unit."""
-    kind, _, arg = name.partition(":")
-    if kind == "card":
-        im = poly_card(arg[0], arg[1])
-    elif kind == "photo":
-        im = Image.new("RGBA", (440, 520), (246, 243, 235, 255))
-        g = np.linspace(0, 1, 380)[:, None, None]
-        tone = {"teddy": ((255, 196, 120), (190, 96, 60)), "bike": ((140, 205, 235), (52, 110, 160)),
-                "cake": ((255, 170, 190), (170, 70, 120)), "backpack": ((250, 215, 110), (200, 130, 40)),
-                "gamepad": ((150, 225, 190), (40, 120, 110))}[arg]
-        bg = (np.array(tone[0]) * (1 - g) + np.array(tone[1]) * g) * np.ones((380, 380, 1))
-        im.paste(Image.fromarray(bg.astype(np.uint8)), (30, 30))
-        e = Image.open(os.path.join(HERE, "png", arg + ".png")).convert("RGBA").resize((300, 300), Image.LANCZOS)
-        im.alpha_composite(e, (70, 78))
-    else:
-        im = Image.open(os.path.join(HERE, "png", name + ".png")).convert("RGBA").resize((512, 512), Image.LANCZOS)
+    """Photo cutout, graded; premultiplied float RGBA with a soft shadow and padding."""
+    im = Image.open(os.path.join(HERE, "photos", name + ".webp")).convert("RGBA")
+    im.thumbnail((620, 620) if name != "hearthands" else (900, 900), Image.LANCZOS)
     a = np.asarray(im, np.float32) / 255
-    a = np.dstack([a[..., :3] * a[..., 3:], a[..., 3]])
+    h, w = a.shape[:2]
+    al = a[..., 3].copy()
+    if name in FADE:                        # the photo was cropped on this side: melt it away
+        ramp = {"bottom": (1 - np.linspace(0, 1, h)[:, None]) / .16, "top": np.linspace(0, 1, h)[:, None] / .12,
+                "left": np.linspace(0, 1, w)[None] / .12}[FADE[name]]
+        al *= np.clip(ramp, 0, 1)
+    rgb = a[..., :3] ** {"hat": .68, "bike": .55, "bag": .60, "chair": 1.5}.get(name, .88)      # lift the dark ones
+    a = np.dstack([orange(rgb) * al[..., None], al]).astype(np.float32)
     m = 70
     a = cv2.copyMakeBorder(a, m, m, m, m, cv2.BORDER_CONSTANT)
-    sh = cv2.GaussianBlur(np.roll(a[..., 3], (16, 8), (0, 1)), (0, 0), 18) * 0.55
+    sh = cv2.GaussianBlur(np.roll(a[..., 3], (16, 8), (0, 1)), (0, 0), 18) * 0.6
     a[..., 3] = a[..., 3] + sh * (1 - a[..., 3])
     return a, max(im.size)
+
+
+def draw_fly(fr, v, t):
+    for name, pos, size, tilt, spin in FLY:
+        tex, side = png(name)
+        h, w = tex.shape[:2]
+        r = v.R.T @ K.rot(0, 0, tilt + spin * t)            # faces the lens while it tumbles
+        s = size / side
+        U, V = r[:, 0] * s, r[:, 1] * s
+        d = v.depth - (v.R @ (pos - v.T))[2]                 # distance in front of the lens
+        layer(fr, v, tex, pos - U * w / 2 - V * h / 2, U, V, D.clamp((d - 200) / 200))
 
 
 def back_out(x):
@@ -400,7 +434,7 @@ def speaker(i):
 
 
 def rim_lit(rgba):
-    """Grade, then light only his outline: warm from behind-right, faint cool from the left."""
+    """Grade, then light only his outline: strong from behind-right, faint from the left."""
     h = rgba.shape[0]
     a = rgba[..., 3].astype(np.float32) / 255
     rgb = rgba[..., :3].astype(np.float32) / 255
@@ -414,10 +448,13 @@ def rim_lit(rgba):
         gx, gy = -gx[:h], -gy[:h]                                       # outward normal, scaled by edge strength
         warm = np.clip(gx * .72 - gy * .70, 0, None)
         cool = np.clip(-gx * .92 - gy * .40, 0, None)
-        out += (np.clip(warm * .75, 0, 1) * gain)[..., None] * np.array([1.0, .80, .36], np.float32)
-        out += (np.clip(cool * .30, 0, 1) * gain)[..., None] * np.array([.40, .62, 1.0], np.float32)
+        out += (np.clip(warm * .75, 0, 1) * gain)[..., None] * np.array([1.0, .60, .20], np.float32)
+        out += (np.clip(cool * .30, 0, 1) * gain)[..., None] * np.array([1.0, .42, .10], np.float32)
     out *= (.45 + .9 * lum)[..., None]                                  # hair and cloth texture stays visible
-    rgb = np.clip((rgb - .5) * 1.06 + .485, 0, 1)
+    rgb = np.clip((rgb - .5) * 1.06 + .47, 0, 1)
+    rgb = np.clip((rgb - .30) * 1.22 + .31, 0, 1)
+    rgb = orange(rgb, .66)
+    a = a * np.clip((1 - np.linspace(0, 1, h, dtype=np.float32)) / .10, 0, 1)[:, None]   # legs melt into the dark
     lit = 1 - (1 - rgb) * (1 - np.clip(out, 0, .92))
     return np.dstack([lit * a[..., None], a]).astype(np.float32)
 
@@ -426,8 +463,10 @@ def rim_lit(rgba):
 def plate():
     if HAVE:
         p = np.load(os.path.join(CACHE, "meta.npz"))["plate"] / 255
-        p = p * .62
-        return p.astype(np.float32)
+        p = orange(p.astype(np.float32), .95) * .55
+        h, w = p.shape[:2]                                  # grow it, so a wide camera never sees the edge
+        p = cv2.copyMakeBorder(p, h // 2, h // 2, w // 3, w // 3, cv2.BORDER_REFLECT)
+        return p
     y, x = np.mgrid[0:400, 0:711].astype(np.float32)
     return np.dstack([.10 + .08 * np.exp(-((x - 200) / 160) ** 2), .08 + .04 * np.exp(-((x - 200) / 160) ** 2),
                       .11 + .06 * (y / 400)]).astype(np.float32)
@@ -437,15 +476,19 @@ def plate():
 def glow_tex():
     y, x = np.mgrid[-1:1:240j, -1:1:240j].astype(np.float32)
     f = np.clip(1 - np.hypot(x, y), 0, 1) ** 2
-    return (f[..., None] * np.array([1.0, .72, .34], np.float32))
+    return (f[..., None] * np.array([1.0, .50, .12], np.float32))
 
 
 @lru_cache(1)
 def rays_tex():
-    y, x = np.mgrid[-1:1:900j, -1:1:900j].astype(np.float32)
-    r, th = np.hypot(x, y), np.arctan2(y, x)
-    f = (np.clip(np.sin(th * 11) * 3, 0, 1)) * np.clip(1 - r, 0, 1) ** 1.3
-    return cv2.GaussianBlur(f, (0, 0), 2)[..., None] * np.array([1.0, .84, .30], np.float32)
+    """Real fireworks, on black, tinted."""
+    im = np.asarray(Image.open(os.path.join(HERE, "photos", "fireworks.jpg")).convert("L"), np.float32) / 255
+    h, w = im.shape
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot(x - .54 * w, y - .47 * h) / (.5 * w)
+    f = np.clip((im - cv2.GaussianBlur(im, (0, 0), 14) * .8 - .08) * 1.7, 0, 1) * np.clip((1 - d) * 2, 0, 1)
+    f = cv2.warpAffine(f, np.float32([[1, 0, 450 - .54 * w], [0, 1, 450 - .47 * h]]), (900, 900))
+    return f[..., None] * np.array([1.0, .56, .16], np.float32)
 
 
 @lru_cache(1)
@@ -469,16 +512,16 @@ def draw_scene(fr, v, t, i, him, sprites):
     X, Y = np.array([1., 0, 0]), np.array([0, 1., 0])
     if t < CUT:
         tex = plate()
-        s = 3300 / tex.shape[0]
+        s = 3300 / (tex.shape[0] / 2 if HAVE else tex.shape[0])
         layer(fr, v, np.dstack([tex, np.ones(tex.shape[:2], np.float32)]),
-              np.array([540 - tex.shape[1] * s / 2, -750, -700]), X * s, Y * s)
+              np.array([540 - tex.shape[1] * s / 2, 900 - tex.shape[0] * s / 2, -700]), X * s, Y * s)
         pulse = .9 + .1 * math.sin(t * 3)
         layer(fr, v, glow_tex(), np.array([540 - 1150, 800 - 1150, -420.]), X * 9.6, Y * 9.6, .36 * pulse, add=True)
         burst = max(math.exp(-(t - tMAGIC) * 3) if t > tMAGIC else 0, .8 * math.exp(-(t - tMEMO) * 1.5) if t > tMEMO else 0)
         if burst > .02:
-            r = K.rot(0, 0, t * 40)
-            s = 3.4
-            layer(fr, v, rays_tex(), np.array([540, 820, -440.]) - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, .42 * burst, add=True)
+            r = K.rot(0, 0, t * 14)
+            s = 2.0 + 1.5 * (1 - burst)
+            layer(fr, v, rays_tex(), np.array([540, 820, -440.]) - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, 1.25 * burst ** .6, add=True)
         for p in PNGS:
             if p["to"][2] < 0 and p["b"] <= CUT + .001 and p["name"] != "chair":
                 draw_png(fr, v, p, t)
@@ -493,6 +536,8 @@ def draw_scene(fr, v, t, i, him, sprites):
         for p in PNGS:
             if p["to"][2] >= 900:
                 draw_png(fr, v, p, t)
+        if t < .6:
+            draw_fly(fr, v, t)
     else:
         room(fr, v, t)
         for p in PNGS:
@@ -534,7 +579,9 @@ def room_tex():
     floor[..., :3] += (spot * boards * .62)[..., None] * np.array([1.0, .88, .60], np.float32)
     floor[..., 3] = 1
     beam = np.clip(1 - np.abs(x) / (.16 + .62 * y), 0, 1) ** 1.2 * (.25 + .75 * (1 - y)) * np.clip((1 - y) * 6, 0, 1)
-    return wall, floor, beam[..., None] * np.array([1.0, .90, .66], np.float32)
+    wall[..., :3], floor[..., :3] = orange(wall[..., :3], .95) * .8, orange(np.clip(floor[..., :3], 0, 1), .95)
+    floor = cv2.copyMakeBorder(floor, 0, 301, 0, 0, cv2.BORDER_REPLICATE)
+    return wall, floor, beam[..., None] * np.array([1.0, .58, .20], np.float32)
 
 
 def room(fr, v, t):
@@ -542,7 +589,8 @@ def room(fr, v, t):
     wall, floor, beam = room_tex()
     X, Y, Z = np.eye(3)
     layer(fr, v, wall, np.array([540 - 1700, 1500 - 3000, -900.]), X * 6.8, Y * 6.0)
-    layer(fr, v, floor, np.array([540 - 1700, 1500, -900.]), X * 6.8, Z * 3.6)
+    for k in range(0, len(floor) - 1, 100):                 # in strips, so the part behind the lens can be skipped
+        layer(fr, v, floor[k:k + 101], np.array([540 - 1700, 1500, -900 + k * 3.6]), X * 6.8, Z * 3.6)
     flick = 1 if t > CUT + .30 else (1.0 if int((t - CUT) * 15) in (1, 3, 4) else .25)
     layer(fr, v, beam, np.array([540 - 700, -350, -40.]), X * 2.8, Y * 3.72, .26 * flick, add=True)
 
@@ -561,7 +609,7 @@ def render_frame(i):
         a, b = va.point(p), vb.point(p)
         move = max(move, math.hypot(a[0] - b[0], a[1] - b[1]))
     flying = any(0 < t - p["a"] < p["d"] or 0 <= t - p["b"] < .24 for p in PNGS)
-    n = int(np.clip(move / 6, 16 if flying else 1, 20))
+    n = int(np.clip(move / (3 if t < .46 else 5), 80 if t < .46 else 16 if flying else 1, 110 if t < .46 else 30))
     him = None
     if t < CUT:
         rgba, hx, hy, hh = speaker(i)
@@ -574,13 +622,13 @@ def render_frame(i):
         draw_scene(fr, Shot(ts), ts, i, him, sprites)
         acc += fr
     acc /= n
-    acc += K.dust_layer(t, va, vb)[..., None] * np.array([235, 200, 140], np.float32) * .55
+    acc += K.dust_layer(t, va, vb)[..., None] * np.array([255, 150, 60], np.float32) * .55
     # soft highlight bloom, one camera flash on "memorable", vignette
     sm = cv2.resize(np.clip(acc, 0, 400), (W // 8, H // 8), interpolation=cv2.INTER_AREA)
     acc += cv2.resize(cv2.GaussianBlur(np.clip(sm - 170, 0, None), (0, 0), 7), (W, H)) * .45
     if 0 <= t - tMEMO < .2:
-        acc += 110 * (1 - (t - tMEMO) / .2) ** 2
-    ex = .35 + .65 * D.ramp(t, 0, .12)
+        acc += np.array([110, 62, 22], np.float32) * (1 - (t - tMEMO) / .2) ** 2
+    ex = 1
     if t >= DUR - .12:
         ex *= 1 - D.ramp(t, DUR - .12, DUR)
     return np.clip(acc * K.vignette() * ex, 0, 255).astype(np.uint8)
