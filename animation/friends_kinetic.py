@@ -136,10 +136,10 @@ K.SHOTS = [
     (0.00, 0.50, 0, 0, 1.12, 15, -4, 5, "cut", (0, 0, .34, -42, 14, -85)),
     # trying to make friends: whip right round to the other side
     (b1, 0.46, 0, 0, 1.08, -23, 6, -8),
-    # via magic: one full turn round his nose
-    (b2, 0.56, 0, 0, 1.12, 15, -5, 366),
+    # via magic: a plain, smooth push in
+    (b2, 0.55, 0, 0, 1.15, 7, -2, 2),
     # be memorable: slam up from below, then push in to the end
-    (b3, 0.40, 0, 0, 1.06, -13, -10, 356),
+    (b3, 0.40, 0, 0, 1.06, -13, -10, -4),
 ]
 _pose = K.cam_pose
 
