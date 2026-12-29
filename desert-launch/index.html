@@ -109,7 +109,7 @@ const CLOUD_GLSL=`uniform float uTime;
 float cH(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float cN(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(cH(i),cH(i+vec2(1.,0.)),u.x),mix(cH(i+vec2(0.,1.)),cH(i+vec2(1.)),u.x),u.y);}
 float cF(vec2 p){float s=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){s+=a*cN(p);p=m*p;a*=.5;}return s;}
-float cloudD(vec2 w){vec2 p=w*.00042+vec2(uTime*.0035,uTime*.0012);float b=cF(p*.4);float d=cF(p*1.9+vec2(b*1.7,0.));return smoothstep(.5,.78,b*.62+d*.55);}`;
+float cloudD(vec2 w){vec2 p=w*.00042+vec2(uTime*.0035,uTime*.0012);float b=cF(p*.4);float d=cF(p*1.9+vec2(b*1.7,0.));return smoothstep(.45,.72,b*.62+d*.55);}`;
 function cloudShadow(mat){mat.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;sh.uniforms.uSun={value:SUN};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;').replace('#include <fog_vertex>','#include <fog_vertex>\n{vec4 cw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ncw=instanceMatrix*cw;\n#endif\nvCW=(modelMatrix*cw).xyz;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;uniform vec3 uSun;\n'+CLOUD_GLSL).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{float cs=1.-.6*cloudD(vCW.xz+uSun.xz*(2200.-vCW.y)/uSun.y);reflectedLight.directDiffuse*=cs;reflectedLight.directSpecular*=cs;}')};return mat}
@@ -128,8 +128,8 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
     if(cd>.002){float cl=cloudD(w+normalize(sun.xz)*260.);float lit=exp(-cl*2.4);vec3 sc=vec3(1.,.64,.38);
       vec3 cc=mix(vec3(.34,.28,.33),sc*1.45,lit*.85+.08);
       cc+=sc*pow(mu,7.)*(1.15-cd)*3.2;
-      cc=mix(cc,hor*1.02,smoothstep(.2,0.,d.y)*.7);
-      c=mix(c,cc,cd*smoothstep(.004,.05,d.y));}}
+      cc=mix(cc,hor*1.02,smoothstep(.12,0.,d.y)*.45);
+      c=mix(c,cc,cd*smoothstep(.002,.03,d.y));}}
   if(d.y<0.)c=hor;
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
@@ -201,7 +201,7 @@ function scatter(geo,n,cols,o){const im=new THREE.InstancedMesh(geo,cloudShadow(
     ob.position.set(x,y-o.sink*s,z);ob.rotation.set(o.tilt?(R()-.5)*o.tilt:0,R()*6.3,o.tilt?(R()-.5)*o.tilt:0);ob.scale.set(s*(.8+R()*.5),s*(o.sy0+R()*o.sy1),s*(.8+R()*.5));ob.updateMatrix();
     im.setMatrixAt(i,ob.matrix);im.setColorAt(i,c.set(cols[Math.floor(R()*cols.length)]).multiplyScalar(.85+R()*.3));i++}
   im.count=i;im.castShadow=!!o.shadow;im.receiveShadow=true;scene.add(im);return im}
-scatter(bushG,3200,['#5e6236','#6b6a3b','#787447','#8e8456','#575a33'],{min:7,max:520,pw:2.3,hmax:80,s0:.45,s1:.85,sy0:.7,sy1:.5,sink:.05,shadow:true});
+scatter(bushG,3200,['#5e6236','#6b6a3b','#787447','#8e8456','#575a33'],{min:7,max:520,pw:2.3,hmax:80,s0:.4,s1:.65,sy0:.7,sy1:.5,sink:.05,shadow:true});
 scatter(rockG,2600,['#8b7563','#7a6553','#9c8873','#6a5546','#a08060'],{min:6.4,max:600,pw:2.6,hmax:400,s0:.12,s1:.75,sy0:.45,sy1:.35,sink:.35,tilt:.6,shadow:true,flat:true});
 scatter(rockG,160,['#8b7563','#7a6553','#a08060'],{min:16,max:700,pw:1.6,hmax:400,s0:1.4,s1:2.6,sy0:.5,sy1:.4,sink:.4,tilt:.5,shadow:true,flat:true});
 scatter(grassG,3000,['#cdb57c','#b89d64','#dac792','#a8915c'],{min:6.6,max:300,pw:2.4,hmax:60,s0:.6,s1:.8,sy0:.8,sy1:.5,sink:0});
