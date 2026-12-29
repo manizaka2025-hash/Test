@@ -37,15 +37,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "output", "friends_cache")
 
 # ----------------------------------------------------------------------------
-# WORDS: start time in the original video (s). "uh" is cut out.
+# WORDS: start time in the original video (s). "uh" and the "and" before "be" are cut out.
 # ----------------------------------------------------------------------------
 SAID = [("my", 453.86), ("whole", 454.01), ("life", 454.33), ("was", 454.62), ("trying", 456.10),
         ("to", 456.30), ("make", 456.42), ("friends", 456.57), ("via", 456.86), ("magic", 457.25),
-        ("and", 458.01), ("be", 458.25), ("memorable", 458.50), ("and", 459.50), ("at", 459.65),
-        ("least", 459.77), ("not", 460.06), ("feel", 460.25), ("awkward", 460.45), ("in", 460.81),
-        ("a", 460.94), ("room", 461.13)]
-KEEP = [(453.72, 455.12), (456.00, 461.62)]     # source ranges that stay in the cut
-TAIL = 0.65                                     # hold on the last picture
+        ("be", 458.27), ("memorable", 458.46)]
+KEEP = [(453.72, 455.12), (456.00, 456.00 + 59 / 30), (458.2667, 458.2667 + 34 / 30)]    # source ranges in the cut (whole frames)
+TAIL = 0.90                                     # hold on MEMORABLE: his last silent moment, slowed down
 
 
 def out_time(src):
@@ -66,32 +64,39 @@ PIN = np.array([490., 850.])    # the pixel his nose is locked to
 NULL = np.array([486., 900.])   # PNG and caption positions are written relative to this point = his nose
 
 
+CUTS = [round(sum(b - a for a, b in KEEP[:k]) * FPS) for k in range(len(KEEP) + 1)]     # frame each source range starts at
+
+
 def load_track():
     """Nose x, y (scene px) and head tilt (degrees) for every frame, smoothed inside each source range."""
     f = os.path.join(CACHE, "nose.npy")
     if not os.path.exists(f):
-        return np.tile([500., 900., 0], (NF, 1)), NF
+        return np.tile([500., 900., 0], (CUTS[-1], 1))
     a = np.load(f)
     hx, hy, hh = np.load(os.path.join(CACHE, "meta.npz"))["head"]
     s = (FOOT_Y - HEAD_Y) / (hh - hy)
     a = np.column_stack([540 + (a[:, 0] - hx) * s, HEAD_Y + (a[:, 1] - hy) * s, a[:, 2]])
-    cut = round((KEEP[0][1] - KEEP[0][0]) * FPS)
-    jump = [i for i in range(1, len(a)) if i != cut and np.hypot(*(a[i, :2] - a[i - 1, :2])) > 24]
-    if jump:                                                # the source cut to somebody else: hold the last good frame
-        a[jump[0] - 2:] = a[jump[0] - 3]
-    for lo, hi in ((0, cut), (cut, len(a))):
+    for lo, hi in zip(CUTS, CUTS[1:]):
         g = cv2.copyMakeBorder(a[lo:hi], 6, 6, 0, 0, cv2.BORDER_REPLICATE)
         a[lo:hi] = cv2.GaussianBlur(g, (1, 13), sigmaX=.01, sigmaY=1.1)[6:-6]
     a[:, 2] -= np.median(a[:, 2])
-    return a, cut
+    return a
 
 
-TRACK, JUMP = load_track()
+TRACK = load_track()
+
+
+def clip_frame(t):
+    """Output time -> position in his footage (frames). The last third of a second is stretched over the hold."""
+    end, slow = CUTS[-1] / FPS, 1 / 3
+    u = (t - end + slow) / (DUR - end + slow)
+    return (t if u <= 0 else end - slow + slow * (1 - (1 - min(1, u)) ** 2)) * FPS
 
 
 def nose(t):
-    f = t * FPS
-    lo, hi = (0, JUMP - 1) if f < JUMP - .5 else (min(JUMP, len(TRACK) - 1), len(TRACK) - 1)    # never blend across the jump cut
+    f = clip_frame(t)
+    k = max(i for i, c in enumerate(CUTS[:-1]) if c == 0 or f >= c - .5)      # never blend across a jump cut
+    lo, hi = CUTS[k], min(CUTS[k + 1], len(TRACK)) - 1
     f = min(max(f, lo), hi)
     i = int(f)
     return TRACK[i] + (TRACK[min(i + 1, hi)] - TRACK[i]) * (f - i)
@@ -112,44 +117,37 @@ def times():
 
 
 T = times()
-tLIFE, tFRIENDS, tMAGIC, tMEMO, tNOROOM, tAWK, tROOM = (T[i] for i in (1, 7, 9, 12, 13, 18, 21))
+tFRIENDS, tMAGIC, tMEMO = T[7], T[9], T[11]
 
 # ----------------------------------------------------------------------------
 # CAPTIONS (rows as in dimensions_kinetic) and CAMERA, both hung on the spoken words
 # ----------------------------------------------------------------------------
-CUT = tNOROOM - 0.10
-b1, b2, b3 = T[4] - 0.10, tMAGIC - 0.27, T[10] - 0.12      # phrase boundaries
+b1, b2, b3 = T[4] - 0.10, tMAGIC - 0.18, T[10] - 0.20      # phrase boundaries
 K.CLUSTERS = [
     C(T[0], 0, b1, b2, 110, 1190, 230, -5, 11, R("my *whole*", 96, 165), R("*life* was", 96, 205, 20)),
     C(T[4], 0, b2, b2 + .55, 430, 1200, 240, 5, -11, R("trying to make", 78), R("*friends*", 96, 190)),
     C(T[8], 0, b3, b3 + .5, 200, 1200, 260, -5, 9, R("via", 110, None, 20), R("*magic*", 96, 225)),
-    C(T[10], 0, CUT, CUT, 330, 1330, 240, 3, -6, R("and be", 130)),
-    C(T[13], 0, tAWK + .1, tROOM + .2, 95, 420, 160, -5, 11, R("and at least", 92), R("not feel", 120, None, 10)),
-    C(tAWK, 0, DUR, DUR + 1, 130, 690, 240, 3, -5, R("*awkward*", 92, 178)),
-    C(T[19], 0, DUR, DUR + 1, 560, 850, 200, 3, -9, R("in a room", 96)),
+    C(T[10], 0, DUR, DUR + 1, 420, 1290, 240, 3, -6, R("be", 190)),
 ]
 K.YELLOW, K.WHITE = (255, 184, 26), (255, 243, 224)
+# One move per phrase; x, y are unused because every move turns round his nose.
 K.SHOTS = [
-    # x, y only matter in the empty room: while he is on screen every move turns round his nose
-    (0.00, 0.46, 0, 0, 1.26, 17, -5, 6, "cut", (0, 0, .36, -38, 12, -70)),
-    (T[2] - .05, 0.42, 0, 0, 1.04, -22, 6, -8),
-    (T[3] + .14, 0.60, 0, 0, 1.17, 18, -4, 6),
-    (b1, 0.42, 0, 0, 1.06, -21, 6, -9),
-    (b2, 0.38, 0, 0, 1.24, 20, -6, 10),
-    (tMAGIC + .32, 0.65, 0, 0, 1.05, -16, 5, -6),
-    (b3, 0.36, 0, 0, 1.00, 13, 7, 7),
-    (tMEMO - .04, 0.40, 0, 0, 1.10, -13, -9, -6),
-    (tMEMO + .50, 0.62, 0, 0, 1.04, 14, 4, 5),
-    (CUT, 0.55, 470, 860, 1.14, 12, -3, 4, "cut", (540, 1290, 3.0, -30, 10, 46)),
-    (tAWK - 0.10, 0.42, 560, 930, 1.02, -13, 4, -5),
-    (tROOM + .15, 0.80, 540, 950, 1.04, 7, 2, 2),
+    # my whole life was: fall through the objects, rolling, and land on his face
+    (0.00, 0.50, 0, 0, 1.12, 15, -4, 5, "cut", (0, 0, .34, -42, 14, -85)),
+    # trying to make friends: whip right round to the other side
+    (b1, 0.46, 0, 0, 1.08, -23, 6, -8),
+    # via magic: one full turn round his nose
+    (b2, 0.56, 0, 0, 1.12, 15, -5, 366),
+    # be memorable: slam up from below, then push in to the end
+    (b3, 0.40, 0, 0, 1.06, -13, -10, 356),
 ]
 _pose = K.cam_pose
 
 
 def cam_pose(t):
     pose, n = cam_move(t), nose(t)
-    pose[:2] = n[:2] if t < CUT else pose[:2] + n[:2] - nose(CUT)[:2]     # his head keeps driving the camera in the room
+    pose[:2] = n[:2]
+    pose[2] += .05 * D.smooth((t - tMEMO) / (DUR - tMEMO))        # the closing push
     return pose
 
 
@@ -169,12 +167,12 @@ def cam_move(t):
         pose[2] -= .13 * math.sin(math.pi * x) ** 2                       # breathe out through the move
         u = t - s[0] - s[1] * .75
         if u > 0:                                                        # settle past the mark and back
-            pose[3:] += way[3:] * .16 * math.exp(-u * 6) * math.sin(u * 11)
+            pose[3:] += np.clip(way[3:], -40, 40) * .16 * math.exp(-u * 6) * math.sin(u * 11)
     return pose
 
 
 K.cam_pose = cam_pose
-K.CUTS = [CUT]
+K.CUTS = []
 
 
 class View(K.View):
@@ -182,7 +180,7 @@ class View(K.View):
 
     def __init__(self, t):
         super().__init__(t)
-        self.t, self.off = t, PIN - (W / 2, H / 2) if t < CUT else np.zeros(2)
+        self.t, self.off = t, PIN - (W / 2, H / 2)
 
     def plane(self, O, U, V):
         return np.array([[1, 0, self.off[0]], [0, 1, self.off[1]], [0, 0, 1]]) @ super().plane(O, U, V)
@@ -194,20 +192,18 @@ class View(K.View):
 
 def sprite_plane(v, it, c):
     (x, y, _), tilt = link((c["x"], c["y"], 0), v.t)
-    if v.t >= CUT:
-        x, y, tilt = c["x"] + nose(v.t)[0] - nose(CUT)[0], c["y"] + nose(v.t)[1] - nose(CUT)[1], 0
     return _plane(v, it, dict(c, x=x, y=y, roll=c["roll"] + tilt))
 
 
 _plane, K.sprite_plane, K.View = K.sprite_plane, sprite_plane, View
 K.WORDS = K.layout()
-for _w, _t in zip([w for w in K.WORDS], [t for i, t in enumerate(T) if i != 12]):
+for _w, _t in zip([w for w in K.WORDS], [t for i, t in enumerate(T) if i != 11]):
     _w["t"] = _t                                 # real speech times instead of an even spread
 for _c in K.CLUSTERS:
     _c["t1"] = max(w["t"] for w in K.WORDS if K.CLUSTERS[w["c"]] is _c)
 K.fit()
 
-PUNCH = [(T[1], .05), (tFRIENDS, .09), (tMAGIC, .15), (tMEMO, .12), (tAWK, .08)]   # beat zooms
+PUNCH = [(tMEMO, .12)]           # beat zoom
 
 
 class Shot(View):
@@ -256,14 +252,8 @@ PNGS = [
     P("king", tMAGIC + .03, tMAGIC + .46, (1500, 1500, 1050), 280, 60, 700, (850, 1350, -60), .44),
     P("joker", tMAGIC + .10, tMAGIC + .54, (-560, 1250, 1050), 280, -50, -700, (180, 1250, -60), .44),
     # memorable
-    P("camera", T[11] - .05, CUT, (165, 960, -100), 390, -12, -80),
-    P("trophy", tMEMO + .05, CUT, (910, 930, -120), 430, 10, 80),
-    # awkward: he's gone; one chair, and everybody looking at it
-    P("chair", CUT - .2, DUR + 1, (540, 1270, 0), 560, 0, 0, (540, 1270, 0), .01),
-    P("owl1", tAWK - .02, DUR + 1, (185, 1180, -200), 470, 0, 0, (185, 1850, -200), .32),
-    P("owl2", tAWK + .08, DUR + 1, (895, 1180, -200), 470, 0, 0, (895, 1850, -200), .32),
-    P("owl3", tROOM - .12, DUR + 1, (190, 1650, 180), 500, 4, 0, (-500, 1800, 180), .34),
-    P("owl4", tROOM + .02, DUR + 1, (900, 1640, 180), 500, -3, 0, (1650, 1800, 180), .34),
+    P("camera", tMEMO - .06, DUR + 1, (165, 960, -100), 390, -12, -80),
+    P("trophy", tMEMO + .05, DUR + 1, (910, 930, -120), 430, 10, 80),
 ]
 
 # the hook: (name, moment it passes the lens, offset from the lens, size, tilt, spin)
@@ -286,7 +276,7 @@ def orange(rgb, mix=.86):
     return g * mix + rgb * (1 - mix)
 
 
-FADE = {"teddy": "bottom", "owl1": "bottom", "owl2": "bottom", "owl3": "bottom", "hearthands": "top", "cardfan": "left"}
+FADE = {"teddy": "bottom", "hearthands": "top", "cardfan": "left"}
 
 
 @lru_cache(None)
@@ -301,7 +291,7 @@ def png(name):
         ramp = {"bottom": (1 - np.linspace(0, 1, h)[:, None]) / .16, "top": np.linspace(0, 1, h)[:, None] / .12,
                 "left": np.linspace(0, 1, w)[None] / .12}[FADE[name]]
         al *= np.clip(ramp, 0, 1)
-    rgb = a[..., :3] ** {"hat": .68, "bike": .55, "bag": .60, "chair": 1.5}.get(name, .88)      # lift the dark ones
+    rgb = a[..., :3] ** {"hat": .68, "bike": .55, "bag": .60}.get(name, .88)      # lift the dark ones
     a = np.dstack([orange(rgb) * al[..., None], al]).astype(np.float32)
     m = 70
     a = cv2.copyMakeBorder(a, m, m, m, m, cv2.BORDER_CONSTANT)
@@ -343,9 +333,8 @@ def draw_png(fr, v, p, t):
         pos[:2] += away * o * o * 2.2
         pos[2] += 500 * o * o
         ang += 60 * o * o * np.sign(p["spin"] or 1)
-    if t < CUT:
-        pos, tilt = link(pos, t)
-        ang += tilt
+    pos, tilt = link(pos, t)
+    ang += tilt
     tex, side = png(p["name"])
     h, w = tex.shape[:2]
     s = p["size"] * k / side
@@ -528,14 +517,14 @@ _sp = _meta = None
 
 
 def speaker(i):
-    """(RGBA uint8, head x, head y, height) for output frame i."""
+    """(RGBA uint8, head x, head y, height) for frame i of his footage."""
     global _sp, _meta
     if not HAVE:
         return standin(), 750, 150, 1600
     if _sp is None:
         _sp = np.load(os.path.join(CACHE, "speaker.npy"), mmap_mode="r")
         _meta = np.load(os.path.join(CACHE, "meta.npz"))["head"]
-    return np.asarray(_sp[min(i, len(_sp) - 1)]), *_meta
+    return np.asarray(_sp[i]), *_meta
 
 
 def rim_lit(rgba):
@@ -615,43 +604,37 @@ def big_word():
 # ----------------------------------------------------------------------------
 def draw_scene(fr, v, t, i, him, sprites):
     X, Y = np.array([1., 0, 0]), np.array([0, 1., 0])
-    if t < CUT:
-        tex = plate()
-        s = 3300 / (tex.shape[0] / 2 if HAVE else tex.shape[0])
-        layer(fr, v, np.dstack([tex, np.ones(tex.shape[:2], np.float32)]),
-              np.array([540 - tex.shape[1] * s / 2, 900 - tex.shape[0] * s / 2, -700]), X * s, Y * s)
-        pulse = .9 + .1 * math.sin(t * 3)
-        layer(fr, v, glow_tex(), link((510, 800, -420.), t)[0] - (X + Y) * 1150, X * 9.6, Y * 9.6, .36 * pulse, add=True)
-        burst = max(math.exp(-(t - tMAGIC) * 3) if t > tMAGIC else 0, .8 * math.exp(-(t - tMEMO) * 1.5) if t > tMEMO else 0)
-        if burst > .02:
-            c, tilt = link((510, 800, -440.), t)
-            r = K.rot(0, 0, t * 14 + tilt)
-            s = 2.0 + 1.5 * (1 - burst)
-            layer(fr, v, rays_tex(), c - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, 1.25 * burst ** .6, add=True)
-        for p in PNGS:
-            if p["to"][2] < 0 and p["b"] <= CUT + .001 and p["name"] != "chair":
-                draw_png(fr, v, p, t)
-        u = D.clamp((t - tMEMO + .04) / .30)
-        if u > 0:                                       # the word slams up behind his head
-            e = back_out(u)
-            tw = big_word()
-            O, tilt = link((520 - 720 * .80, 175 + 620 * (1 - e) - 120 * (.18 + .82 * e) * .60, -95.), t)
-            r = K.rot(0, 0, tilt)
-            layer(fr, v, tw, O, r[:, 0] * .80, r[:, 1] * (.18 + .82 * e) * .60, min(1, u * 4))
-        tex, hx, hy, hh = him
-        s = (FOOT_Y - HEAD_Y) / (hh - hy)
-        slip = nose(t) - nose(i / FPS)                      # the picture holds still inside one shutter; follow the track
-        layer(fr, v, tex, np.array([540 - hx * s + slip[0], HEAD_Y - hy * s + slip[1], 0.]), X * s, Y * s)
-        for p in PNGS:
-            if p["to"][2] >= 900:
-                draw_png(fr, v, p, t)
-        if t < .6:
-            draw_fly(fr, v, t)
-    else:
-        room(fr, v, t)
-        for p in PNGS:
-            if p["b"] > DUR:
-                draw_png(fr, v, p, t)
+    tex = plate()
+    s = 3300 / (tex.shape[0] / 2 if HAVE else tex.shape[0])
+    layer(fr, v, np.dstack([tex, np.ones(tex.shape[:2], np.float32)]),
+          np.array([540 - tex.shape[1] * s / 2, 900 - tex.shape[0] * s / 2, -700]), X * s, Y * s)
+    pulse = .9 + .1 * math.sin(t * 3)
+    layer(fr, v, glow_tex(), link((510, 800, -420.), t)[0] - (X + Y) * 1150, X * 9.6, Y * 9.6, .36 * pulse, add=True)
+    burst = max(math.exp(-(t - tMAGIC) * 3) if t > tMAGIC else 0, .8 * math.exp(-(t - tMEMO) * 1.5) if t > tMEMO else 0)
+    if burst > .02:
+        c, tilt = link((510, 800, -440.), t)
+        r = K.rot(0, 0, t * 14 + tilt)
+        s = 2.0 + 1.5 * (1 - burst)
+        layer(fr, v, rays_tex(), c - (r[:, 0] + r[:, 1]) * 450 * s, r[:, 0] * s, r[:, 1] * s, 1.25 * burst ** .6, add=True)
+    for p in PNGS:
+        if p["to"][2] < 0:
+            draw_png(fr, v, p, t)
+    u = D.clamp((t - tMEMO + .04) / .30)
+    if u > 0:                                       # the word slams up behind his head
+        e = back_out(u)
+        tw = big_word()
+        O, tilt = link((496 - 720 * .69, 175 + 620 * (1 - e) - 120 * (.18 + .82 * e) * .60, -95.), t)
+        r = K.rot(0, 0, tilt)
+        layer(fr, v, tw, O, r[:, 0] * .69, r[:, 1] * (.18 + .82 * e) * .60, min(1, u * 4))
+    tex, hx, hy, hh = him
+    s = (FOOT_Y - HEAD_Y) / (hh - hy)
+    slip = nose(t) - TRACK[i]                      # the picture holds still inside one shutter; follow the track
+    layer(fr, v, tex, np.array([540 - hx * s + slip[0], HEAD_Y - hy * s + slip[1], 0.]), X * s, Y * s)
+    for p in PNGS:
+        if p["to"][2] >= 900:
+            draw_png(fr, v, p, t)
+    if t < .6:
+        draw_fly(fr, v, t)
     for it, c, tex, op in sprites:
         M = K.sprite_plane(v, it, c)
         layer_m(fr, tex, M, op)
@@ -674,55 +657,20 @@ def layer_m(fr, tex, M, op):
     roi += sp[..., :3] * 255
 
 
-@lru_cache(1)
-def room_tex():
-    wall = np.zeros((500, 500, 4), np.float32)
-    y, x = np.mgrid[0:1:500j, -1:1:500j].astype(np.float32)
-    lit = np.exp(-(x * 1.7) ** 2 - ((y - .75) * 1.7) ** 2)
-    wall[..., :3] = (.07 + .26 * lit)[..., None] * np.array([.55, .62, 1.0], np.float32)
-    wall[..., 3] = 1
-    floor = np.zeros((500, 500, 4), np.float32)
-    boards = .82 + .18 * (np.sin(x * 60) > -.92)
-    spot = np.exp(-((x * 2.9) ** 2 + ((y - .5) * 5.0) ** 2) ** 1.5)
-    floor[..., :3] = ((.07 + .10 * np.exp(-(x * 1.5) ** 2)) * boards)[..., None] * np.array([.62, .60, .95], np.float32)
-    floor[..., :3] += (spot * boards * .62)[..., None] * np.array([1.0, .88, .60], np.float32)
-    floor[..., 3] = 1
-    beam = np.clip(1 - np.abs(x) / (.16 + .62 * y), 0, 1) ** 1.2 * (.25 + .75 * (1 - y)) * np.clip((1 - y) * 6, 0, 1)
-    wall[..., :3], floor[..., :3] = orange(wall[..., :3], .95) * .8, orange(np.clip(floor[..., :3], 0, 1), .95)
-    floor = cv2.copyMakeBorder(floor, 0, 301, 0, 0, cv2.BORDER_REPLICATE)
-    return wall, floor, beam[..., None] * np.array([1.0, .58, .20], np.float32)
-
-
-def room(fr, v, t):
-    """An empty room, one light."""
-    wall, floor, beam = room_tex()
-    X, Y, Z = np.eye(3)
-    layer(fr, v, wall, np.array([540 - 1700, 1500 - 3000, -900.]), X * 6.8, Y * 6.0)
-    for k in range(0, len(floor) - 1, 100):                 # in strips, so the part behind the lens can be skipped
-        layer(fr, v, floor[k:k + 101], np.array([540 - 1700, 1500, -900 + k * 3.6]), X * 6.8, Z * 3.6)
-    flick = 1 if t > CUT + .30 else (1.0 if int((t - CUT) * 15) in (1, 3, 4) else .25)
-    layer(fr, v, beam, np.array([540 - 700, -350, -40.]), X * 2.8, Y * 3.72, .26 * flick, add=True)
-
-
 def render_frame(i):
     t = i / FPS
     shut = .7 / FPS
     ta, tb = max(0, t - shut / 2), t + shut / 2
-    if t < CUT <= tb:
-        tb = CUT - 1e-4
-    if ta < CUT <= t:
-        ta = CUT
     va, vb = Shot(ta), Shot(tb)
     move = 0
     for p in ((100, 200, 0), (980, 200, 0), (100, 1700, 0), (980, 1700, 0), (540, 960, 220)):
         a, b = va.point(p), vb.point(p)
         move = max(move, math.hypot(a[0] - b[0], a[1] - b[1]))
     flying = any(0 < t - p["a"] < p["d"] or 0 <= t - p["b"] < .24 for p in PNGS)
-    n = int(np.clip(move / (3 if t < .46 else 5), 80 if t < .46 else 16 if flying else 1, 110 if t < .46 else 30))
-    him = None
-    if t < CUT:
-        rgba, hx, hy, hh = speaker(i)
-        him = rim_lit(rgba), hx, hy, hh
+    n = int(np.clip(move / (3 if t < .46 else 5), 80 if t < .46 else 16 if flying else 1, 110 if t < .46 else 48))
+    i = min(int(round(clip_frame(t))), CUTS[-1] - 1)
+    rgba, hx, hy, hh = speaker(i)
+    him = rim_lit(rgba), hx, hy, hh
     sprites = K.caption_sprites(t)
     acc = np.zeros((H, W, 3), np.float32)
     for s in range(n):
@@ -737,10 +685,7 @@ def render_frame(i):
     acc += cv2.resize(cv2.GaussianBlur(np.clip(sm - 170, 0, None), (0, 0), 7), (W, H)) * .45
     if 0 <= t - tMEMO < .2:
         acc += np.array([110, 62, 22], np.float32) * (1 - (t - tMEMO) / .2) ** 2
-    ex = 1
-    if t >= DUR - .12:
-        ex *= 1 - D.ramp(t, DUR - .12, DUR)
-    return np.clip(acc * K.vignette() * ex, 0, 255).astype(np.uint8)
+    return np.clip(acc * K.vignette(), 0, 255).astype(np.uint8)
 
 
 def render_bytes(i):
