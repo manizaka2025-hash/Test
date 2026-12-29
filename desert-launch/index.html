@@ -42,7 +42,7 @@ h1{font-size:clamp(40px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:7
 #go2{min-height:52px;font-size:20px;padding:0 24px;border-radius:28px;margin-left:6px}
 #pad{position:fixed;left:0;right:0;bottom:86px;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
 #pad div{display:flex;gap:10px;pointer-events:auto}#pad button{min-width:70px;min-height:70px;border-radius:50%;font-size:17px}#pad button.on{background:var(--amber);color:#1b0f02}
-#hint{position:fixed;left:50%;transform:translateX(-50%);top:42px;width:max-content;max-width:calc(100% - 24px);font:14px/1.4 system-ui,sans-serif;color:#f3dcc2;text-shadow:0 1px 3px #000;display:none;text-align:center;pointer-events:none}
+#hint{position:fixed;left:50%;transform:translateX(-50%);top:42px;width:max-content;max-width:calc(100% - 24px);font:14px/1.4 system-ui,sans-serif;color:#f3dcc2;text-shadow:0 1px 3px #000;display:none;text-align:center;pointer-events:none;transition:opacity 1s}
 body.drive #pad{display:flex}body.drive #hint{display:block}body.drive .film,body.drive #drive,body.drive #bar,body.drive #tc{display:none}
 @media (hover:hover) and (pointer:fine){body.drive #pad{display:none}}@media (pointer:coarse){body.drive #hint{display:none}}
 @media (prefers-reduced-motion:reduce){#grain{animation:none}.lb{transition:none}}
@@ -557,7 +557,7 @@ function driveInput(dt){
     if(ph.gear>0){if(rpm>6300&&ph.gear<8){st.shiftT=.18;st.nextGear=ph.gear+1;if(K.thr)triggerPops(1)}else if(rpm<2500&&ph.gear>1)ph.gear--}
     const wrpm=Math.abs((PW[2].w+PW[3].w)/2*(ph.gear>0?GEAR[ph.gear]:REV)*FD)*30/Math.PI;
     ph.clutch=Math.max(sstep(950,2100,rpm),wrpm>1300?1:0);
-    ph.thr=ph.gear<0?K.brk:K.thr}
+    ph.thr=ph.gear<0?K.brk*(rpm>3800?0:.7):K.thr}
   const braking=ph.gear<0?K.thr:K.brk;
   ph.brakeF=braking*7000;ph.brakeR=braking*4500;
   if(Math.abs(vF)<.3&&!K.thr&&!K.brk){ph.brakeF=ph.brakeR=700}
@@ -681,7 +681,7 @@ const go=$('#go');go.disabled=false;go.textContent='Start engine';
 const go2=$('#go2');go2.disabled=false;
 function play(){mode='film';document.body.classList.remove('drive');reset();st.playing=true;shotIdx=-1;$('#ui').classList.add('on')}
 function setLetterbox(v){letterbox=v;$('#lb').setAttribute('aria-pressed',v);layout()}
-function enterDrive(){mode='drive';document.body.classList.add('drive');st.playing=false;st.ended=true;setLetterbox(false);chase.init=false;$('#ui').classList.add('on');$('#shot').textContent='Driving';$('#drive').blur()}
+function enterDrive(){mode='drive';document.body.classList.add('drive');st.playing=false;st.ended=true;setLetterbox(false);chase.init=false;$('#ui').classList.add('on');$('#shot').textContent='Driving';$('#drive').blur();const h=$('#hint');h.style.opacity=1;clearTimeout(h._t);h._t=setTimeout(()=>h.style.opacity=0,12000)}
 function startAudio(){try{AU=AU||initAudio();AU.ctx.resume()}catch(e){AU=null}}
 go.addEventListener('click',()=>{startAudio();$('#start').classList.add('gone');play()});
 go2.addEventListener('click',()=>{startAudio();$('#start').classList.add('gone');reset();enterDrive()});
