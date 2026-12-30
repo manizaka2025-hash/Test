@@ -236,5 +236,6 @@ M.paint.color.set(PAINT[0][1]);setDrop('studio');syncPanel();dockState();paintPa
 {const h=HOME();cam.position.copy(h.t).addScaledVector(V(...VIEWS[view]).normalize(),h.d);C.target.copy(h.t)}
 if(document.fonts)document.fonts.ready.then(()=>ids.forEach(i=>L[i].w=0));
 window.demo={enter,leave,open,openT,setOpen,look,cam,get pov(){return pov},get walking(){return !!walk},setE,setMask,pick,goView,parts,get e(){return e}};
-requestAnimationFrame(frame);
+window.demo.api={S,R,cam,M,key,floor,blob,parts,open,openT,HX,meshes,place,hinges,applyLook,setE(v){e=eT=v}};
+if(!window.FILM)requestAnimationFrame(frame);
 }

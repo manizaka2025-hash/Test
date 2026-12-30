@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>J7 film renderer</title><link rel="stylesheet" href="../style.css"></head><body>
+<script>window.FILM=true;document.write(["stage","load","sub","tools","look","panel","dock","open","sit","pov"].map(i=>`<div id="${i}"></div>`).join(''))</script>
+<div id="labels"></div><header></header>
+<script>/* the app expects its controls: make inert stand-ins */
+document.write('bLabels bSpin bParts bLook bClean bClose pParts pPart pMask ptName ptSys ptDesc ptWin bAll bBack wins losses src paints drops views list find bExplode ex sys bMask mState bShow bOpen bSit opens bAllOpen bAllShut bHinge bAhead bOut bRoof cnt'.split(' ').map(i=>i=='find'||i=='ex'?`<input id="${i}">`:`<div id="${i}"></div>`).join(''));</script>
+<script src="../vendor/three.min.js"></script><script src="../vendor/OrbitControls.js"></script><script src="../data.js"></script><script src="../car.js"></script><script src="../app.js"></script><script src="film.js"></script></body></html>

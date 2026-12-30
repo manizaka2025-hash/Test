@@ -9,3 +9,15 @@ Open `index.html` in a browser. It runs offline (only the web font needs a conne
 - `data.js` holds every figure, rival, part name, description and explode offset. Edit it for your market.
 
 The cabin is right-hand drive. The geometry is an approximation built in code (`car.js`), not manufacturer CAD. Comparison figures are for UK plug-in versions, collected December 2026 from search results. Confirm them before client use.
+
+## Drone film
+
+`film/` holds the vertical drone tour (1080 x 1920, 60 fps, 85 seconds), rendered from the same car model.
+
+- `film/film.js`: camera path, opening times, landscape and light. Edit the `K` list to change the flight.
+- `film/render.js`: writes numbered frames: `node film/render.js <folder> 60 <worker> <workers>`. Needs Playwright.
+- `film/tools/`: the scripts used for captions and the sound mix. They point at a temporary working folder, so change the paths before reuse.
+
+Music, credit required when you post the film:
+"Living Voyage" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0,
+https://creativecommons.org/licenses/by/4.0/ (edited to fit the picture)
