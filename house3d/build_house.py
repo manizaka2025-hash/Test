@@ -482,8 +482,8 @@ def cam(name, pos, target, lens, shift=0, level=False):
 hero = cam('Cam_hero', (46, -47, 4.5), (17, 6, 0), 28, .17, True)
 cam('Cam_back', (72, 78, 46), (18, 14, 11), 38)
 cam('Cam_front', (18.5, -66, 5), (18.5, 0, 0), 30, .18, True)
-cam('Cam_aerial', (62, -44, 52), (18, 12, 11), 36)
-cam('Cam_plan', (18.75, 5, 78), (18.75, 14.2, 0), 47)
+cam('Cam_aerial', (62, -44, 52), (18, 12, 13), 29)
+cam('Cam_plan', (18.75, 5, 78), (18.75, 14.2, 0), 29)
 rig = bpy.data.objects.new('Orbit_rig', None); rig.location = Vector((18.75, 13, 0))*FT; scene.collection.objects.link(rig)     # 12 s orbit, ready to render
 oc = cam('Cam_orbit', (18.75, -52, 24), (18.75, 13, 13), 28); mw = oc.location-rig.location; oc.parent = rig; oc.location = mw
 scene.frame_end = 360; scene.render.fps = 30
