@@ -14,6 +14,12 @@ def fill(a, m):
     out = P[-1][0]/np.maximum(P[-1][1], 1e-6)
     for c, w in reversed(P[:-1]): out = np.where(w > 0, c/np.maximum(w, 1e-6), out.repeat(2, 0).repeat(2, 1))
     return out.astype(np.float32)
+def smooth(srgb8):
+    """edge-preserving pass for the last fine grain on big flat walls (shadow edges and island borders stay sharp)"""
+    import cv2
+    x = np.ascontiguousarray(srgb8, np.float32)
+    for r in (13, 13, 9): x = cv2.bilateralFilter(x, -1 if r < 0 else r, 20, r/2.5)
+    return (x+.5).clip(0, 255).astype(np.uint8)
 def denoise(a):
     """Intel Open Image Denoise from the library bundled with bpy"""
     import ctypes as C
@@ -95,5 +101,6 @@ for mood in ('day', 'eve'):
         if cov.mean() > .99: cov = a.sum(2) > 0                       # some meshes report full alpha; unlit gaps are exactly zero
         lit = a[cov]; print('coverage', cov.mean().round(3), flush=True); print(mood, k, 'median', np.median(lit, 0).round(3), 'p99', np.percentile(lit, 99, 0).round(2), flush=True)
         a = denoise(fill(a, cov))
-        Image.fromarray((np.sqrt(np.clip(a/4, 0, 1))*255+.5).astype(np.uint8)).save(os.path.join(V, f'light_{mood}_{k}.jpg'), quality=90, subsampling=0)
+        q = (np.sqrt(np.clip(a/4, 0, 1))*255+.5).astype(np.uint8)
+        Image.fromarray(q if k[0] == 'p' else smooth(q)).save(os.path.join(V, f'light_{mood}_{k}.jpg'), quality=90, subsampling=0)
 print('BAKED')
