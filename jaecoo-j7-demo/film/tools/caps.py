@@ -19,6 +19,6 @@ def build():
 T=build();inp=[];fl=[];last='0:v'
 for i,(a,b) in enumerate(T):
     inp+=['-loop','1','-framerate','60','-t',f'{b-a:.2f}','-i',f'cap{i}.png'];L=b-a
-    fl.append(f"[{i+1}:v]format=rgba,fade=in:st=0:d=.6:alpha=1,fade=out:st={L-.5:.2f}:d=.5:alpha=1,setpts=PTS+{a}/TB[c{i}]")
-    fl.append(f"[{last}][c{i}]overlay=0:'1290+26*pow(1-min((t-{a})/.8,1),3)':eof_action=pass[v{i}]");last=f'v{i}'
+    fl.append(f"[{i+1}:v]format=rgba,fade=in:st=0:d=0.6:alpha=1,fade=out:st={L-.5:.2f}:d=0.5:alpha=1,setpts=PTS+{a}/TB[c{i}]")
+    fl.append(f"[{last}][c{i}]overlay=0:'1290+26*pow(1-min((t-{a})/0.8,1),3)':eof_action=pass[v{i}]");last=f'v{i}'
 open(D+'caps.filter','w').write(';\n'.join(fl)+f';\n[{last}]format=yuv420p[out]');open(D+'caps.args','w').write('\n'.join(inp))
