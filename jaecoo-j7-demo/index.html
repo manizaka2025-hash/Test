@@ -2,17 +2,19 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jaecoo J7 exploded view</title>
-<meta name="claude:search" content="Interactive 3D product demo of the Jaecoo J7 plug-in hybrid SUV. Drag to orbit, pull a slider to explode the car into 44 labelled components, search and isolate parts, and switch on a green mask that tints where it leads the MG HS and BYD Seal U. Light studio look with paint colours and green-screen backdrops. A car configurator and exploded-view teardown.">
+<meta name="claude:search" content="Interactive 3D product demo of the Jaecoo J7 plug-in hybrid SUV. Drag to orbit, pull a slider to explode the car into 47 labelled components, open the doors, bonnet and boot, sit in any of five seats and look around the cabin, search and isolate parts, and switch on a green mask that tints where it leads the MG HS and BYD Seal U. Light studio look with paint colours and green-screen backdrops. A car configurator and exploded-view teardown.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <main id="stage" aria-label="3D model of the car. Drag to rotate, scroll to zoom."><div id="labels" aria-hidden="true"></div></main>
 <p id="load">Building the car…</p>
-<header class="ui"><h1>Jaecoo J7</h1><p id="sub">Plug-in hybrid, 44 components. Pull the slider to take it apart.</p></header>
+<header class="ui"><h1>Jaecoo J7</h1><p id="sub">Plug-in hybrid, <span id="cnt">47</span> components. Pull the slider to take it apart, or open a door and sit inside.</p></header>
 <nav class="ui" id="tools" aria-label="Display">
-  <button id="bLabels" aria-pressed="true">Labels</button><button id="bSpin" aria-pressed="false">Turntable</button><button id="bParts" aria-pressed="false" aria-controls="panel">Parts</button><button id="bLook" aria-pressed="false" aria-controls="look">Look</button><button id="bClean">Hide controls</button>
+  <button id="bOpen" aria-pressed="false" aria-controls="open">Doors</button><button id="bSit" aria-pressed="false" aria-controls="sit">Sit inside</button><button id="bLabels" aria-pressed="true">Labels</button><button id="bSpin" aria-pressed="false">Turntable</button><button id="bParts" aria-pressed="false" aria-controls="panel">Parts</button><button id="bLook" aria-pressed="false" aria-controls="look">Look</button><button id="bClean">Hide controls</button>
 </nav>
-<div class="ui" id="look" hidden>
+<div class="ui pop" id="open" hidden><h2>Open and close</h2><div id="opens"></div><div class="row"><button id="bAllOpen">Open all</button><button id="bAllShut">Close all</button></div></div>
+<div class="ui pop" id="sit" hidden><h2>Pick a seat</h2><p>Front of the car is at the top.</p><div class="map"></div></div>
+<div class="ui pop" id="look" hidden>
   <fieldset><legend>Paint</legend><div id="paints" class="sw"></div></fieldset>
   <fieldset><legend>Backdrop</legend><div id="drops" class="sw"></div></fieldset>
   <fieldset><legend>Camera</legend><div id="views" class="row"></div></fieldset>
@@ -20,7 +22,7 @@
 <aside class="ui" id="panel" hidden>
   <button id="bClose" aria-label="Close panel">Close</button>
   <section id="pParts"><h2>Components</h2><input id="find" type="search" placeholder="Search parts" aria-label="Search parts"><div id="list"></div></section>
-  <section id="pPart" hidden><h2 id="ptName"></h2><p id="ptSys"></p><p id="ptDesc"></p><div id="ptWin"></div><div class="row"><button id="bAll">Show whole car</button><button id="bBack">All parts</button></div></section>
+  <section id="pPart" hidden><h2 id="ptName"></h2><p id="ptSys"></p><p id="ptDesc"></p><div id="ptWin"></div><div class="row"><button id="bHinge" hidden></button><button id="bAll">Show whole car</button><button id="bBack">All parts</button></div></section>
   <section id="pMask" hidden><h2>Where the J7 leads</h2><p>Solid green beats both rivals. Pale green beats one. Tap a row to find its parts.</p><div id="wins"></div><h3>Where rivals lead</h3><p>Never tinted green.</p><div id="losses"></div>
     <details><summary>Sources and caveats</summary><p>UK plug-in versions, figures collected from search results in December 2026, mostly maker claims. Trims and markets differ, so confirm each number before a client sees it. The rival bodies are not modelled.</p><ul id="src"></ul></details></section>
 </aside>
@@ -30,6 +32,7 @@
   <div id="sys" class="row" role="group" aria-label="Show system"></div>
   <button id="bMask" role="switch" aria-checked="false"><i></i>Green mask <b id="mState">off</b></button>
 </footer>
+<div class="ui" id="pov" hidden><div class="map"></div><div class="row"><button id="bAhead">Look ahead</button><button id="bOut">Get out</button></div></div>
 <button id="bShow" hidden>Show controls</button>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
 <script src="data.js"></script><script src="car.js"></script><script src="app.js"></script>
