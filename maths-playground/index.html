@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boring maths, made playable</title>
+<meta name="claude:search" content="Three interactive maths exercises for Class 8 to 10: squaring numbers with (a + b)², the circle angle theorem, and the sum of an arithmetic progression. Students drag cuts, points and staircases, then type answers and get feedback on common mistakes. Notebook look in blue ink, white paper and red pen. A maths game, visual proof or classroom activity.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Hind:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1233);--ink:light-dark(#111a4a,#eef1ff);--blue:light-dark(#2340d9,#1b2f9e);--paper:light-dark(#fff,#111b4d);--grid:light-dark(#dbe3fb,#22307a);--pen:light-dark(#2340d9,#9db0ff);--red:light-dark(#d3202c,#ff8087);--t1:light-dark(#c3d0ff,#3049bd);--t2:light-dark(#ffb9b5,#a5303f);--t3:light-dark(#ffe27a,#8a6a00)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Hind,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Baloo 2",Hind,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(28px,3.2vw,38px)}
+p{margin:0;max-width:62ch}
+header,section,footer{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}
+header{padding-bottom:0}header>*,section>*,footer>*{max-width:1240px;margin-inline:auto}
+.blue{background:var(--blue);color:#fff;--on:#fff;--off:#2340d9}
+.white{--on:var(--pen);--off:var(--bg)}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:6px}nav a{color:inherit;padding:10px 0;font-weight:500;text-underline-offset:5px}
+.ex{display:grid;gap:18px clamp(20px,4vw,56px);grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"head board" "play board";grid-template-rows:auto 1fr}
+.head{grid-area:head;display:grid;gap:8px}.board{grid-area:board}.play{grid-area:play;display:grid;gap:14px;align-content:start}
+@media(max-width:820px){.ex{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "board" "play";grid-template-rows:auto}}
+.board{background:var(--paper);color:var(--ink);border-radius:6px;overflow:hidden;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.white .board{outline:2px solid var(--pen)}
+svg{display:block;width:100%;height:clamp(330px,44vw,480px);user-select:none;-webkit-user-select:none}
+svg text{font:600 16px Hind,system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+svg .big{font:700 24px "Baloo 2",Hind,sans-serif}svg .r{fill:var(--red)}
+.h{cursor:grab;touch-action:none;outline:none}.h:active{cursor:grabbing}
+.h .dot{fill:var(--red);stroke:var(--paper);stroke-width:3}.h:focus-visible .dot{stroke:var(--ink);stroke-width:4}
+.h text{fill:light-dark(#fff,#0b1233);pointer-events:none}
+.tabs,form{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:600 17px Hind,system-ui,sans-serif;min-height:46px;border-radius:6px;padding:6px 16px;border:2px solid var(--on)}
+button{cursor:pointer;background:transparent;color:var(--on)}
+button.on,button.go{background:var(--on);color:var(--off)}
+input{width:8.5em;background:var(--paper);color:var(--ink)}
+:is(button,input,a,summary):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.blue :is(button,input,a,summary):focus-visible{outline-color:#ffe27a}
+.q{font-size:20px;font-weight:600;line-height:1.35}
+.fb{background:var(--paper);color:var(--red);border-radius:6px;padding:10px 14px;font-weight:600;min-height:48px}
+.white .fb{padding:10px 0;background:none}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding-top:9px}
+footer{font-size:15px}
+</style></head><body>
+<header class="blue"><h1>Boring maths, made playable</h1>
+<nav><a href="#squares">Class 8: squares</a><a href="#circle">Class 9: circle angles</a><a href="#series">Class 10: series sums</a></nav></header>
+
+<section class="blue" id="squares"><div class="ex">
+<div class="head"><h2>Cut the square: (a + b)²</h2><p>Drag the red dot to cut the big square. Find a cut that makes every piece easy to work out in your head, then add the four pieces.</p></div>
+<div class="board"><svg id="v0" role="group" aria-label="A square cut into four pieces"><g class="art"></g><g class="h" id="cut" tabindex="0" role="slider" aria-label="Where to cut"><circle r="26" fill="transparent"/><circle r="13" class="dot"/></g></svg></div>
+<div class="play"><div class="tabs" id="t0"></div><p class="q" id="q0"></p>
+<form id="f0"><input id="i0" inputmode="numeric" autocomplete="off" aria-label="Your answer" placeholder="Total"><button class="go">Check</button><button type="button" id="s0">Show me</button></form>
+<p class="fb" id="b0" aria-live="polite"></p>
+<details><summary>Why it works</summary><p>The whole square is a + b on each side. The cut leaves one a × a square, one b × b square and two a × b rectangles. So (a + b)² = a² + 2ab + b². The 2ab is the pair of rectangles that people forget.</p></details></div>
+</div></section>
+
+<section class="white" id="circle"><div class="ex">
+<div class="head"><h2>The angle that refuses to change</h2><p>Drag P along the circle. The angle at the centre O and the angle at P both look at the same arc, AB. Work out the missing one.</p></div>
+<div class="board"><svg id="v1" role="group" aria-label="A circle with points A, B and P"><g class="art"></g>
+<g class="h" id="hA" tabindex="0" role="slider" aria-label="Point A"><circle r="26" fill="transparent"/><circle r="16" class="dot"/><text>A</text></g><g class="h" id="hB" tabindex="0" role="slider" aria-label="Point B"><circle r="26" fill="transparent"/><circle r="16" class="dot"/><text>B</text></g><g class="h" id="hP" tabindex="0" role="slider" aria-label="Point P"><circle r="26" fill="transparent"/><circle r="16" class="dot"/><text>P</text></g></svg></div>
+<div class="play"><div class="tabs" id="t1"></div><p class="q" id="q1"></p>
+<form id="f1"><input id="i1" inputmode="decimal" autocomplete="off" aria-label="Your answer in degrees" placeholder="Degrees"><button class="go">Check</button><button type="button" id="s1">Show me</button></form>
+<p class="fb" id="b1" aria-live="polite"></p>
+<details><summary>Why it works</summary><p>Draw the line from P through O (dashed once you solve a round). OP, OA and OB are all radii, so triangles OPA and OPB each have two equal angles. The outside angle of each triangle at O is twice its angle at P. Combine the two and the whole angle at O is twice the whole angle at P.</p></details></div>
+</div></section>
+
+<section class="blue" id="series"><div class="ex">
+<div class="head"><h2>Add a long list without adding</h2><p>Each column is one number in the list. Drag the second staircase by its red dot so it flips over and locks onto the first.</p></div>
+<div class="board"><svg id="v2" role="group" aria-label="Two staircases that join into a rectangle"><g class="art"></g><g class="h" id="flip" tabindex="0" role="slider" aria-label="Slide the second staircase into place"><circle r="28" fill="transparent"/><circle r="15" class="dot"/></g></svg></div>
+<div class="play"><div class="tabs" id="t2"></div><p class="q" id="q2"></p>
+<form id="f2"><input id="i2" inputmode="numeric" autocomplete="off" aria-label="Your answer" placeholder="Sum"><button class="go">Check</button><button type="button" id="s2">Show me</button><button type="button" id="fl">Flip it for me</button></form>
+<p class="fb" id="b2" aria-live="polite"></p>
+<details><summary>Why it works</summary><p>Two copies make a rectangle: n columns, each as tall as the first number plus the last. That holds the list twice, so halve it: S = n/2 × (first + last). The last number is a + (n − 1)d, which gives the textbook version, S = n/2 × [2a + (n − 1)d].</p></details></div>
+</div></section>
+<footer><p>Class levels follow the usual CBSE order. Your school or board may teach these a year earlier or later.</p></footer>
+
+<script>{
+const $=i=>document.getElementById(i),mod=x=>((x%360)+360)%360,cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const R=[
+ [{n:23},{n:34},{n:45},{n:108}],
+ [{a:140,b:40,p:275,ask:'P',t:'P from O'},{a:125,b:55,p:250,ask:'O',t:'O from P'},{a:180,b:0,p:300,ask:'P',t:'Diameter'},{a:140,b:40,p:75,ask:'P',t:'Other side'}],
+ [{a:1,d:1,n:10},{a:3,d:2,n:8},{a:5,d:3,n:6},{a:1,d:1,n:100}]];
+const start=()=>({r:[0,0,0],done:[[],[],[]],ok:[0,0,0],msg:['','',''],val:['','',''],cut:14,pt:{a:140,b:40,p:275},t:0});
+let S=start();
+const good=o=>o&&[0,1,2].every(k=>R[k][o.r?.[k]]&&Array.isArray(o.done?.[k])&&o.ok&&o.msg&&o.val)&&o.pt&&isFinite(o.cut)&&isFinite(o.t);
+const save=()=>{try{localStorage.setItem('bm1',JSON.stringify(S))}catch{}};
+const cur=k=>R[k][S.r[k]],last=q=>q.a+(q.n-1)*q.d;
+// Arc from A to B on the side away from P: [start, size]
+const arc=o=>{const d=mod(o.b-o.a);return mod(o.p-o.a)<d?[o.b,360-d]:[o.a,d]};
+const ans=k=>{const q=cur(k);return k==0?q.n**2:k==1?arc(q)[1]/(q.ask=='P'?2:1):q.n*(q.a+last(q))/2};
+const T=(x,y,s,c='',e='')=>`<text x="${x}" y="${y}" class="${c}" ${e}>${s}</text>`;
+const size=k=>[$('v'+k).clientWidth||600,$('v'+k).clientHeight||400];
+const art=(k,h)=>$('v'+k).querySelector('.art').innerHTML=h;
+const put=(h,x,y,v,lo,hi,txt)=>{h.setAttribute('transform',`translate(${x} ${y})`);h.setAttribute('aria-valuenow',Math.round(v));h.setAttribute('aria-valuemin',lo);h.setAttribute('aria-valuemax',hi);h.setAttribute('aria-valuetext',txt)};
+let G0,G1,G2;
+function d0(){const[W,H]=size(0),n=cur(0).n,a=S.cut,b=n-a,s=Math.min(W-70,H-66),x=(W-s)/2+12,y=44,c=s*a/n,e=s-c,easy=a%10==0||b%10==0;G0={x,y,s};
+ const p=(X,Y,w,h,f,v)=>`<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="var(--${f})" stroke="var(--ink)" stroke-width="2"/>`+(Math.min(w,h)>21?T(X+w/2,Y+h/2,easy?v:'?',Math.min(w,h)>70?'big':'',w<44&&h>w?`transform="rotate(-90 ${X+w/2} ${Y+h/2})"`:''):'');
+ art(0,p(x,y,c,c,'t1',a*a)+p(x+c,y,e,c,'t2',a*b)+p(x,y+c,c,e,'t2',a*b)+p(x+c,y+c,e,e,'t3',b*b)+T(x+c/2,y-20,a,'big')+T(x+c+e/2,y-20,b,'big')+T(x-22,y+c/2,a,'big')+T(x-22,y+c+e/2,b,'big'));
+ put($('cut'),x+c,y+c,a,1,n-1,`${a} and ${b}`)}
+const pol=(o,r,t)=>[o[0]+r*Math.cos(t*Math.PI/180),o[1]+r*Math.sin(t*Math.PI/180)];
+const wedge=(o,r,s,z,f)=>{const A=pol(o,r,s),B=pol(o,r,s+z);return`<path d="M${o}L${A}A${r} ${r} 0 ${z>180?1:0} 1 ${B}Z" fill="var(--${f})" stroke="var(--ink)" stroke-width="2"/>`};
+function d1(){const[W,H]=size(1),o=[W/2,H/2],r=Math.min(W,H)/2-34,q=S.pt,A=pol(o,r,q.a),B=pol(o,r,q.b),P=pol(o,r,q.p),[s,z]=arc(q),ok=S.ok[1],k=cur(1).ask;G1={o};
+ const dir=X=>Math.atan2(X[1]-P[1],X[0]-P[0])*180/Math.PI;let u=dir(A),w=mod(dir(B)-u);if(w>180){u=dir(B);w=360-w}
+ const f=v=>+v.toFixed(1)+'°',e=pol(o,r,q.p+180),m=pol(o,r*.27+24,s+z/2),pm=pol(P,r*.34+24,u+w/2),L=(X,Y,c,x='')=>`<path d="M${X}L${Y}" stroke="var(--${c})" stroke-width="3" ${x}/>`;
+ const a0=pol(o,r,s),a1=pol(o,r,s+z),bg='style="paint-order:stroke;stroke:var(--paper);stroke-width:6px"';
+ art(1,`<circle cx="${o[0]}" cy="${o[1]}" r="${r}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M${a0}A${r} ${r} 0 ${z>180?1:0} 1 ${a1}" fill="none" stroke="var(--red)" stroke-width="7"/>`+(ok?L(P,e,'ink','stroke-dasharray="6 7" opacity=".6"'):'')+wedge(o,r*.27,s,z,'t1')+wedge(P,r*.34,u,w,'t3')+L(o,A,'pen')+L(o,B,'pen')+L(P,A,'red')+L(P,B,'red')+`<circle cx="${o[0]}" cy="${o[1]}" r="5" fill="var(--ink)"/>`+T(...m,!ok&&k=='O'?'?':f(z),'big',bg)+T(...pm,!ok&&k=='P'?'?':f(z/2),'big r',bg));
+ [['A',A],['B',B],['P',P]].forEach(([n,X])=>{const h=$('h'+n);put(h,...X,q[n.toLowerCase()],0,360,'at '+Math.round(q[n.toLowerCase()])+' degrees');if(n!='P'){h.style.pointerEvents=ok?'':'none';h.setAttribute('tabindex',ok?0:-1);h.querySelector('.dot').style.fill=ok?'':'var(--pen)'}})}
+function d2(){const[W,H]=size(2),q=cur(2),l=last(q),n=q.n,few=n<=10,bw=(W-52)*.47,cw=bw/n,top=50,bh=H-top-52,ch=bh/(q.a+l),x=22,y=top+bh,x2=W-22-bw,t=S.t;
+ const st=(X,f)=>Array.from({length:n},(_,i)=>{const v=q.a+i*q.d;return`<rect x="${X+i*cw}" y="${y-v*ch}" width="${cw}" height="${v*ch}" fill="var(--${f})" stroke="var(--ink)" stroke-width="${few?1.5:.4}"/>`+(few?Array.from({length:v-1},(_,j)=>`<path d="M${X+i*cw} ${y-(j+1)*ch}h${cw}" stroke="var(--ink)" stroke-width=".6"/>`).join(''):'')}).join('');
+ const h=l*ch,c0=[x2+bw/2,y-h/2],c1=[x+bw/2,top+h/2],c=[c0[0]+(c1[0]-c0[0])*t,c0[1]+(c1[1]-c0[1])*t];G2={from:c0[0],to:c1[0]};
+ const lab=few?Array.from({length:n},(_,i)=>T(x+(i+.5)*cw,y+18,q.a+i*q.d,'','style="font-size:14px"')).join(''):T(x+8,y+18,'1')+T(x+bw-12,y+18,'100');
+ const mx=x2+bw/2+4;
+ art(2,st(x,'t1')+lab+`<g transform="translate(${c[0]-c0[0]} ${c[1]-c0[1]}) rotate(${180*t} ${c0[0]} ${c0[1]})">${st(x2,'t2')}</g>`+(t==1?T(mx,H/2-52,n+' columns','big')+T(mx,H/2-20,`each ${q.a} + ${l} tall`,'big',W<420?'style="font-size:18px"':'')+T(mx,H/2+18,'That is the list','r')+T(mx,H/2+40,'counted twice','r'):''));
+ put($('flip'),...c,t*100,0,100,t==1?'locked in place':Math.round(t*100)+'% of the way')}
+const D=[d0,d1,d2];
+const ask=k=>{const q=cur(k);
+ if(k==0){const a=S.cut,b=q.n-a;return`${q.n}² = ${a}×${a} + ${a}×${b} + ${b}×${a} + ${b}×${b}. What is the total?`}
+ if(k==1){const z=arc(q)[1];return q.ask=='O'?`The angle at P is ${z/2}°. What is the angle at O?`:S.r[1]==2?'AB is a diameter, so the angle at O is a straight 180°. What is the angle at P?':S.r[1]==3?`P is now on the short side, so it faces the long arc. The angle at O is ${z}°. What is the angle at P?`:`The angle at O is ${z}°. What is the angle at P?`}
+ const s=i=>q.a+i*q.d;return`${s(0)} + ${s(1)} + ${s(2)} + … + ${last(q)} has ${q.n} numbers. What is the sum?`};
+const tip=['Cut at a round number and the question marks turn into areas.','P stays on its side of AB until you solve the round.','Flip the staircase in before you answer. It makes the count easy.'];
+const name=(k,q)=>k==0?q.n+'²':k==1?q.t:`${q.a} to ${last(q)}`;
+function ui(k){$('t'+k).innerHTML=R[k].map((q,i)=>`<button type="button" data-i="${i}" class="${i==S.r[k]?'on':''}" aria-pressed="${i==S.r[k]}">${name(k,q)}${S.done[k].includes(i)?' ✓':''}</button>`).join('');
+ $('q'+k).textContent=ask(k);$('b'+k).textContent=S.msg[k]||tip[k];$('s'+k).textContent=S.ok[k]?(S.r[k]==R[k].length-1?'Start again':'Next one'):'Show me';if($('i'+k).value!==S.val[k])$('i'+k).value=S.val[k];D[k]();save()}
+function go(k,i){S.r[k]=i;S.ok[k]=0;S.msg[k]=S.val[k]='';const q=cur(k);if(k==0)S.cut=Math.round(q.n*.62)%10?Math.round(q.n*.62):Math.round(q.n*.62)+1;if(k==1)S.pt={a:q.a,b:q.b,p:q.p};if(k==2){cancelAnimationFrame(raf);S.t=0}ui(k)}
+function win(k,shown){const q=cur(k),v=ans(k);S.ok[k]=1;S.val[k]=String(v);if(!shown&&!S.done[k].includes(S.r[k]))S.done[k].push(S.r[k]);
+ const p=shown?'':'Correct. ';
+ if(k==0){const a=Math.floor(q.n/10)*10,b=q.n-a;S.cut=a;S.msg[0]=`${p}${a*a} + ${a*b} + ${a*b} + ${b*b} = ${v}.`}
+ if(k==1)S.msg[1]=p+(q.ask=='O'?`Double ${v/2}° is ${v}°.`:`Half of ${v*2}° is ${v}°.`)+' Now drag A, B or P anywhere and watch the two numbers.';
+ if(k==2){S.msg[2]=`${p}${q.n} × ${q.a+last(q)} = ${v*2}, and half of that is ${v}.`;if(S.t<1)fly()}
+ ui(k)}
+function miss(k,g){const q=cur(k),v=ans(k);
+ if(k==0){const a=S.cut,b=q.n-a,A=Math.floor(q.n/10)*10,B=q.n-A;return g==a*a+b*b||g==A*A+B*B?'You added only the two squares. The two red rectangles count too.':g==A*A+A*B+B*B?'You counted one rectangle. There are two.':(a%10&&b%10)?'Not yet. Move the cut to a round number first.':'Not yet. Add all four pieces again.'}
+ if(k==1){const z=arc(q)[1];return q.ask=='P'&&g==z?'That would make them equal. Compare the two wedges: the one at P is narrower.':q.ask=='P'&&g==z*2||q.ask=='O'&&g==z/4?'Right idea, wrong direction. The angle at O is the bigger one.':q.ask=='P'&&g==(360-z)/2?'That is for a P on the other side. Use the angle that faces this P.':'Not yet. Compare the angle at O with the one at P: one is double the other.'}
+ return g==v*2?'That counts both staircases. You need only one.':g==q.n*last(q)/2?'Each column is the first number plus the last, not just the last.':S.t<1?'Not yet. Flip the staircase in, then count the rectangle.':'Not yet. Columns × height, then halve it.'}
+let raf=0;function fly(){cancelAnimationFrame(raf);if(still){S.t=1;d2();save();return}const t0=performance.now(),s=S.t;const f=n=>{const u=cl((n-t0)/1100,0,1);S.t=u==1?1:s+(1-s)*(u<.5?4*u**3:1-(-2*u+2)**3/2);d2();if(u<1)raf=requestAnimationFrame(f);else save()};raf=requestAnimationFrame(f)}
+function drag(h,k,move,key){const v=$('v'+k);let on=0,dx=0;
+ h.addEventListener('pointerdown',e=>{on=1;h.setPointerCapture(e.pointerId);if(k==2)cancelAnimationFrame(raf)});
+ h.addEventListener('pointermove',e=>{if(!on)return;const b=v.getBoundingClientRect();move(e.clientX-b.left,e.clientY-b.top)});
+ for(const x of['pointerup','pointercancel'])h.addEventListener(x,()=>{if(on){on=0;if(k==2&&S.t>.8)S.t=1;ui(k)}});
+ h.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();key(d);ui(k)}})}
+const setCut=v=>{S.cut=cl(Math.round(v),1,cur(0).n-1);$('q0').textContent=ask(0);d0()};
+drag($('cut'),0,(x,y)=>setCut(((x-G0.x)+(y-G0.y))/2/G0.s*cur(0).n),d=>setCut(S.cut+(d>0?1:-1)));
+const gap=(a,b)=>Math.min(mod(a-b),mod(b-a));
+const setPt=(c,v)=>{const o={...S.pt,[c]:mod(Math.round(v))};if(gap(o.a,o.b)<20||gap(o.a,o.p)<14||gap(o.b,o.p)<14)return;if(!S.ok[1]&&Math.abs(arc(o)[1]-arc(S.pt)[1])>.5)return;S.pt=o;d1()};
+for(const c of'abp')drag($('h'+c.toUpperCase()),1,(x,y)=>setPt(c,Math.atan2(y-G1.o[1],x-G1.o[0])*180/Math.PI),d=>(c=='p'||S.ok[1])&&setPt(c,S.pt[c]+d*3));
+drag($('flip'),2,x=>{const t=cl((x-G2.from)/(G2.to-G2.from),0,1);S.t=t>.97?1:t;d2()},d=>{S.t=cl(+(S.t-d*.1).toFixed(2),0,1)});
+$('fl').onclick=()=>{if(S.t==1)S.t=0;fly()};
+for(const k of[0,1,2]){
+ $('t'+k).onclick=e=>{const b=e.target.closest('button');if(b){go(k,+b.dataset.i);$('t'+k).children[S.r[k]].focus()}};
+ $('i'+k).oninput=e=>{S.val[k]=e.target.value;save()};
+ $('s'+k).onclick=()=>S.ok[k]?go(k,(S.r[k]+1)%R[k].length):win(k,1);
+ $('f'+k).onsubmit=e=>{e.preventDefault();const s=$('i'+k).value.replace(/[,°\s]/g,'');if(!s||isNaN(s)){S.msg[k]='Type a number first.';return ui(k)}if(+s==ans(k))win(k,0);else{S.ok[k]=0;S.msg[k]=miss(k,+s);if(k==1&&arc(S.pt)[1]!=arc(cur(1))[1]){const q=cur(1);S.pt={a:q.a,b:q.b,p:q.p}}ui(k)}}}
+const boot=d=>{let o=d?.S;if(!good(o))try{o=JSON.parse(localStorage.getItem('bm1'))}catch{}if(good(o))S=o;[0,1,2].forEach(ui)};
+boot();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));if(hot?.ready)hot.ready(boot);else if(hot?.data)boot(hot.data);
+const ro=new ResizeObserver(()=>D.forEach(f=>f()));[0,1,2].forEach(k=>ro.observe($('v'+k)));
+}</script></body></html>
