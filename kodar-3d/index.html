@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kodar armoured SUV</title>
+<meta name="claude:search" content="Interactive 3D model of the Kodar, an original armoured off-road SUV parked in a farmhouse courtyard. Open the doors, bonnet and trunk, sit inside, start the engine, steer, change paint, leather and time of day, or switch to a green screen for video work. Car configurator, 3D vehicle viewer, armoured 4x4 showroom.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700;800&display=swap">
+<style>
+:root{--bone:#f2efe6;--ink:#1a1d17;--mute:#5a5f52;--line:#d3cfc0;--red:#a32a20}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#c9a98d;color:var(--ink);font:500 15px/1.4 Saira,"Arial Narrow",Arial,sans-serif;overflow:hidden;color-scheme:light}
+#stage{position:fixed;inset:0 0 0 0}#stage canvas{display:block;touch-action:none;cursor:grab;outline:0}#stage canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--red)}
+[hidden]{display:none!important}
+h1{position:fixed;left:24px;top:18px;margin:0;font-size:38px;line-height:1;font-weight:800;color:#fff;text-shadow:0 1px 14px #0008;pointer-events:none}
+h1 small{display:block;font-size:16px;font-weight:600;margin-top:6px}
+#panel{position:fixed;right:16px;top:16px;bottom:16px;width:300px;background:var(--bone);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px #0005}
+#tabs{display:flex;background:var(--ink)}#tabs button{flex:1;border:0;border-radius:0;background:none;color:#cfccc0;font-weight:600;padding:0;min-height:50px}#tabs button[aria-selected=true]{background:var(--bone);color:var(--ink)}
+.body{padding:4px 16px 16px;overflow-y:auto;flex:1}
+h2{font-size:16px;font-weight:700;margin:16px 0 8px;display:flex;justify-content:space-between}h2 span{font-weight:500;color:var(--mute)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.w{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer;line-height:1.15}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sw,.sw[aria-pressed=true]{width:44px;padding:0;background:var(--c);border:3px solid var(--bone);box-shadow:0 0 0 1px var(--line)}.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--red)}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+p{margin:14px 0 0;color:var(--mute)}
+#hide{margin:10px 16px 14px;background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+#show{position:fixed;right:16px;top:16px;display:none;opacity:0;transition:opacity .2s}#show:focus-visible{opacity:1}
+.clean #panel,.clean h1,.clean #tip{display:none}.clean #show{display:block}.clean:hover #show{opacity:.12}.clean #show:hover{opacity:1}
+#tip{position:fixed;left:0;top:0;background:var(--ink);color:#fff;padding:5px 10px;border-radius:4px;pointer-events:none;white-space:nowrap}
+#load{position:fixed;inset:0;background:#2b3128;color:#fff;display:grid;place-content:center;gap:10px;text-align:center;transition:opacity .6s;padding:24px;z-index:5}#load.done{opacity:0;pointer-events:none}#load b{font-size:44px;font-weight:800;line-height:1}
+@media(min-width:861px){#stage{right:0}}
+@media(max-width:860px){#stage{bottom:46%}#panel{left:0;right:0;bottom:0;top:auto;width:auto;height:46%;border-radius:0;box-shadow:none}h1{left:16px;top:14px;font-size:30px}h1 small{font-size:14px}.clean #stage{bottom:0}#hide{margin:8px 16px 10px}}
+@media(min-width:560px) and (max-width:860px){.g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="stage"></div>
+<h1>Kodar<small>Armoured SUV, original concept</small></h1>
+<aside id="panel" aria-label="Controls">
+ <div id="tabs" role="tablist"><button role="tab" id="tab-look" aria-controls="look" aria-selected="true">Explore</button><button role="tab" id="tab-style" aria-controls="style" aria-selected="false">Style</button><button role="tab" id="tab-shoot" aria-controls="shoot" aria-selected="false">Scene</button></div>
+ <div class="body" id="look" role="tabpanel"><h2>Open and close</h2><div class="g" id="parts"></div><h2>Camera</h2><div class="g" id="views"></div><h2>Controls</h2><div class="g" id="systems"></div><h2><label for="steer">Steering</label></h2><input type="range" id="steer" min="-1" max="1" step="0.01" value="0"><p>Tap a door, the bonnet or the trunk to open it. Tap the steering wheel to start the engine.</p></div>
+ <div class="body" id="style" role="tabpanel" hidden><h2>Paint <span id="paintname"></span></h2><div class="w" id="paints"></div><h2>Leather <span id="trimname"></span></h2><div class="w" id="trims"></div></div>
+ <div class="body" id="shoot" role="tabpanel" hidden><h2>Time of day</h2><div class="g" id="moods"></div><h2>Backdrop</h2><div class="g" id="sets"></div><p>For a clean screen recording, pick a camera, turn on Auto orbit, then hide the controls. Press H to bring them back, or move to the top right corner.</p></div>
+ <button id="hide">Hide controls</button>
+</aside>
+<button id="show">Show controls</button><div id="tip" hidden></div>
+<div id="load" role="status"><b>Kodar</b><span id="step">Loading the 3D engine</span></div>
+<script type="module" src="main.js"></script>
+</body></html>
