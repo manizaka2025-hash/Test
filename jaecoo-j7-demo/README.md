@@ -21,3 +21,15 @@ The cabin is right-hand drive. The geometry is an approximation built in code (`
 Music, credit required when you post the film:
 "Living Voyage" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0,
 https://creativecommons.org/licenses/by/4.0/ (edited to fit the picture)
+
+### Five location films
+
+`film/five.js` holds five more one-take films, 44 to 45 seconds each. Open `film/film.html?v=1` to `?v=5`, or render with `V=1 node film/render.js <folder> 60 <worker> <workers>`.
+
+| V | Place | Flight | Music (Kevin MacLeod, CC BY 4.0, credit required) |
+|---|---|---|---|
+| 1 | Coast road | Chase, car driving | Inspired |
+| 2 | City at night | FPV, through the open doors | Super Power Cool Dude |
+| 3 | Snow | Helix from overhead | Impact Lento |
+| 4 | Forest | Low weave, boot to sunroof | Living Voyage |
+| 5 | Salt flat | Slow crane and orbit | Beauty Flow |
