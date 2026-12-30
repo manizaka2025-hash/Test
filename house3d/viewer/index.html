@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>House in 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a two-storey house with a roof stair room, built to scale from its floor plans and front elevation. Orbit, zoom, lift the floors apart, look down into each floor with room names and sizes, and switch between day and evening. Architectural walkaround, dollhouse view, floor plan viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#b9cfdd;color:#1d2322;font:500 16px/1.4 "Hanken Grotesk",system-ui,sans-serif}
+body.dusk{color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+header{position:fixed;left:20px;top:16px;pointer-events:none}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:500;margin:0}
+header p{margin:6px 0 0;font-size:15px}
+#ui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;background:#fff;color:#1d2322;border-radius:14px;padding:8px 14px;box-shadow:0 6px 24px #0003}
+#ui div{display:flex;gap:2px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 13px;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer}
+button:hover{background:#e8ecea}
+button[aria-pressed=true]{background:#3b423f;color:#fff}
+:focus-visible{outline:3px solid #8a2b2e;outline-offset:1px}
+label{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
+input{accent-color:#742327;width:120px;height:44px}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;font-size:13px;line-height:1.2;padding:3px 7px;border-radius:6px;background:#fffffff0;color:#1d2322}
+#tags b{display:block;font-weight:600}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#b9cfdd;color:#1d2322;padding:24px}
+@media(max-width:600px){#ui{gap:0 8px;padding:6px 8px}button{padding:0 10px}input{width:90px}#tags span{font-size:13px;padding:2px 5px}#tags i{display:none}}
+#tags i{font-style:normal}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="3D model of the house. Drag to orbit, scroll or pinch to zoom."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<header><h1>House in 3D</h1><p>37'-6" wide, 30'-0" deep, 32'-0" high</p></header>
+<div id="ui">
+<div role="group" aria-label="Floor" id="floors"></div>
+<div role="group" aria-label="View" id="views"></div>
+<label for="lift">Lift floors <input id="lift" type="range" min="0" max="1" step=".01" value="0"></label>
+<div><button id="dusk" aria-pressed="false">Evening</button></div>
+</div>
+<div id="load"><p id="msg">Loading the house, about 7 MB…</p></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+const $=i=>document.getElementById(i), fail=e=>{console.error(e);$('load').hidden=false;$('load').style.display='';$('msg').textContent='The 3D view could not start in this browser. Try reloading, or open it in Chrome, Edge or Safari.'};
+try{
+const THREE=await import('three'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+const F=.3048, P=(x,y,z)=>new THREE.Vector3(x*F,z*F,-y*F);          // plan feet -> scene metres
+const small=matchMedia('(max-width:700px)').matches, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const r=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,small?1.75:2)); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.toneMapping=THREE.AgXToneMapping;
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(38,1,.2,900), ctl=new OrbitControls(cam,r.domElement);
+ctl.enableDamping=!calm; ctl.maxPolarAngle=1.56; ctl.minDistance=2; ctl.maxDistance=95;
+scene.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;
+const sun=new THREE.DirectionalLight('#fff0d8',3.4); sun.position.copy(P(18+62,14-85,80)); sun.target.position.copy(P(18,14,8)); sun.castShadow=true;
+sun.shadow.mapSize.set(small?2048:4096,small?2048:4096); Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:5,far:75}); sun.shadow.bias=-.0004; sun.shadow.normalBias=.025;
+const hemi=new THREE.HemisphereLight('#cfe2f2','#8d8672',1.1); scene.add(sun,sun.target,hemi);
+// evening lights: downlights under the balcony, soffits and roof, plus a warm lamp in the porch
+const warm=[], G=['1_Ground_floor','2_First_floor','3_Roof_mumty','4_Site'];
+const spot=(g,x,y,z,i,tx,ty)=>{const s=new THREE.SpotLight('#ffbf78',i,9,1.05,.8,1.6);s.position.copy(P(x,y,z));s.target.position.copy(P(tx??x,ty??y,z-8));warm.push([g,s])};
+spot(0,8,-1,10.8,55);spot(0,18,-1,10.8,55);spot(0,28,-1,10.8,55);spot(1,19.5,-1.1,20.8,45);spot(1,27.5,-1.1,20.8,45);spot(2,6.5,-.5,30.8,45);spot(2,13.8,6,30.8,45);spot(1,35.7,-.5,19.3,30);spot(1,38.6,18,20.8,40);spot(0,38.6,18,10.8,40);
+const pt=new THREE.PointLight('#ffc98a',22,9,1.7);pt.position.copy(P(8,6,9.5));warm.push([0,pt]);
+
+const bin=atob((await import('./house.js')).default), buf=Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer;
+const g=await new GLTFLoader().parseAsync(buf,''); scene.add(g.scene);
+const L=G.map(k=>g.scene.getObjectByName(k)); let lamp,glass;
+g.scene.traverse(o=>{ if(!o.isMesh)return; const m=o.material; o.castShadow=!/Glass|Lamp/.test(m.name); o.receiveShadow=true;
+  if(m.map)m.map.anisotropy=8; if(m.name=='Lamp')lamp=m; if(m.name=='Glass_amber'){glass=m;m.depthWrite=false} if(/^Leaf/.test(m.name))m.side=THREE.DoubleSide; });
+for(const [i,l] of warm){L[i].add(l); if(l.target)L[i].add(l.target)}
+
+const rooms=[[ // name, size, x, y (feet on the plan)
+ ['Drawing',`11'-6" x 11'-4½"`,6.5,18.5],['Bath',`6'-6" x 4'-6"`,4,27],['Open',`4'-7½" x 4'-6"`,9.9,27],['Bed room',`11'-6" x 11'-6"`,18.7,23],['Dress',`4'-1½" x 5'-0"`,27.3,26.8],['Bath',`7'-0" x 5'-0"`,33.2,26.8],['Bed room',`11'-6" x 13'-0"`,31,17],['T.V lounge',`11'-6" x 16'-3"`,18.7,9.5],['Kitchen',`6'-7½" x 9'-9"`,28.4,5.6],['Bath',`4'-6" x 7'-0"`,34.5,7],['Open',`4'-6" x 2'-4½"`,34.5,1.9],['Car porch',`11'-6" x 12'-3"`,8,7]]];
+rooms.push([...rooms[0].slice(0,7),['T.V lounge',`11'-6" x 10'-3"`,18.7,11.8],['Prayer',`6'-7½" x 3'-9"`,28.5,8.6],['Kitchen',`8'-0" x 5'-7½"`,17,3.5],['Kitchen',`10'-6" x 5'-7½"`,26.6,3.5],...rooms[0].slice(9,11),['Terrace',`11'-6" x 11'-6"`,8,7]],[['Mumty',`11'-6" x 11'-6"`,6.5,6.5]]);
+const tags=[]; rooms.forEach((a,f)=>a.forEach(([t,s,x,y])=>{const e=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');b.textContent=t;i.textContent=s;e.append(b,i);$('tags').append(e);tags.push({e,f,p:P(x,y,[9.5,21,34][f])})}));
+
+const V={Front:[[46,-49,4.5],[17,8,13.5]],Side:[[92,2,13],[18,14,13]],Above:[[60,-44,56],[18,13,8]],Top:[[18.75,4,84],[18.75,13.5,8]]};
+let floor=3,view='Front',go=null,lift=0,dusk=false,dirty=60;
+const fit=()=>Math.max(1.3,1.45/cam.aspect)*(1+lift*.4);
+function fly(k,now){view=k; const [a,b]=V[k],t=P(b[0],b[1],b[2]+lift*13),p=P(...a).sub(t).multiplyScalar(fit()).add(t); if(p.y<.7)p.y=.7;
+  if(now||calm){cam.position.copy(p);ctl.target.copy(t);go=null}else go={p,t,p0:cam.position.clone(),t0:ctl.target.clone(),s:performance.now()}; draw(); dirty=90}
+function setFloor(f){floor=f; L[1].visible=f>=1; L[2].visible=f>=2; draw(); dirty=60}
+function draw(){for(const b of $('floors').children)b.setAttribute('aria-pressed',b.v==floor);for(const b of $('views').children)b.setAttribute('aria-pressed',b.textContent==view)}
+const btn=(p,t,v,f)=>{const b=document.createElement('button');b.id=(p+'-'+t).toLowerCase().replace(/ /g,'-');b.textContent=t;b.v=v;b.onclick=f;$(p).append(b)};
+btn('floors','Whole house',3,()=>{setFloor(3);fly('Front')});btn('floors','First floor',1,()=>{setFloor(1);fly('Top')});btn('floors','Ground floor',0,()=>{setFloor(0);fly('Top')});
+for(const k in V)btn('views',k,k,()=>fly(k));
+ctl.addEventListener('start',()=>{go=null;view='';draw()}); ctl.addEventListener('change',()=>dirty=Math.max(dirty,3));
+$('lift').oninput=e=>{lift=+e.target.value;L[1].position.y=lift*4.2;L[2].position.y=lift*8.4;if(view)fly(view,true);dirty=5};
+const sky=(a,b)=>{const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d'),q=x.createLinearGradient(0,0,0,256);q.addColorStop(0,a);q.addColorStop(1,b);x.fillStyle=q;x.fillRect(0,0,2,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}, SD=sky('#6fa3cc','#dbe7ea'), SN=sky('#1f2a4a','#c98f86');
+function mood(d){dusk=d;document.body.classList.toggle('dusk',d);$('dusk').setAttribute('aria-pressed',d);
+  scene.background=d?SN:SD; scene.fog=new THREE.Fog(d?'#8d6f7c':'#d3e0e4',60,260);
+  sun.intensity=d?.25:3.4; sun.color.set(d?'#8fa6e0':'#fff0d8'); hemi.intensity=d?.35:1.1; hemi.color.set(d?'#6d7fb8':'#cfe2f2'); scene.environmentIntensity=d?.12:.45; r.toneMappingExposure=d?1.15:1.05;
+  for(const [,l] of warm)l.visible=d; lamp.emissiveIntensity=d?9:2; glass.emissive.set('#ffae55'); glass.emissiveIntensity=d?.75:.08; dirty=5}
+$('dusk').onclick=()=>mood(!dusk);
+let W,H; const size=()=>{W=innerWidth;H=innerHeight;r.setSize(W,H,false);cam.aspect=W/H;
+  const b=$('ui').offsetHeight+16; cam.setViewOffset(W,H+b,0,b*.75,W,H); cam.updateProjectionMatrix(); if(view)fly(view,true);dirty=5};
+const ro=new ResizeObserver(size); ro.observe(document.body);
+const v=new THREE.Vector3();
+function label(){const top=cam.position.y-ctl.target.y>.62*cam.position.distanceTo(ctl.target); const used=[];
+  for(const t of tags){const on=floor<3&&t.f==floor&&top&&lift<.02; if(on){v.copy(t.p).project(cam);const x=(v.x+1)/2*W,y=(1-v.y)/2*H,w=t.e.offsetWidth||60,h=t.e.offsetHeight||34,q=[x-w/2,y-h/2,x+w/2,y+h/2];
+    const hit=used.some(u=>q[0]<u[2]&&q[2]>u[0]&&q[1]<u[3]&&q[3]>u[1]);if(!hit)used.push(q);
+    t.e.style.transform=`translate(${q[0]}px,${q[1]}px)`;t.e.style.visibility=hit?'hidden':'visible'}else t.e.style.visibility='hidden'}}
+function tick(){requestAnimationFrame(tick);
+  if(go){let k=Math.min(1,(performance.now()-go.s)/1100);k=k<.5?4*k**3:1-((-2*k+2)**3)/2;cam.position.lerpVectors(go.p0,go.p,k);ctl.target.lerpVectors(go.t0,go.t,k);if(k==1)go=null;dirty=5}
+  ctl.update(); if(cam.position.y<.1)cam.position.y=.1;
+  if(dirty>0){dirty--;r.render(scene,cam);label()}}
+mood(false);setFloor(3);size();fly('Front',true);tick();$('load').style.display='none';
+document.fonts?.ready.then(()=>dirty=5);
+}catch(e){fail(e)}
+</script></body></html>
