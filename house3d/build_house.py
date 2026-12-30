@@ -2,7 +2,7 @@
    x = left to right along the front, y = 0 at the front wall to 30 at the back, z = 0 at ground finished floor.
    Run:  python build_house.py            -> house.blend, house.glb
 """
-import bpy, math, random, os
+import bpy, math, random, os, json
 import numpy as np
 from mathutils import Vector
 
@@ -115,11 +115,12 @@ def link(name, verts, faces, fmats, c, origin=(0, 0, 0), smooth=False):
     ob = bpy.data.objects.new(name, me); ob.location = o*FT; col(c).objects.link(ob); return ob
 
 BF = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+COLL = {'shells': [], 'boxes': [], 'treads': []}     # plan-space collision data for the walk mode (collide.json)
 class Batch:
     """collects boxes / prisms and joins them into one object"""
-    def __init__(s): s.v, s.f, s.m = [], [], []
+    def __init__(s): s.v, s.f, s.m, s.b = [], [], [], []
     def box(s, x0, x1, y0, y1, z0, z1, m):
-        x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1)); k = len(s.v)
+        x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1)); k = len(s.v); s.b.append([round(q, 3) for q in (x0, x1, y0, y1, z0, z1)])
         s.v += [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         s.f += [tuple(i+k for i in q) for q in BF]; s.m += [m]*6; return s
     def prism(s, poly, zb, zt, m):
@@ -138,6 +139,7 @@ class Batch:
         s.f += [tuple(k+i for i in reversed(range(n))), tuple(k+n+i for i in range(n))]; s.m += [m]*(n+2); return s
     def done(s, name, c, bevel=0, origin=(0, 0, 0)):
         o = link(name, s.v, s.f, s.m, c, origin)
+        if not any(k in name for k in ('_D_', 'slate', 'discs', 'soffit', 'Site_ground', 'Site_road')): COLL['boxes'] += s.b
         if bevel:
             b = o.modifiers.new('Bevel', 'BEVEL'); b.width = bevel*FT; b.segments = 2; b.limit_method = 'ANGLE'
             for p in o.data.polygons: p.use_smooth = True
@@ -151,6 +153,7 @@ def solid(name, ops, classify, c):
     for o in ops:
         sl = tuple(slice(int(np.searchsorted(ax[a], round(o[1+2*a], 4))), int(np.searchsorted(ax[a], round(o[2+2*a], 4)))) for a in range(3))
         S[sl] = o[0]
+    COLL['shells'].append([[int(o[0]), *map(float, o[1:])] for o in ops])
     P = np.pad(S, 1); vid, V, F, M = {}, [], [], []
     def vert(i, j, k):
         if (i, j, k) not in vid: vid[i, j, k] = len(V); V.append((float(ax[0][i]), float(ax[1][j]), float(ax[2][k])))
@@ -245,7 +248,7 @@ b.done('RF_Coping', L2)
 
 b = Batch()     # mumty roof: 1'-3" fascia, 1'-6" overhang right and back, 9" fin on the left
 b.box(0, 14.5, -.75, 14.5, C2, C2+1.25, C); b.done('RF_Mumty_roof', L2)
-Batch().box(.02, 14.45, -.7, -.001, C2-.04, C2, 'White_trim').box(13.001, 14.45, -.001, 14.45, C2-.04, C2, 'White_trim').box(.02, 13.001, 13.001, 14.45, C2-.04, C2, 'White_trim').done('RF_Mumty_soffit', L2)
+Batch().box(.02, 14.45, -.7, -.001, C2-.04, C2, 'White_trim').box(13.001, 14.45, -.001, 14.45, C2-.04, C2, 'White_trim').box(.02, 13.001, 13.001, 14.45, C2-.04, C2, 'White_trim').box(.75, 12.25, .75, 12.25, C2-.04, C2, 'Ceiling').done('RF_Mumty_soffit', L2)
 Batch().box(0, .62, -.75, 0, SF, C2, C).box(.62, .75, -.72, 0, SF, C2-.04, 'White_trim').done('RF_Fin', L2)
 Batch().box(0, .62, -.75, 0, FF, SF, C).box(.62, .75, -.72, 0, FF, SF, 'White_trim').done('FF_Fin', L1)
 
@@ -293,6 +296,11 @@ def window(name, c, axis, a0, a1, z0, z1, face, sign, panes=2, trim=True, depth=
     bx(b, a0, a0+g, i0, i1, z0, z1, m); bx(b, a1-g, a1, i0, i1, z0, z1, m); bx(b, a0+g, a1-g, i0, i1, z0, z0+g, m); bx(b, a0+g, a1-g, i0, i1, z1-g, z1, m)
     for i in range(1, panes): a = a0+(a1-a0)*i/panes; bx(b, a-.07, a+.07, i0, i1, z0+g, z1-g, m)
     b.done(name, c)
+    if trim == 'open':      # full-height terrace unit: the middle pane slides, it is the only way onto the balcony
+        w3 = (a1-a0)/3
+        b = Batch(); bx(b, a0+g, a0+w3, i0+.07, i0+.1, z0+g, z1-g, 'Glass_amber'); bx(b, a1-w3, a1-g, i0+.07, i0+.1, z0+g, z1-g, 'Glass_amber'); b.done(name+'_glass', c)
+        b = Batch(); bx(b, a0+w3+.07, a1-w3-.07, i0+.01, i0+.05, z0+g, z1-g, 'Glass_amber'); b.done('FF_D_terrace_slide', c)
+        return
     b = Batch(); bx(b, a0+g, a1-g, i0+.07, i0+.1, z0+g, z1-g, 'Glass_amber'); b.done(name+'_glass', c)
 window('GF_W_lounge', L0, 'x', 16.25, 21.25, 2, 8, 0, -1); window('GF_W_kitchen', L0, 'x', 26.6, 30.6, 3.5, 8, 0, -1)
 window('FF_W_kitchen1', L1, 'x', 16.4, 20.4, FF+3.5, FF+8, 0, -1); window('FF_W_kitchen2', L1, 'x', 26.4, 30.4, FF+3.5, FF+8, 0, -1)
@@ -342,6 +350,7 @@ def stair(name, c, z0, z1):
     for i, (poly, e) in enumerate(tr):
         top = z0+r*(i+1)
         b.prism(poly, [max(z0, top-.45-r+r*q/2) for q in e], top, 'Stair_marble')
+        COLL['treads'].append([[list(p) for p in poly], top-.45-r, top])
     b.done(name, c)
     b = Batch(); up = Vector((0, 0, 2.8))       # inner handrail
     pts = [Vector((4.15, 8.75-.75*i-.35, z0+r*(4+i))) for i in range(6)] + [Vector((4.25+.75*i+.35, 4.15, z0+r*(13+i))) for i in range(4)]
@@ -404,9 +413,9 @@ for c, n, f in ((L0, 'GF', GF), (L1, 'FF', FF)):
     bed(c, n+'_bed1', 15, 29.2, f, fab='Fabric_blue' if not f else 'Fabric_rust'); bed(c, n+'_bed2', 29.6, 23.8, f, w=5, fab='Fabric_grey')
     b = Batch(); wardrobe(b, 25.27, 27, 18.4, 23.85, f, 'y'); wardrobe(b, 25.3, 29.35, 24.27, 25.9, f, 'x'); b.done(n+'_wardrobes', c)
     b = Batch(); bath(b, 5, 28.8, (0, -1), 1.75, 28.3, f); bath(b, 35.9, 27.0, (-1, 0), 33.6, 25.1, f); bath(b, 36.3, 6.4, (-1, 0), 33.2, 4.4, f); b.done(n+'_bath_fixtures', c, .04)
-    b = Batch(); b.box(3.2, 9.6, 15.4, 21.4, f+.005, f+.05, 'Rug').done(n+'_drawing_rug', c)
-    sofa(c, n+'_drawing_sofa', .9, 3.7, 15, 22, f, 'w', 'Fabric_grey'); sofa(c, n+'_drawing_sofa2', 4.6, 8.0, 21.4, 24.2, f, 'n', 'Fabric_grey')
-    Batch().box(5, 7.4, 16.6, 19.8, f+1.2, f+1.35, 'Furn_wood').box(5.2, 5.4, 16.8, 17, f+.05, f+1.2, 'Furn_wood').box(7, 7.2, 16.8, 17, f+.05, f+1.2, 'Furn_wood').box(5.2, 5.4, 19.4, 19.6, f+.05, f+1.2, 'Furn_wood').box(7, 7.2, 19.4, 19.6, f+.05, f+1.2, 'Furn_wood').done(n+'_drawing_table', c, .02)
+    b = Batch(); b.box(3.2, 9.6, 13.8, 19.8, f+.005, f+.05, 'Rug').done(n+'_drawing_rug', c)
+    sofa(c, n+'_drawing_sofa', .9, 3.7, 13.4, 20, f, 'w', 'Fabric_grey'); sofa(c, n+'_drawing_sofa2', 8, 11.4, 21.4, 24.2, f, 'n', 'Fabric_grey')
+    Batch().box(5, 7.4, 15.2, 18.4, f+1.2, f+1.35, 'Furn_wood').box(5.2, 5.4, 15.4, 15.6, f+.05, f+1.2, 'Furn_wood').box(7, 7.2, 15.4, 15.6, f+.05, f+1.2, 'Furn_wood').box(5.2, 5.4, 18, 18.2, f+.05, f+1.2, 'Furn_wood').box(7, 7.2, 18, 18.2, f+.05, f+1.2, 'Furn_wood').done(n+'_drawing_table', c, .02)
     y0, y1 = (2.2, 6.9) if not f else (11.9, 16.6)
     if not f:
         sofa(c, n+'_lounge_sofa', 13.15, 15.9, 1.2, 7.3, f, 'w', 'Fabric_rust')
@@ -468,7 +477,7 @@ def room(x, y, z, w, s=3):
     ob = bpy.data.objects.new('Room_light', l); ob.location = Vector((x, y, z-.15))*FT; col(LIGHTS).objects.link(ob)
 for zc in (C0, C1):
     for x, y in ((6.5, 18.5), (18.7, 23.5), (31, 17), (34.5, 7), (4, 27), (33, 26.8), (18.7, 11)): room(x, y, zc, 45)
-room(18.7, 4, C0, 60); room(28.5, 5, C0, 60); room(17, 3.6, C1, 55); room(26.5, 3.6, C1, 55); room(8.5, 7, C1, 60); room(8, 8, C2, 60)
+room(18.7, 4, C0, 60); room(28.5, 8.6, C1, 35, 1.5); room(28.5, 5, C0, 60); room(17, 3.6, C1, 55); room(26.5, 3.6, C1, 55); room(8.5, 7, C1, 60); room(8, 8, C2, 60)
 
 sun = bpy.data.lights.new('Sun', 'SUN'); sun.angle = math.radians(1.2); so = bpy.data.objects.new('Sun', sun); col(LIGHTS).objects.link(so)
 so.rotation_euler = Vector((-.62, .85, -.8)).to_track_quat('-Z', 'Y').to_euler()
@@ -517,4 +526,5 @@ if __name__ == '__main__':
         bpy.data.objects[n].select_set(True)
         for ob in col(n).objects: ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'house.glb'), use_selection=True, export_apply=True, export_animations=False, export_cameras=False, export_lights=False)
+    json.dump(COLL, open(os.path.join(OUT, 'collide.json'), 'w'), separators=(',', ':'))
     print('polys', sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'), 'objects', len(bpy.data.objects))
