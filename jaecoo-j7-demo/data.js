@@ -1,0 +1,77 @@
+// Everything a client can read lives here. Edit numbers for your market, then reload.
+// Rival figures: UK plug-in versions, collected December 2026. Check before you present.
+const CARS = ['Jaecoo J7', 'MG HS', 'BYD Seal U'];
+
+// win: 'lead' = J7 beats both rivals (solid green), 'part' = beats one (pale green), 'trail' = rivals ahead (never green)
+const METRICS = [
+  {id:'dc', win:'lead', name:'Rapid charging', unit:'kW DC', v:[40,0,18], t:['40','AC only','18'], parts:['port','pdu','battery'], say:'30 to 80% in about 20 minutes'},
+  {id:'range', win:'lead', name:'Combined range', unit:'miles', v:[745,670,671], parts:['engine','tank'], say:'75 miles or so further on a full tank and charge'},
+  {id:'assist', win:'lead', name:'Euro NCAP safety assist', unit:'%', v:[80,74,77], parts:['adas'], say:'Highest driver-assistance score of the three'},
+  {id:'warranty', win:'lead', name:'Warranty mileage', unit:'miles', v:[100000,80000,93750], t:['100,000 / 7 yr','80,000 / 7 yr','93,750 / 6 yr'], parts:[], say:'Covers the whole car, so no single part is tinted'},
+  {id:'sprint', win:'part', name:'0 to 62 mph', unit:'s, shorter is better', low:1, v:[8.5,6.8,8.9], parts:['dht'], say:'Quicker than the BYD, slower than the MG'},
+  {id:'ev', win:'trail', name:'Electric range', unit:'miles WLTP', v:[56,75,78], parts:[]},
+  {id:'power', win:'trail', name:'System power', unit:'PS', v:[204,299,217], parts:[]},
+  {id:'boot', win:'trail', name:'Boot, seats up', unit:'litres', v:[412,507,425], parts:[]},
+  {id:'adult', win:'trail', name:'Euro NCAP adult occupant', unit:'%', v:[81,90,90], parts:[]},
+];
+
+const SOURCES = [
+  ['Jaecoo J7 SHS spec sheet','https://www.jaecoo.co.za/specsheet/jaecoo-j7-shs-specsheet.pdf'],
+  ['Regit, Jaecoo 7 SHS','https://regit.cars/car-reviews/jaecoo-7-shs-phev-73403'],
+  ['GetCarNews, Jaecoo 7','https://getcarnews.com/models/jaecoo-7/'],
+  ['Euro NCAP, Jaecoo 7 PHEV','https://www.euroncap.com/assessments/jaecoo/7-phev/1097/'],
+  ['MG UK, HS PHEV','https://www.mg.co.uk/model/hs-phev'],
+  ['Euro NCAP, MG HS','https://www.euroncap.com/assessments/mg/hs/1061/'],
+  ['BYD UK, Seal U DM-i','https://www.byd.com/uk/hybrid-cars/seal-u-dm-i'],
+  ['Autocar, Seal U DM-i','https://www.autocar.co.uk/car-review/byd/seal-u-dm-i/specs'],
+  ['Euro NCAP, BYD Seal U','https://www.euroncap.com/en/results/byd/seal-u/50187'],
+  ['Auto Express PHEV mega test','https://www.autoexpress.co.uk/features/368152/chinese-hybrid-megatest-truth-about-phev-range-and-efficiency'],
+];
+
+// id: [name, system, description, [x,y,z] explode offset in metres, start 0..1]
+const PARTS = {
+  hood:['Bonnet','Body','Clamshell-style panel that closes over the engine and hybrid drive.',[.8,2.05,0],0],
+  roof:['Roof panel','Body','Roof skin with rails, side cantrails and shark-fin antenna.',[0,2.6,0],0],
+  pano:['Panoramic glass roof','Body','Tinted glass panel set into the roof skin.',[0,3.05,0],0],
+  windscreen:['Windscreen and pillar trim','Body','Laminated screen with gloss black pillar covers. The forward camera looks through its top edge.',[1.0,2.45,0],.05],
+  fbumper:['Front bumper','Body','Nose cover with the lower intake and silver skid trim.',[1.75,1.15,0],.05],
+  grille:['Vertical-slat grille','Body','The J7 signature: a wide upright grille with vertical bars.',[2.45,1.15,0],.05],
+  headlamps:['LED headlamps','Body','Slim running light on top, stacked main lamps below.',[2.15,1.45,0],.08],
+  fendR:['Front wing, right','Body','Outer panel over the front wheel.',[.75,1.2,1.25],.08],
+  fendL:['Front wing, left','Body','Outer panel over the front wheel, with the charging flap area behind it.',[.75,1.2,-1.25],.08],
+  doorFR:['Front door, right','Body','Outer skin, glass, mirror, trim card and flush handle.',[.2,1.2,1.65],.1],
+  doorFL:['Front door, left','Body','Outer skin, glass, mirror, trim card and flush handle.',[.2,1.2,-1.65],.1],
+  doorRR:['Rear door, right','Body','Outer skin, glass, trim card and flush handle.',[-.25,1.2,1.65],.12],
+  doorRL:['Rear door, left','Body','Outer skin, glass, trim card and flush handle.',[-.25,1.2,-1.65],.12],
+  quarters:['Rear quarter panels','Body','Outer skin from the rear doors to the tail, with quarter glass.',[-.95,1.2,0],.14,1.1],
+  tailgate:['Tailgate','Body','Powered tailgate with rear screen, spoiler and wiper.',[-1.75,1.55,0],.05],
+  taillamps:['LED tail lamps','Body','Full-width light bar with stacked end clusters.',[-2.3,1.4,0],.08],
+  rbumper:['Rear bumper','Body','Tail cover with parking sensors and silver skid trim.',[-1.8,.85,0],.08],
+  cladding:['Arch and sill cladding','Body','Black protective trim along the arches and sills.',[0,.5,0],.1,1.35],
+  biw:['Body structure','Structure','The welded cage: rails, pillars, roof bows, floor and strut towers. Jaecoo quotes 80% high-strength steel and 25,000 Nm/deg stiffness.',[0,1.2,0],.3],
+  adas:['Driver-assistance sensors','Electronics','Front radar, windscreen camera, corner radars, surround cameras and parking sensors.',[.35,1.95,0],.3],
+  dash:['Dashboard','Cabin','Dash structure, vents, driver display and a 14.8-inch portrait touchscreen.',[.35,2.0,0],.2],
+  steering:['Steering wheel and column','Cabin','Wheel, airbag module, stalks and collapsible column.',[-.05,2.25,0],.2],
+  seatsF:['Front seats','Cabin','Frames, cushions, bolsters and head restraints.',[0,2.0,0],.2],
+  seatsR:['Rear bench','Cabin','60:40 split bench with three head restraints.',[-.35,2.0,0],.2],
+  console:['Centre console','Cabin','Bridge console with cup holders, armrest and phone tray.',[0,1.85,0],.22],
+  hvac:['Climate unit','Cabin','Blower, evaporator housing and ducts behind the dash.',[.75,1.95,0],.24],
+  carpet:['Floor and boot trim','Cabin','Moulded carpet and 412-litre boot tray.',[0,1.62,0],.24],
+  engine:['1.5 TGDI engine','Powertrain','Turbocharged four-cylinder built for hybrid use. Jaecoo quotes 44.5% peak thermal efficiency.',[1.35,.35,-.15],.42],
+  dht:['Hybrid transmission and motors','Powertrain','Dedicated hybrid gearbox with a drive motor and a generator. The drive motor is rated at 150 kW and 310 Nm.',[1.35,.35,.75],.42],
+  turbo:['Turbo and exhaust manifold','Powertrain','Turbine, compressor and manifold on the engine face.',[1.0,.95,-.15],.44],
+  intake:['Intake and air filter','Powertrain','Filter box, duct and four intake runners.',[1.6,1.15,-.15],.44],
+  radiator:['Cooling pack','Powertrain','Radiator, condenser and twin electric fans.',[2.3,.3,0],.4],
+  battery:['18.3 kWh traction battery','Powertrain','LFP pack under the floor: modules, cooling plate, tray and lid.',[-.1,.62,0],.46],
+  pdu:['Charger and power electronics','Powertrain','Inverter, on-board charger and DC-DC converter in one finned case.',[1.35,1.05,.55],.44],
+  port:['Charging port','Powertrain','Combined AC and rapid DC inlet, with its orange high-voltage cable.',[-.55,1.2,1.75],.4],
+  hv:['High-voltage cables','Powertrain','Shielded orange cables from battery to inverter.',[0,.95,0],.46],
+  tank:['Fuel tank','Powertrain','Tank, pump module and filler neck, ahead of the rear axle.',[-.55,.62,0],.46],
+  exhaust:['Exhaust system','Powertrain','Catalyst, centre pipe, silencer and tailpipe.',[-.3,.18,-.35],.5],
+  fsub:['Front subframe and arms','Chassis','Cradle, lower arms, anti-roll bar and steering rack.',[.25,.12,0],.55],
+  fstrut:['Front MacPherson struts','Chassis','Damper and coil spring in one unit on each side.',[.25,.62,0],.52,.35],
+  rsub:['Rear multi-link axle','Chassis','Subframe with separate links that control each wheel.',[-.3,.12,0],.55],
+  rstrut:['Rear springs and dampers','Chassis','Coil springs with separate dampers.',[-.3,.62,0],.52,.35],
+  brakes:['Disc brakes','Chassis','Vented front and solid rear discs with calipers and hubs.',[0,.05,0],.58,.5],
+  wheels:['Wheels and tyres','Chassis','19-inch alloys with road tyres, shown with tread blocks.',[0,0,0],.5,1.05],
+};
