@@ -10,7 +10,7 @@
 <p id="load">Building the car…</p>
 <header class="ui"><h1>Jaecoo J7</h1><p id="sub">Plug-in hybrid, <span id="cnt">47</span> components. Pull the slider to take it apart, or open a door and sit inside.</p></header>
 <nav class="ui" id="tools" aria-label="Display">
-  <button id="bOpen" aria-pressed="false" aria-controls="open">Doors</button><button id="bSit" aria-pressed="false" aria-controls="sit">Sit inside</button><button id="bLabels" aria-pressed="true">Labels</button><button id="bSpin" aria-pressed="false">Turntable</button><button id="bParts" aria-pressed="false" aria-controls="panel">Parts</button><button id="bLook" aria-pressed="false" aria-controls="look">Look</button><button id="bClean">Hide controls</button>
+  <button id="bOpen" aria-pressed="false" aria-controls="open">Open</button><button id="bSit" aria-pressed="false" aria-controls="sit">Sit inside</button><button id="bLabels" aria-pressed="true">Labels</button><button id="bSpin" aria-pressed="false">Turntable</button><button id="bParts" aria-pressed="false" aria-controls="panel">Parts</button><button id="bLook" aria-pressed="false" aria-controls="look">Look</button><button id="bClean">Hide controls</button>
 </nav>
 <div class="ui pop" id="open" hidden><h2>Open and close</h2><div id="opens"></div><div class="row"><button id="bAllOpen">Open all</button><button id="bAllShut">Close all</button></div></div>
 <div class="ui pop" id="sit" hidden><h2>Pick a seat</h2><p>Front of the car is at the top.</p><div class="map"></div></div>
@@ -32,7 +32,7 @@
   <div id="sys" class="row" role="group" aria-label="Show system"></div>
   <button id="bMask" role="switch" aria-checked="false"><i></i>Green mask <b id="mState">off</b></button>
 </footer>
-<div class="ui" id="pov" hidden><div class="map"></div><div class="row"><button id="bAhead">Look ahead</button><button id="bOut">Get out</button></div></div>
+<div class="ui" id="pov" hidden><div class="map"></div><div class="row"><button id="bRoof">Open roof</button><button id="bAhead">Look ahead</button><button id="bOut">Get out</button></div></div>
 <button id="bShow" hidden>Show controls</button>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
 <script src="data.js"></script><script src="car.js"></script><script src="app.js"></script>

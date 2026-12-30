@@ -271,7 +271,7 @@ function buildCar(M,TEX){
       r.add(tube([[-.02,1.625,s*.615],[-.12,1.668,s*.612],[-.7,1.672,s*.61],[-1.3,1.632,s*.60],[-1.4,1.585,s*.6]],.013,50),'silver')}
     for(const x of[-.507,-1.33])r.add(beam([[x,x<-1?1.53:1.575,-.55],[x,x<-1?1.60:1.622,0],[x,x<-1?1.53:1.575,.55]],.05,.018),'steelDark');
     r.add(at(rbox(.17,.07,.03,.013),-1.5,1.615,0,0,0,.28),'gloss').add(at(rbox(.14,.02,.05,.008),-1.5,1.602,0,0,0,.06),'gloss').done() }
-  part('pano').pan(roofMap,[[.18,-.49],[.18,.49],[-.5,.49],[-.5,-.49]],'panoglass',{lift:.007,t:.004}).pan(roofMap,[[-.515,-.49],[-.515,.49],[-1.29,.49],[-1.29,-.49]],'panoglass',{lift:.007,t:.004}).done();
+  part('pano').on('T').pan(roofMap,[[.18,-.49],[.18,.49],[-.5,.49],[-.5,-.49]],'panoglass',{lift:.007,t:.004}).on('C').pan(roofMap,[[-.515,-.49],[-.515,.49],[-1.29,.49],[-1.29,-.49]],'panoglass',{lift:.007,t:.004}).done();
   { const w=part('windscreen'),a=[1.06,1.15,1.25,1.35,1.45,1.55,1.598];
     w.pan(cabin,[...a.map(y=>[-.75,y]),...a.slice().reverse().map(y=>[.75,y])],'glass',{t:.006});
     for(const k of[1,-1])w.pan(cabin,[...a.map(y=>[k*.757,Math.min(y,1.57)]),...a.slice().reverse().map(y=>[k*.878,Math.min(y,1.57)])].filter((q,i,l)=>!i||q[1]!==l[i-1][1]||q[0]!==l[i-1][0]),'gloss',{t:.012,gap:0});

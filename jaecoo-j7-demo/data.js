@@ -32,7 +32,7 @@ const SOURCES = [
 const PARTS = {
   hood:['Bonnet','Body','Clamshell-style panel that closes over the engine and hybrid drive.',[.8,2.05,0],0],
   roof:['Roof panel','Body','Roof skin with rails, side cantrails and shark-fin antenna.',[0,2.6,0],0],
-  pano:['Panoramic glass roof','Body','Tinted glass panel set into the roof skin.',[0,3.05,0],0],
+  pano:['Panoramic glass roof','Body','Two tinted panes. The front one slides back over the rear one.',[0,3.05,0],0],
   windscreen:['Windscreen and pillar trim','Body','Laminated screen with gloss black pillar covers. The forward camera looks through its top edge.',[1.0,2.45,0],.05],
   fbumper:['Front bumper','Body','Nose cover with the lower intake and silver skid trim.',[1.75,1.15,0],.05],
   grille:['Vertical-slat grille','Body','The J7 signature: a wide upright grille with vertical bars.',[2.45,1.15,0],.05],

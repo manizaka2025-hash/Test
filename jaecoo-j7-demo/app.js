@@ -64,17 +64,18 @@ let e=0,eT=0,mask=false,sys='All',sel=null,hover=null,metric=null,labels=true,di
 const st={mask:false};
 
 /* hinged panels: pivot, axis, angle when fully open */
-const HX={fr:['Front right door',V(.82,0,.90),V(0,1,0),1.13],fl:['Front left door',V(.82,0,-.90),V(0,1,0),-1.13],rr:['Rear right door',V(-.35,0,.90),V(0,1,0),1.13],rl:['Rear left door',V(-.35,0,-.90),V(0,1,0),-1.13],bonnet:['Bonnet',V(1.0,1.05,0),V(0,0,1),.86],boot:['Boot',V(-1.70,1.52,0),V(0,0,1),-1.36]};
-const HP={doorFR:'fr',doorFL:'fl',doorRR:'rr',doorRL:'rl',hood:'bonnet',tailgate:'boot'},MOVE=[...Object.entries(HP).map(([p,k])=>[p,'*',k]),['taillamps','C','boot'],['adas','R','fr'],['adas','L','fl'],['adas','T','boot']];
+const HX={fr:['Front right door',V(.82,0,.90),V(0,1,0),1.13],fl:['Front left door',V(.82,0,-.90),V(0,1,0),-1.13],rr:['Rear right door',V(-.35,0,.90),V(0,1,0),1.13],rl:['Rear left door',V(-.35,0,-.90),V(0,1,0),-1.13],bonnet:['Bonnet',V(1.0,1.05,0),V(0,0,1),.86],boot:['Boot',V(-1.70,1.52,0),V(0,0,1),-1.36],roof:['Sunroof',V(-.16,1.65,0),V(0,0,1),.037]};
+const SLIDE=k=>V(-.675*smooth((k-.12)/.88),.034*smooth(k*5)-.021*smooth(k),0); // glass lifts, then runs back over the rear pane
+const HP={doorFR:'fr',doorFL:'fl',doorRR:'rr',doorRL:'rl',hood:'bonnet',tailgate:'boot',pano:'roof'},MOVE=[['pano','T','roof'],...Object.entries(HP).filter(([p])=>p!=='pano').map(([p,k])=>[p,'*',k]),['taillamps','C','boot'],['adas','R','fr'],['adas','L','fl'],['adas','T','boot']];
 const open={},openT={};for(const k in HX)open[k]=openT[k]=0;
 const hq=new THREE.Quaternion(),hv=V();
 const struts=[['bonnet',V(1.20,.95,.68),V(1.62,1.0,.64)],['boot',V(-1.80,1.22,.60),V(-2.0,1.18,.56)]].flatMap(([k,a,b])=>[1,-1].map(z=>{const g=new THREE.Group(),rod=new THREE.Mesh(cyl(.006,1),M.chrome),tubeM=new THREE.Mesh(cyl(.011,1),M.black);rod.geometry.translate(0,.5,0);tubeM.geometry.translate(0,.5,0);g.add(rod,tubeM);S.add(g);return {k,g,rod,tubeM,a:V(a.x,a.y,a.z*z),b:V(b.x,b.y,b.z*z)}}));
 function hinges(dt){const shut=1-smooth(e*6);
   for(const k in HX){const d=openT[k]-open[k];open[k]=calm||Math.abs(d)<.0005?openT[k]:open[k]+Math.sign(d)*Math.min(Math.abs(d),dt/1000*1.15)}
-  for(const[id,half,k]of MOVE){const[,pv,ax,an]=HX[k],g=half==='*'?parts[id].root:parts[id].halves.find(h=>h.userData.half===half);hq.setFromAxisAngle(ax,an*smooth(open[k])*shut);g.quaternion.copy(hq);if(half!=='*')g.position.set(0,0,0);g.position.add(pv).sub(hv.copy(pv).applyQuaternion(hq))}
+  for(const[id,half,k]of MOVE){const[,pv,ax,an]=HX[k],g=half==='*'?parts[id].root:parts[id].halves.find(h=>h.userData.half===half);hq.setFromAxisAngle(ax,an*smooth(open[k])*shut);g.quaternion.copy(hq);if(half!=='*')g.position.set(0,0,0);g.position.add(pv).sub(hv.copy(pv).applyQuaternion(hq));if(k==='roof')g.position.add(SLIDE(open.roof*shut))}
   for(const s of struts){const[,pv,ax,an]=HX[s.k],on=open[s.k]*shut>.03&&parts[s.k==='boot'?'tailgate':'hood'].is==='real';s.g.visible=on;if(!on)continue;hq.setFromAxisAngle(ax,an*smooth(open[s.k])*shut);hv.copy(s.b).sub(pv).applyQuaternion(hq).add(pv).sub(s.a);const l=hv.length();s.g.position.copy(s.a);s.g.quaternion.setFromUnitVectors(V(0,1,0),hv.normalize());s.rod.scale.y=l;s.tubeM.scale.y=Math.min(l*.95,.24)}}
 function setOpen(k,v){openT[k]=v?1:0;if(v&&eT>0){sel=metric=null;syncPanel();setE(0,1500)}openUI()}
-function openUI(){for(const b of $('opens').children)b.setAttribute('aria-pressed',!!openT[b.dataset.k]);const k=HP[sel];$('bHinge').hidden=!k||eT>.02;if(k)$('bHinge').textContent=openT[k]?'Close it':'Open it'}
+function openUI(){$('bRoof').textContent=openT.roof?'Close roof':'Open roof';for(const b of $('opens').children)b.setAttribute('aria-pressed',!!openT[b.dataset.k]);const k=HP[sel];$('bHinge').hidden=!k||eT>.02;if(k)$('bHinge').textContent=openT[k]?'Close it':'Open it'}
 function shutAll(){for(const k in openT)openT[k]=0;openUI()}
 
 const HD=new THREE.Color(0x26282a),HB=new THREE.Color(0x7d95a5);
@@ -142,7 +143,7 @@ const dirOf=(y,p)=>V(Math.cos(p)*Math.cos(y),Math.sin(p),Math.cos(p)*Math.sin(y)
 function lens(near){cam.near=near;cam.updateProjectionMatrix()}
 function enter(k){if(pov===k&&!walk)return;const[n,eye,door]=SEATS[k],inside=!!pov;closePops();sel=metric=null;if(mask)setMask(false);if(sys!=='All')$('sys').children[0].click();tab=null;syncPanel();
   const wait=e>.01?1500:0;if(wait)setE(0,1500);fly=null;C.enabled=false;C.autoRotate=false;tog('bSpin',false);
-  pov=k;document.body.classList.add('sit');$('pov').hidden=document.body.classList.contains('clean');$('sub').textContent=n+' seat. Drag to look around, scroll to zoom, click a door to open it.';
+  pov=k;document.body.classList.add('sit');$('pov').hidden=document.body.classList.contains('clean');$('sub').textContent=n+' seat. Drag to look around, scroll to zoom, click a door or the roof glass to open it.';
   for(const b of document.querySelectorAll('[data-seat]'))b.setAttribute('aria-pressed',b.dataset.seat===k);
   look.y=look.ty=0;look.p=look.tp=k[0]==='f'?-.13:-.08;const q=aim(eye,dirOf(look.y,look.p)),z=door[1]==='r'?1:-1,was=openT[door];
   const pts=inside?[cam.position.clone(),V((cam.position.x+eye.x)/2,1.36,(cam.position.z+eye.z)/2),eye]:[cam.position.clone(),V(eye.x+.35,1.5,z*2.5),V(eye.x+.02,1.30,z*1.15),eye];
@@ -154,6 +155,7 @@ function leave(quick){if(!pov)return;const door=SEATS[pov][2],eye=SEATS[pov][1],
   const fin=()=>{C.target.copy(h.t);C.enabled=true;lens(.3);C.update();if(!was&&!quick){openT[door]=0;openUI()}};
   if(quick){cam.position.copy(to);cam.fov=28;walk=null;fin();return}
   openT[door]=1;openUI();walk={s:performance.now()+(calm?0:500),ms:calm?1:2600,c:new THREE.CatmullRomCurve3([cam.position.clone(),V(eye.x+.02,1.30,z*1.15),V(eye.x+.6,1.55,z*2.6),to],false,'centripetal'),q0:cam.quaternion.clone(),q1:aim(to,h.t.clone().sub(to)),f0:cam.fov,f1:28,end:fin}}
+$('bRoof').onclick=()=>setOpen('roof',!openT.roof);
 $('bOut').onclick=()=>leave();$('bAhead').onclick=()=>{look.ty=0;look.tp=pov&&pov[0]==='f'?-.13:-.08};
 function povFrame(now,dt){if(walk){const t=clamp((now-walk.s)/walk.ms),k=smooth(t);cam.position.copy(walk.c.getPoint(k));
     if(walk.qm){if(k<.5)cam.quaternion.slerpQuaternions(walk.q0,walk.qm,smooth(k*2));else cam.quaternion.slerpQuaternions(walk.qm,walk.q1,smooth((k-.5)*2))}else cam.quaternion.slerpQuaternions(walk.q0,walk.q1,k);
@@ -203,7 +205,7 @@ R.domElement.addEventListener('pointerup',ev=>{if(down&&Math.hypot(ev.clientX-do
 R.domElement.addEventListener('pointermove',ev=>{if(ev.buttons||ev.pointerType==='touch'||performance.now()-lastHover<90)return;lastHover=performance.now();hover=hit(ev);R.domElement.style.cursor=hover?'pointer':''});
 R.domElement.addEventListener('pointerleave',()=>hover=null);
 addEventListener('keydown',ev=>{if(/INPUT|TEXTAREA/.test(ev.target.tagName)&&ev.target.type!=='range')return;if(ev.metaKey||ev.ctrlKey||ev.altKey)return;const k=ev.key.toLowerCase();
-  if(k==='e')$('bExplode').click();else if(k==='g')$('bMask').click();else if(k==='l')$('bLabels').click();else if(k==='h')clean(!document.body.classList.contains('clean'));else if(k==='t')$('bSpin').click();else if(k==='o'){const any=Object.values(openT).some(v=>v);if(any)shutAll();else for(const x in HX)setOpen(x,1)}else if('12345'.includes(k)&&k)enter(['fr','fl','rl','rc','rr'][k-1]);else if(pov&&k.startsWith('arrow')){ev.preventDefault();look.ty=clamp(look.ty+({arrowleft:-.18,arrowright:.18}[k]||0),-2.7,2.7);look.tp=clamp(look.tp+({arrowup:.12,arrowdown:-.12}[k]||0),-1.25,1.2)}else if(k==='escape'){if(document.body.classList.contains('clean'))clean(false);else if(pov)leave();else $('bClose').click()}});
+  if(k==='e')$('bExplode').click();else if(k==='g')$('bMask').click();else if(k==='l')$('bLabels').click();else if(k==='h')clean(!document.body.classList.contains('clean'));else if(k==='t')$('bSpin').click();else if(k==='r')setOpen('roof',!openT.roof);else if(k==='o'){const any=Object.values(openT).some(v=>v);if(any)shutAll();else for(const x in HX)setOpen(x,1)}else if('12345'.includes(k)&&k)enter(['fr','fl','rl','rc','rr'][k-1]);else if(pov&&k.startsWith('arrow')){ev.preventDefault();look.ty=clamp(look.ty+({arrowleft:-.18,arrowright:.18}[k]||0),-2.7,2.7);look.tp=clamp(look.tp+({arrowup:.12,arrowdown:-.12}[k]||0),-1.25,1.2)}else if(k==='escape'){if(document.body.classList.contains('clean'))clean(false);else if(pov)leave();else $('bClose').click()}});
 
 /* labels */
 const L={};for(const id of ids){const d=document.createElement('span');d.className='lb';d.textContent=PARTS[id][0];$('labels').append(d);L[id]=d;d.w=0}
