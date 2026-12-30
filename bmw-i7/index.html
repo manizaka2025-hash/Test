@@ -59,10 +59,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #labels div{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--panel);will-change:transform}
 #labels .me{background:var(--red);color:var(--on)}#labels .to{background:var(--link);color:var(--on)}
+#spots button{position:fixed;left:-22px;top:-22px;width:44px;padding:0;display:grid;place-items:center;touch-action:none}
+#spots i{width:28px;height:28px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 2px var(--red),0 2px 8px #0005;position:relative}
+#spots i::before,#spots i::after{content:"";position:absolute;left:8px;top:13px;width:12px;height:2px;background:var(--red)}
+#spots i::after{transform:rotate(90deg)}#spots [aria-pressed=true] i::after{display:none}
 #note{position:fixed;left:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--soft);max-width:26ch;margin:0}
 #wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:17px;pointer-events:none}
 [hidden]{display:none!important}
-.clean header,.clean .panel,.clean #note,.clean #labels{display:none!important}
+.clean header,.clean .panel,.clean #note,.clean #spots,.clean #labels{display:none!important}
 @media(max-width:1180px){#note{display:none}}
 @media(max-width:700px){
  #card{left:12px;right:12px;top:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));width:auto;max-height:38%;padding:12px 14px}
@@ -75,8 +79,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <body>
 <canvas id="c" tabindex="0" aria-label="3D model of a BMW i7. Drag to orbit, tap a part to inspect it."></canvas>
 <div id="labels" aria-hidden="true"></div>
+<div id="spots"></div>
 <header>
- <div><h1>BMW i7</h1><p id="hint">Spread 3 fingers to take it apart. Tap a part to see where it fits.</p></div>
+ <div><h1>BMW i7</h1><p id="hint">Tap + to open doors, bonnet or boot. Spread 3 fingers to take it apart. Tap a part to see where it fits.</p></div>
  <div class="paint" id="paint"></div>
 </header>
 <p id="note">Unofficial model, shaped by hand to BMW’s published length, width and height. Internals are simplified.</p>
@@ -503,7 +508,7 @@ function frame(now){requestAnimationFrame(frame);const dt=min(.05,(now-last)/100
   let fd=0;for(const p of parts){const g=fadeGoal(p);if(p.fade!=g||p.dirty){p.fade=ap(p.fade,g);p.dirty=0;setFade(p);fd=1}}
   const [gc,gx]=goal(),f=free();if(gc.distanceTo(st.c)+gx.distanceTo(st.ext)+st.pan.distanceTo(st.panT)+abs(st.zoom-st.zoomT)+abs(st.th-st.thT)+abs(st.ph-st.phT)>.002||abs(st.ox-f.r/2)+abs(st.oy-(f.b-f.t)/2)>.5)mv=1;
   if(!(dirty||mv||fd||geo))return;dirty=false;if(geo)pose();if(geo||fd)R.shadowMap.needsUpdate=true;
-  blob.material.opacity=.75*(1-ss(0,.35,st.e))*(st.sel?min(1,st.op*2.5):1);setCam(k);drawJoints();labels();R.render(sc,cam)}
+  blob.material.opacity=.75*(1-ss(0,.35,st.e))*(st.sel?min(1,st.op*2.5):1);setCam(k);drawJoints();labels();place_();R.render(sc,cam)}
 
 /* ───────── 8. Controls ───────── */
 const ex=$('ex'),rng=i=>i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100+'%');
@@ -531,7 +536,14 @@ const lids=[['door_fl','Left front door'],['door_fr','Right front door'],['door_
 function menu(){const all=lids.every(l=>A[l[0]].oT);$('menu').innerHTML=lids.map(([i,n])=>`<button data-o="${i}" aria-pressed="${!!A[i].oT}">${n}</button>`).join('')+`<button class="all" data-o="all" aria-pressed="${all}">${all?'Close all':'Open all'}</button>`}
 const view={hood:[.55,1.02],boot:[2.55,1.1],door_fr:[1.15,1.25],door_rr:[1.75,1.25],door_fl:[-1.15,1.25],door_rl:[-1.75,1.25]};
 function swing(a){a.oT=a.oT?0:1;if(a.oT&&view[a.id]){const[t,p]=view[a.id];st.thT=t+Math.round((st.thT-t)/(2*PI))*2*PI;st.phT=p}menu();acts();wake()}
-$('menu').onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o;if(!o)return;if(o=='all'){const v=lids.every(l=>A[l[0]].oT)?0:1;for(const l of lids)A[l[0]].oT=v;menu();acts();wake()}else swing(A[o])};
+/* Opening only makes sense on a solid, assembled car, so get back to one first. */
+function whole(){if(st.sel)select(null);st.foc=null;st.zoomT=1;st.panT.set(0,0,0);if(st.eT>.02||auto)run(0)}
+/* + buttons that ride on the car */
+const spots=lids.map(([i,n])=>{const f=i[5]=='f',s=i[6]=='r'?1:-1,d=i.startsWith('door'),b=document.createElement('button');b.innerHTML='<i></i>';b.dataset.o=i;b.setAttribute('aria-label','Open or close '+n.toLowerCase());b.onclick=()=>swing(A[i]);$('spots').append(b);
+  return{b,a:A[i],p:d?new T3(f?.36:-.72,.66,s*.95):i=='hood'?new T3(1.65,1.01,0):new T3(-2.45,1.11,0),n:d?new T3(0,0,s):new T3(0,1,0)}});
+function place_(){const on=!st.sel&&st.e<.06&&!st.foc;for(const q of spots){const m=q.a.inner.matrixWorld,w=q.p.clone().applyMatrix4(m),n=q.n.clone().transformDirection(m),see=q.a.oT||n.dot(cam.position.clone().sub(w).normalize())>.12;w.project(cam);
+  q.b.hidden=!(on&&see&&w.z<1);q.b.setAttribute('aria-pressed',!!q.a.oT);q.b.style.transform=`translate(${(w.x+1)/2*W}px,${(1-w.y)/2*H}px)`}}
+$('menu').onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o;if(!o)return;whole();if(o=='all'){const v=lids.every(l=>A[l[0]].oT)?0:1;for(const l of lids)A[l[0]].oT=v;menu();acts();wake()}else swing(A[o])};
 /* Parts list */
 function fill(){const q=$('q').value.trim().toLowerCase();$('items').innerHTML=asms.map(a=>{const l=a.parts.filter(p=>(p.name+' '+a.name).toLowerCase().includes(q));return l.length?`<h3>${esc(a.name)}</h3>`+l.map(p=>`<button data-p="${p.id}">${esc(p.name)}</button>`).join(''):''}).join('')||'<h3>No part matches that search</h3>'}
 $('q').oninput=fill;$('items').onclick=e=>{const b=e.target.closest('[data-p]');if(b)select(Pt[b.dataset.p])};
@@ -571,7 +583,7 @@ let gs=1;for(const t of['gesturestart','gesturechange','gestureend'])addEventLis
 cv.addEventListener('wheel',e=>{e.preventDefault();const d=(e.deltaY||e.deltaX)*(e.deltaMode?18:1);if(e.ctrlKey)spread(-clamp(d,-40,40)*.009);else if(e.shiftKey)spread(-clamp(d,-120,120)*.0009);else st.zoomT=clamp(st.zoomT*exp(-clamp(d,-120,120)*.0014),.45,9);wake()},{passive:false});
 addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key=='Escape'){document.body.classList.remove('clean');show(null);select(null)}
   const a={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(a){st.thT+=a[0];st.phT=clamp(st.phT+a[1],.12,1.75);wake()}});
-if(matchMedia('(pointer:fine)').matches)$('hint').textContent='Pinch the trackpad, or hold Shift and scroll, to take it apart. Click a part to see where it fits.';
+if(matchMedia('(pointer:fine)').matches)$('hint').textContent='Click + to open doors, bonnet or boot. Pinch the trackpad, or hold Shift and scroll, to take it apart. Click a part to see where it fits.';
 new MutationObserver(wake).observe(document.documentElement,{attributes:true});
 
 layout();setOp();rng(ex);tint();for(const p of parts)setFade(p);
