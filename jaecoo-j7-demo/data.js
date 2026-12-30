@@ -9,14 +9,15 @@ const METRICS = [
   {id:'assist', win:'lead', name:'Euro NCAP safety assist', unit:'%', v:[80,74,77], parts:['adas'], say:'Highest driver-assistance score of the three'},
   {id:'warranty', win:'lead', name:'Warranty mileage', unit:'miles', v:[100000,80000,93750], t:['100,000 / 7 yr','80,000 / 7 yr','93,750 / 6 yr'], parts:[], say:'Covers the whole car, so no single part is tinted'},
   {id:'sprint', win:'part', name:'0 to 62 mph', unit:'s, shorter is better', low:1, v:[8.5,6.8,8.9], parts:['dht'], say:'Quicker than the BYD, slower than the MG'},
+  {id:'boot', win:'part', name:'Boot, seats up', unit:'litres', v:[500,507,425], parts:['carpet'], say:'Bigger than the BYD, 7 litres behind the MG'},
   {id:'ev', win:'trail', name:'Electric range', unit:'miles WLTP', v:[56,75,78], parts:[]},
   {id:'power', win:'trail', name:'System power', unit:'PS', v:[204,299,217], parts:[]},
-  {id:'boot', win:'trail', name:'Boot, seats up', unit:'litres', v:[412,507,425], parts:[]},
   {id:'adult', win:'trail', name:'Euro NCAP adult occupant', unit:'%', v:[81,90,90], parts:[]},
 ];
 
 const SOURCES = [
   ['Jaecoo J7 SHS spec sheet','https://www.jaecoo.co.za/specsheet/jaecoo-j7-shs-specsheet.pdf'],
+  ['Jaecoo UK, Jaecoo 7 specifications','https://jaecoo.co.uk/jaecoo-7/'],
   ['Regit, Jaecoo 7 SHS','https://regit.cars/car-reviews/jaecoo-7-shs-phev-73403'],
   ['GetCarNews, Jaecoo 7','https://getcarnews.com/models/jaecoo-7/'],
   ['Euro NCAP, Jaecoo 7 PHEV','https://www.euroncap.com/assessments/jaecoo/7-phev/1097/'],
@@ -58,7 +59,7 @@ const PARTS = {
   belts:['Seat belts and curtain airbags','Cabin','Outer three-point belts with reels, and the airbag tubes along the roof edge.',[0,1.55,0],.25,.35],
   console:['Centre console','Cabin','Split armrest, cup holders, drive-mode dial, twin phone pads, and rear vents with USB sockets.',[0,1.85,0],.22],
   hvac:['Climate unit','Cabin','Blower, evaporator housing and ducts behind the dash.',[.75,1.95,0],.24],
-  carpet:['Floor and boot trim','Cabin','Moulded carpet, mats, 412-litre boot, luggage cover, tie-down rings and cable bag.',[0,1.62,0],.24],
+  carpet:['Floor and boot trim','Cabin','Moulded carpet, mats, 500-litre boot, luggage cover, tie-down rings and cable bag.',[0,1.62,0],.24],
   engine:['1.5 TGDI engine','Powertrain','Turbocharged four-cylinder built for hybrid use. Jaecoo quotes 44.5% peak thermal efficiency.',[1.35,.35,-.15],.42],
   dht:['Hybrid transmission and motors','Powertrain','Dedicated hybrid gearbox with a drive motor and a generator. The drive motor is rated at 150 kW and 310 Nm.',[1.35,.35,.75],.42],
   turbo:['Turbo and exhaust manifold','Powertrain','Turbine, compressor and manifold on the engine face.',[1.0,.95,-.15],.44],
