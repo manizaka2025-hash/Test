@@ -33,3 +33,7 @@ https://creativecommons.org/licenses/by/4.0/ (edited to fit the picture)
 | 3 | Snow | Helix from overhead | Impact Lento |
 | 4 | Forest | Low weave, boot to sunroof | Living Voyage |
 | 5 | Salt flat | Slow crane and orbit | Beauty Flow |
+
+### Two arctic reels
+
+`film/arctic/` holds two 10-second path-traced reels (Blender Cycles through the `bpy` package, 1080×1920, 24 fps). `get.py` downloads the scanned rocks (Poly Haven, CC0), `exp.js` exports the car from the web demo, `scene.py` renders frames, `post.py` adds the snow plumes, haze and grade, and `snd.py` mixes the sound. The scripts use absolute scratch paths: change `D` before running them elsewhere. Music: "Impact Lento", Kevin MacLeod, CC BY 4.0, credit required.
