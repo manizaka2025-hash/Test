@@ -146,9 +146,9 @@ def build():
         light_pt(0, -.3, .42, 22, (1, .42, .13), .12)
         vase(-1.0, -.31, 1.60, .42, 'terracotta', 0); vase(-.66, -.33, 1.60, .24, 'ceramic', 2); vase(.95, -.31, 1.60, .34, 'nero', 1); branch_stems(.95, -.31, 1.9, .55, 5)
         for i, h in enumerate((.12, .2, .16)): cyl(.42+.12*i, -.33-.03*(i % 2), 1.60, .034, h, 'candle')
-    for i, (w, h) in enumerate(((1.5, 1.9), (1.8, 1.25), (1.0, 1.3))):
+    for i, (w, h) in enumerate(((1.5, 1.9), (1.8, 1.25), (1.0, 1.3), (1.8, 1.25))):
         with asset(f"art{i}"):
-            box(0, -.02, 0, w-.05, .022, h, f'art{i}', .001)
+            box(0, -.02, 0, w-.05, .022, h, f'art{min(i, 2)}', .001)
             for s in (-1, 1): box(s*w/2, -.022, -.02, .025, .045, h+.04, 'oak_z')
             for z in (-.02, h-.005): box(0, -.022, z, w, .045, .025, 'oak')
     with asset("shelf"):   # built-in 2.6 m bookcase

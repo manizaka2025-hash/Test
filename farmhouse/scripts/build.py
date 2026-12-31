@@ -192,7 +192,7 @@ def house():
                 ewall((-21, 12), (-21, -4), G0, G1, [(3.5, 2.0, .62, 2.3, None, 'win'), (9.6, 1.2, .75, 2.35, None, 'win'), (13.6, 1.2, .75, 2.35, None, 'win')])
             else:
                 ewall((21, -4), (21, 12), G0, G1, [(3, 1.5, .75, 2.35, None, 'win'), (7.2, 2.5, .012, 2.35, None, 'french'), (12.4, 1.5, 1.0, 2.35, None, 'win')]); ewall((21, 12), (11, 12), G0, G1, []); ewall((11, 2.0), (11, -4), G0, G1, [(3.0, 1.3, .75, 2.35, None, 'win')])
-        wall((-11.05, 12), (-11.05, 1.7), G0, 4.4, .10, 'plaster_in', [(.6, 1.1, .012, 2.2, 0)], 0); wall((11.05, 1.7), (11.05, 12), G0, 4.4, .10, 'plaster_in', [(3.9, 2.4, .012, 2.3, None)], 0)
+        wall((-11.05, 12), (-11.05, 2.004), G0, 4.4, .10, 'plaster_in', [(.6, 1.1, .012, 2.2, 0)], 0); wall((11.05, 2.004), (11.05, 12), G0, 4.4, .10, 'plaster_in', [(3.596, 2.4, .012, 2.3, None)], 0)
         # loggia arcade
         A = [(b, 3.5, -.2, 2.25, None) for b in bays]; wall((-11, -2), (11, -2), G0, 4.75, .52, 'plaster', A, -.26, .012)
         for b in bays:
@@ -277,7 +277,7 @@ def furnish():
         place("rtable", 18.6, 3.2, 0, 0, .95); [place("wishbone", 18.6+.82*C(a), 3.2+.82*S(a), .0, math.degrees(a)-90+R.uniform(-5, 5)) for a in (.6, 2.2, 3.75, 5.3)]; place("ph5", 18.6, 3.2, 3.94)
         place("rug", 15.5, -.9, .003, 0); place("sofa3", 15.2, .75, .012, 0); place("ctable", 15.2, -.95, .018); place("pacha", 13.4, -1.8, .015, 125); place("pacha", 17.3, -1.9, .015, -130); place("figpot", 12, -3.1, 0, 0, 1.1); place("tv", 11.1, -1.0, .9, 90) if False else None
         # master
-        place("rug", -16, 2.6, .003, 0); place("bed", -16, 3.62, .01); [place("night", -16+s*1.55, 4.55, .005) for s in (-1, 1)]; place("bench", -16, 2.05, .018); place("pacha", -19.3, 1.9, .0, -60); place("sidetable", -19.9, 1.2); place("pacha", -18.6, -2.3, 0, -35); place("dresser", -11.42, -.0, 0, -90) if False else None; place("art1", -16, 4.88, 1.75); place("ringlight", -16, 1.2, 4.25, 0, .8); place("figpot", -20, .4, 0, 30)
+        place("rug", -16, 2.6, .003, 0); place("bed", -16, 3.62, .01); [place("night", -16+s*1.55, 4.55, .005) for s in (-1, 1)]; place("bench", -16, 2.05, .018); place("pacha", -19.3, 1.9, .0, -60); place("sidetable", -19.9, 1.2); place("pacha", -18.6, -2.3, 0, -35); place("dresser", -11.42, -.0, 0, -90) if False else None; place("art3", -16, 4.88, 1.75); place("ringlight", -16, 1.2, 4.25, 0, .8); place("figpot", -20, .4, 0, 30)
         # bath
         place("tub", -19.35, 8.5, 0, 90); place("vanity", -15.6, 11.6); place("shower", -12.0, 11.6); place("wc", -12.0, 5.12, 0, 180); place("towelrail", -14.9, 5.13, 1.35, 180); place("figpot", -18.0, 11.0, 0, 0, 1.0); place("rug2", -15.6, 10.05, .003, 0, .52); place("rug2", -17.9, 8.5, .003, 90, .42); place("art0", -20.61, 10.6, 1.35, 90, .62); place("sidetable", -18.55, 9.75, 0, 0, .95); place("bench", -14.2, 7.6, 0, 90, .8); place("ringlight", -17.6, 8.5, 4.2, 0, .7)
     with into("Furniture_Upper"):

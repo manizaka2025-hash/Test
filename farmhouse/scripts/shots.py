@@ -10,7 +10,7 @@ SHOTS = {
  '03_entrance':    dict(cam=(-7.6, 45.0, 1.75), tgt=(1.6, 14, 3.7), lens=26, az=305, el=24, ev=-.2, lit=.8, cl=.9, f=8),
  '04_dusk_pool':   dict(cam=(-6.6, -26.6, 1.9), tgt=(1.0, -3, 2.6), lens=24, az=255, el=-3.2, ev=5.0, lit=1.0, cl=.6, f=5.6),
  '05_loggia':      dict(cam=(-10.3, -1.0, 1.5), tgt=(3.4, .1, 1.35), lens=24, az=225, el=26, ev=.35, lit=.8, cl=.6, f=4, foc=(-6.6, 0, .6), wb=5900),
- '06_living':      dict(cam=(-2.75, 12.6, 1.4), tgt=(-8.0, 5.4, 1.3), lens=23, az=205, el=24, ev=2.7, lit=.7, cl=.4, f=5.6, wb=5150),
+ '06_living':      dict(cam=(-3.08, 12.6, 1.4), tgt=(-8.25, 5.4, 1.3), lens=23, az=205, el=24, ev=2.7, lit=.7, cl=.4, f=5.6, wb=5150),
  '07_kitchen':     dict(cam=(19.9, 5.0, 1.45), tgt=(14.9, 10.6, 1.2), lens=23, az=102, el=30, ev=3.1, lit=.9, cl=.4, f=5.6, wb=5000),
  '08_dining':      dict(cam=(3.0, 2.95, 1.4), tgt=(7.9, 7.0, 1.3), lens=23, az=215, el=22, ev=2.7, lit=.7, cl=.4, f=5.6, wb=5050),
  '09_master_bed':  dict(cam=(-13.0, -1.3, 1.35), tgt=(-16.9, 3.8, 1.1), lens=22, az=225, el=24, ev=2.2, lit=.8, cl=.4, f=5.6, wb=5200),
