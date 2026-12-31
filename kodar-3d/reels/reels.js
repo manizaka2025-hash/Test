@@ -171,12 +171,16 @@ const blurM = sm(mu, `varying vec2 v;uniform sampler2D c,z;uniform mat4 iVP,pVP,
  vec3 wpos(vec2 u,float d){vec4 p=iVP*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}
  bool isCar(vec3 l){return abs(l.x)<2.7&&abs(l.z)<1.36&&l.y>lowY&&l.y<2.75;}
  float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+ bool carAt(vec2 u){return isCar((iC*vec4(wpos(u,texture2D(z,u).r),1.)).xyz);}
+ bool nearCar(vec2 u){vec2 e=1.6/R;return carAt(u)||carAt(u+vec2(e.x,0.))||carAt(u-vec2(e.x,0.))||carAt(u+vec2(0.,e.y))||carAt(u-vec2(0.,e.y));}
  vec2 vel(vec4 wp){vec4 q=pVP*wp;if(q.w<.05)return vec2(0.);vec2 d=v-(q.xy/q.w*.5+.5);float m=length(d);return d*min(1.,.13/max(m,1e-5));}
  void main(){float d=texture2D(z,v).r;vec3 w=wpos(v,d);vec3 l=(iC*vec4(w,1.)).xyz;bool me=isCar(l);float j=ign(gl_FragCoord.xy);vec4 o=texture2D(c,v);
   if(me){vec3 lp=l;for(int i=0;i<2;i++){vec2 h=vec2(i==0?1.5:-1.5,.4);vec2 e=l.xy-h;if(length(e)<.6&&abs(l.z)>.68&&abs(l.z)<1.25){float s=sin(spin),k=cos(spin);lp.xy=h+vec2(k*e.x-s*e.y,s*e.x+k*e.y);}}
-   vec2 g=vel(pC*vec4(lp,1.));vec3 a=vec3(0.);for(int i=0;i<N;i++)a+=texture2D(c,v-g*((float(i)+j)/float(N))).rgb;gl_FragColor=vec4(a/float(N),1.);return;}
-  for(int i=0;i<4;i++){vec2 u=v+(i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.))/R;if(isCar((iC*vec4(wpos(u,texture2D(z,u).r),1.)).xyz)){gl_FragColor=o;return;}}
-  vec2 g=vel(vec4(w,1.));vec3 a=vec3(0.);float n=0.;for(int i=0;i<N;i++){vec2 u=v-g*((float(i)+j)/float(N)-.5);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;float dd=texture2D(z,u).r;if(isCar((iC*vec4(wpos(u,dd),1.)).xyz))continue;a+=min(texture2D(c,u).rgb,vec3(12.));n+=1.;}
+   vec2 g=vel(pC*vec4(lp,1.));vec3 a=vec3(0.);for(int i=0;i<N;i++)a+=texture2D(c,v+g*((float(i)+j)/float(N))).rgb;gl_FragColor=vec4(a/float(N),1.);return;}
+  vec4 k0=pVP*(pC*vec4(0.,1.,0.,1.)),k1=inverse(iVP)*vec4(cC,1.);bool still=k0.w>.3&&k1.w>.3&&length((k1.xy/k1.w-k0.xy/k0.w)*.5*R)<3.;
+  if(still)for(int i=0;i<4;i++){vec2 u=v+(i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.))/R;if(isCar((iC*vec4(wpos(u,texture2D(z,u).r),1.)).xyz)){gl_FragColor=o;return;}}
+  vec2 g=vel(vec4(w,1.));vec3 a=vec3(0.);float n=0.;for(int i=0;i<N;i++){vec2 u=v-g*((float(i)+j)/float(N)-.5);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;if(still?carAt(u):nearCar(u))continue;a+=min(texture2D(c,u).rgb,vec3(12.));n+=1.;}
+  if(n<1.){for(int i=1;i<=8;i++){for(int k=0;k<4;k++){vec2 u=v+(k==0?vec2(1.,0.):k==1?vec2(-1.,0.):k==2?vec2(0.,1.):vec2(0.,-1.))*float(i)*2./R;if(!nearCar(u)){a+=texture2D(c,u).rgb;n+=1.;}}if(n>0.)break;}}
   vec3 bg=n>0.?a/n:o.rgb;
   // smear of a fast-moving body over what is behind it
   vec4 cp=pVP*(pC*vec4(0.,1.,0.,1.));vec4 cn=inverse(iVP)*vec4(cC,1.);if(cp.w>.3&&cn.w>.3){vec2 gc=cn.xy/cn.w*.5-cp.xy/cp.w*.5;gc*=min(1.,.13/max(length(gc),1e-5));if(length(gc*R)>2.){vec3 b=vec3(0.);float m=0.;for(int i=0;i<N;i++){vec2 u=v+gc*((float(i)+j)/float(N)-.0);float dd=texture2D(z,u).r;if(dd<d&&isCar((iC*vec4(wpos(u,dd),1.)).xyz)){b+=texture2D(c,u).rgb;m+=1.;}}if(m>0.)bg=mix(bg,b/m,m/float(N));}}
