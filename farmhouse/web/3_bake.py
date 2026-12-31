@@ -9,6 +9,7 @@ for x in bpy.data.objects:
     if x.name.startswith('V_') or x.type == 'LIGHT': x.hide_render = False
 if g == 'lawn':
     bpy.data.objects['lawn_grass'].hide_render = True
+    import bmesh; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < .5], context='FACES'); bm.to_mesh(me); bm.free()
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     P = np.empty(len(me.loops), 'i'); me.loops.foreach_get('vertex_index', P); V = np.empty(len(me.vertices)*3, 'f'); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3)[P]; json_lo = V.min(0); uv = (V[:, :2]-V[:, :2].min(0))/(V[:, 1].max()-V[:, 1].min()); me.uv_layers.new(name='bake').data.foreach_set('uv', uv.ravel().astype('f'))
 for m in bpy.data.materials:

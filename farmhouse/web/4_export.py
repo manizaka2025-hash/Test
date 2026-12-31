@@ -31,6 +31,24 @@ def emit(name, P, N, T, extra, **info):
     man['meshes'].append(e); log(name, 'verts', nv, 'tris', len(T)); return e
 def rm(me, A):
     m = [x.name for x in me.materials]; t = np.array([[MR.get(x, (.85, 0))[0]*255, MR.get(x, (.85, 0))[1]*255, DET.get(x, 0)*60, 255 if x == 'mirror' else 0] for x in m]).astype(np.uint8); L = np.zeros((len(A['LV']), 4), np.uint8); L[A['T'].ravel()] = np.repeat(t[A['TM']], 3, 0); return L
+def stitch(P, N, T, ex, lim=.2):
+    """Split triangles whose open edges have other vertices lying on them (T-junctions show as light leaks)."""
+    for it in range(4):
+        _, w = np.unique(np.round(P, 4), axis=0, return_inverse=True); w = w.ravel(); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); tri = np.tile(np.arange(len(T)), 3); opp = np.concatenate([T[:, 2], T[:, 0], T[:, 1]]); W = np.sort(w[E], 1); _, inv, cnt = np.unique(W[:, 0].astype(np.int64)*(w.max()+1)+W[:, 1], return_inverse=True, return_counts=True); op = cnt[inv.ravel()] == 1
+        bv = np.unique(E[op]); _, k = np.unique(w[bv], return_index=True); Q = P[bv[k]]; L = np.linalg.norm(P[E[:, 1]]-P[E[:, 0]], axis=1); c = np.where(op & (L > lim))[0]; tree = cKDTree(Q); done = set(); newT = []; kill = []; add = {q: [] for q in ('P', 'N')}; adx = {q: [] for q in ex}; n0 = len(P); n = n0
+        for e in c:
+            if tri[e] in done: continue
+            a, b, o = E[e, 0], E[e, 1], opp[e]; d = P[b]-P[a]; l = L[e]; cand = Q[tree.query_ball_point((P[a]+P[b])/2, l/2+.001)]; t = (cand-P[a])@d/l/l; dist = np.linalg.norm(cand-P[a]-t[:, None]*d, axis=1); t = np.unique(np.round(t[(dist < .0012) & (t*l > .002) & ((1-t)*l > .002)], 5))
+            if not len(t): continue
+            done.add(tri[e]); kill.append(tri[e]); ids = [a]
+            for x in t:
+                add['P'].append(P[a]+x*d); add['N'].append(N[a]*(1-x)+N[b]*x)
+                for q in ex: adx[q].append((ex[q][a].astype(float)*(1-x)+ex[q][b].astype(float)*x).round().astype(ex[q].dtype) if q == 'uv' else ex[q][a])
+                ids.append(n); n += 1
+            ids.append(b); newT += [(ids[i], ids[i+1], o) for i in range(len(ids)-1)]
+        if not kill: break
+        P = np.concatenate([P, np.array(add['P'], P.dtype)]); N = np.concatenate([N, np.array(add['N'], N.dtype)]); ex = {q: np.concatenate([ex[q], np.array(adx[q], ex[q].dtype)]) for q in ex}; m = np.ones(len(T), bool); m[kill] = False; T = np.concatenate([T[m], np.array(newT)]); log('  stitched', len(kill))
+    return P, N, T, ex
 def house(P):
     x, y, z = P.T; r = (np.abs(x) < 21) & (y > -4) & (y < 12) | (np.abs(x) < 11) & (y > 2) & (y < 14); r &= ~((np.abs(x) < 11.05) & (y < 1.75)); return r & (z > -.05) & (z < 8)
 soup = []; pts = None
@@ -39,8 +57,15 @@ for g in ('floor', 'inside', 'outside', 'far', 'verts'):
     if g != 'verts':
         uv = np.empty(len(me.loops)*2, 'f'); me.uv_layers['bake'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); ex['uv'] = np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16)
         parts = [(g, slice(None))]
+        if g == 'floor':     # close the 7 mm joints: grow each slab a little, texture coordinates follow
+            VV8 = A['V']
+            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+            t = A['LV'][A['T']]; n_, lab = connected_components(coo_matrix((np.ones(len(t)*2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (len(VV8),)*2), False); lo = np.full((n_, 2), 1e9); hi = -lo; np.minimum.at(lo, lab, VV8[:, :2]); np.maximum.at(hi, lab, VV8[:, :2]); shift = np.sign(VV8[:, :2]-((lo+hi)/2)[lab])*.0045
+            i = np.argmax(np.ptp(P[A['T']][:, :, 0], axis=1)); a, b = A['T'][i][np.argmin(P[A['T'][i], 0])], A['T'][i][np.argmax(P[A['T'][i], 0])]; k = (uv[b, 0]-uv[a, 0])/(P[b, 0]-P[a, 0]); P = P.copy(); P[:, :2] += shift[A['LV']]; uv = uv+shift[A['LV']]*k; ex['uv'] = np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16)
         if g == 'floor': cen = P[A['T']].mean(1); inn = house(cen); parts = [('floor_in', inn), ('floor_out', ~inn)]
-        for n, s in parts: emit(n, yup(P), yup(A['N']), A['T'][s], ex, tex=g, indoor=n in ('inside', 'floor_in'))
+        N_, T_ = A['N'], A['T']
+        if g in ('inside', 'outside'): P, N_, T_, ex = stitch(P, N_, T_, ex)
+        for n, s in parts: emit(n, yup(P), yup(N_), T_[s], ex, tex=g, indoor=n in ('inside', 'floor_in'))
     else:
         al, li = np.load(d+'/verts_albedo.npy').astype('f'), np.load(d+'/verts_light.npy').astype('f'); pts = (A['V'], li)
         E = np.empty(len(me.edges)*2, 'i'); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); s = li.copy(); c = np.ones(len(li)); np.add.at(s, E[:, 0], li[E[:, 1]]*.5); np.add.at(s, E[:, 1], li[E[:, 0]]*.5); np.add.at(c, E.ravel(), .5); li = s/c[:, None]      # one smoothing pass hides bake noise
@@ -138,7 +163,7 @@ for k, os_ in vg.items():
     proto(k, os_[0].data, **cf); Ms = [np.array(o.matrix_world) for o in os_]; L = np.full((len(Ms), 3), -1.)
     for i, (m, o) in enumerate(zip(Ms, os_)):
         c = np.array(o.matrix_world@Vector((sum((Vector(b) for b in o.bound_box), Vector())/8))); 
-        if abs(c[0]) < 24 and -24 < c[1] < 18 and c[2] < 5 and 'palm' not in k and 'tubes' not in k: ds, j = kd.query([c[0], c[1], max(.3, m[2, 3]+.3)], 60); L[i] = KL[j].mean(0) if ds[20] < 1.6 else -1
+        if abs(c[0]) < 24 and -24 < c[1] < 18 and c[2] < 5 and 'palm' not in k and 'tubes' not in k: ds, j = kd.query([c[0], c[1], max(.3, m[2, 3]+.3)], 60); L[i] = np.percentile(KL[j], 78, axis=0) if ds[20] < 1.6 else -1
     inst(k, Ms, L)
 log('plants done')
 # ---------- walkable map ----------

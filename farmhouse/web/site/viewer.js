@@ -47,7 +47,7 @@ const COMMON = /* glsl */`
   }
   vec3 haze(vec3 c, float dist, vec3 dir){ return mix(c, vec3(.60,.68,.78), 1. - exp(-max(dist - 90., 0.) * .00085)); }
   float fres(float nv, float f0, float r){ return f0 + (max(1. - r, f0) - f0) * pow(1. - nv, 5.); }`;
-const FOOT = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
+const FOOT = `\n#include <tonemapping_fragment>\n#ifdef TONE_MAPPING\n { vec3 g = clamp(gl_FragColor.rgb, 0., 1.); g = mix(vec3(dot(g, vec3(.2126,.7152,.0722))), g, 1.22); g = max(g, 0.); g = pow(g, vec3(1.12)) * 1.06; gl_FragColor.rgb = mix(g, smoothstep(0., 1., g), .22); }\n#endif\n#include <colorspace_fragment>\n`;
 const VERT = /* glsl */`
   uniform vec3 lo, sp; varying vec3 P, N; attribute vec4 rm; varying vec4 vR;
   #ifdef ATLAS
