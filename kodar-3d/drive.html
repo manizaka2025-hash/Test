@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Kodar drive</title>
-<meta name="claude:search" content="Original 3D driving game: take the Kodar armoured SUV across a vast open snow plain or a plain sand desert at up to 600 km/h. Free drive over gentle bumps, a marked trail and a huge frozen or dry lake, with chase, low, bonnet and driver's seat cameras and two kinds of weather. Works with keyboard, touch or gamepad. Off-road driving simulator, snow and desert racing sandbox.">
+<meta name="claude:search" content="Original 3D driving game: take the Kodar armoured SUV or the Saker hyperbike, with a rider who leans into corners, across a vast open snow plain or a plain sand desert at up to 600 km/h. Free drive over gentle bumps, a marked trail and a huge frozen or dry lake, with chase, low, bonnet and driver's seat cameras and two kinds of weather. Works with keyboard, touch or gamepad. Off-road driving and motorcycle riding simulator, snow and desert racing sandbox.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700;800&display=swap">
 <style>
@@ -17,7 +17,8 @@ button:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
 #msg{position:fixed;left:0;right:0;top:19%;text-align:center;font-size:34px;font-weight:800;text-shadow:0 2px 16px #000a;pointer-events:none;opacity:0;transition:opacity .3s}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:max(24px,5vh) max(24px,5vw);background:linear-gradient(#1a1d1700 30%,#141a20e6)}
 h1{margin:0;font-size:52px;line-height:1;font-weight:800}#start p{margin:0;max-width:60ch}
-#pick{display:flex;gap:8px}#pick button{background:#1a1d17cc;color:#fff;min-width:124px;box-shadow:inset 0 0 0 2px #ffffff66}#pick button[aria-pressed=true]{background:#f2efe6;color:#1a1d17;box-shadow:none}
+#picks{display:flex;flex-wrap:wrap;gap:10px 26px}.pick{display:flex;gap:8px}.pick button{background:#1a1d17cc;color:#fff;min-width:124px;box-shadow:inset 0 0 0 2px #ffffff66}
+.pick button[aria-pressed=true]{background:#f2efe6;color:#1a1d17;box-shadow:none}
 #go{font-size:22px;font-weight:700;background:#a32a20;color:#fff;min-height:58px;padding:8px 34px}#go:disabled{background:#565b60;cursor:default}
 #pad{position:fixed;inset:auto 0 0 0;height:210px;pointer-events:none;display:none}#pad>*{position:absolute;pointer-events:auto;background:#1a1d17a8;color:#fff;border-radius:6px;touch-action:none}
 #wheel{left:16px;bottom:22px;width:42vw;max-width:230px;height:92px}#wheel i{position:absolute;left:50%;top:10px;bottom:10px;width:64px;margin-left:-32px;background:#f2efe6;border-radius:4px}
@@ -28,11 +29,11 @@ h1{margin:0;font-size:52px;line-height:1;font-weight:800}#start p{margin:0;max-w
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<div id="top" hidden><button id="cam">Camera: chase</button><button id="place">Desert</button><button id="sky">Whiteout</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Reset</button></div>
+<div id="top" hidden><button id="cam">Camera: chase</button><button id="veh">Bike</button><button id="place">Desert</button><button id="sky">Whiteout</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Reset</button></div>
 <div id="msg" role="status"></div>
 <div id="hud" hidden><div id="kmh">0</div><small>km/h&ensp;<span id="gear">N</span></small><div id="rev"><i></i></div><small id="best"></small></div>
 <div id="pad" aria-label="Driving controls"><div id="wheel" aria-label="Steer: slide left or right"><i></i></div><button id="hand">Drift</button><button id="brake">Brake</button><button id="gas">Gas</button></div>
 <section id="start"><h1>Kodar drive</h1><p id="how">An open snow plain, a marked trail and a huge lake of clear ice. The limiter cuts in at 600 km/h.</p>
-<p class="keys">W A S D or arrows to drive, Space to drift, C for camera, R to reset, M for weather, P for snow or desert. Drag to look around.</p><div id="pick" role="group" aria-label="Choose a place"><button data-p="snow" aria-pressed="true">Snowy plain</button><button data-p="desert" aria-pressed="false">Desert</button></div><button id="go" disabled>Loading</button></section>
+<p class="keys">W A S D or arrows to drive, Space to drift, C for camera, R to reset, M for weather, P for snow or desert, V for SUV or bike. Drag to look around.</p><div id="picks"><div class="pick" role="group" aria-label="Choose a vehicle"><button data-v="suv" aria-pressed="true">Kodar SUV</button><button data-v="bike" aria-pressed="false">Saker bike</button></div><div class="pick" role="group" aria-label="Choose a place"><button data-p="snow" aria-pressed="true">Snowy plain</button><button data-p="desert" aria-pressed="false">Desert</button></div></div><button id="go" disabled>Loading</button></section>
 <script type="module" src="drive.js"></script>
 </body></html>
