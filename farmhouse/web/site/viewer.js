@@ -33,9 +33,9 @@ const noiseTex = (() => { // tiling value noise in four octaves
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = rnd.map(f => f(x, y)), o = (y * n + x) * 4; d[o] = v[0] * 255; d[o + 1] = (v[0] * .5 + v[1] * .3 + v[2] * .2) * 255; d[o + 2] = Math.random() * 255; d[o + 3] = v[3] * 255; }
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 })();
-const U = { time: { value: 0 }, cut: { value: 1e4 }, inBoost: { value: 1 }, sun: { value: SUN }, noise: { value: noiseTex }, envOut: { value: null }, envIn: { value: null }, probe: { value: 0 }, amb: { value: V3(.30, .36, .46) }, sunC: { value: V3(2.5, 2.05, 1.5) } };
+const U = { time: { value: 0 }, cut: { value: 1e4 }, inBoost: { value: 1 }, sun: { value: SUN }, noise: { value: noiseTex }, envOut: { value: null }, envIn: { value: null }, probe: { value: 0 }, wb: { value: V3(1, 1, 1) }, amb: { value: V3(.30, .36, .46) }, sunC: { value: V3(2.5, 2.05, 1.5) } };
 const COMMON = /* glsl */`
-  uniform float time, cut, inBoost, probe; uniform vec3 sun, amb, sunC; uniform sampler2D noise; uniform samplerCube envOut, envIn;
+  uniform float time, cut, inBoost, probe; uniform vec3 wb; uniform vec3 sun, amb, sunC; uniform sampler2D noise; uniform samplerCube envOut, envIn;
   vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
   vec3 dec(vec3 e){ vec3 t = min(e * e, vec3(.985)); return .25 * t / (1. - t); }
   vec3 skyCol(vec3 d){
@@ -47,7 +47,7 @@ const COMMON = /* glsl */`
   }
   vec3 haze(vec3 c, float dist, vec3 dir){ return mix(c, vec3(.60,.68,.78), 1. - exp(-max(dist - 90., 0.) * .00085)); }
   float fres(float nv, float f0, float r){ return f0 + (max(1. - r, f0) - f0) * pow(1. - nv, 5.); }`;
-const FOOT = `\n#include <tonemapping_fragment>\n#ifdef TONE_MAPPING\n { vec3 g = clamp(gl_FragColor.rgb, 0., 1.); g = mix(vec3(dot(g, vec3(.2126,.7152,.0722))), g, 1.22); g = max(g, 0.); g = pow(g, vec3(1.12)) * 1.06; gl_FragColor.rgb = mix(g, smoothstep(0., 1., g), .22); }\n#endif\n#include <colorspace_fragment>\n`;
+const FOOT = `\ngl_FragColor.rgb *= wb;\n#include <tonemapping_fragment>\n#ifdef TONE_MAPPING\n { vec3 g = clamp(gl_FragColor.rgb, 0., 1.); g = mix(vec3(dot(g, vec3(.2126,.7152,.0722))), g, 1.22); g = max(g, 0.); g = pow(g, vec3(1.12)) * 1.06; gl_FragColor.rgb = mix(g, smoothstep(0., 1., g), .22); }\n#endif\n#include <colorspace_fragment>\n`;
 const VERT = /* glsl */`
   uniform vec3 lo, sp; varying vec3 P, N; attribute vec4 rm; varying vec4 vR;
   #ifdef ATLAS
@@ -72,7 +72,7 @@ const FRAG = COMMON + /* glsl */`
   void main(){
     if (P.y > cut) discard;
     if (cut < 100. && !gl_FrontFacing) { gl_FragColor = vec4(vec3(.05,.055,.07), 1.); ${FOOT} return; }
-    vec3 n = normalize(N), v = normalize(cameraPosition - P); float d = length(cameraPosition - P);
+    vec3 n = normalize(N), v = normalize(cameraPosition - P); if (vR.g > .5 && dot(n, v) < 0.) n = -n; float d = length(cameraPosition - P);
   #ifdef ATLAS
     vec3 a = lin(texture2D(alb, vU).rgb), L = dec(texture2D(light, vU).rgb);
   #else
@@ -94,6 +94,7 @@ const FRAG = COMMON + /* glsl */`
   #else
     e = textureLod(envOut, R, lod).rgb * clamp(dot(L, vec3(.33)) * 1.7, 0., 1.);
   #endif
+    e = min(e, vec3(1.6 + 2. * dot(L, vec3(.33))));
     float f = fres(nv, .04, r) * (1. - r * .55); c += e * mix(vec3(f), a * (1. + .25 * pow(1. - nv, 5.)), m);
     gl_FragColor = vec4(haze(c, d, -v), 1.); ${FOOT} }`;
 const PV = /* glsl */`
@@ -108,12 +109,16 @@ const PV = /* glsl */`
     #ifdef TILE
       vS = amb * .9 + sunC * max(nl, 0.); jit = jit * 1.6 - .1;
     #endif
-    vC = pow(col.rgb, vec3(2.2)) * (.82 + .36 * jit); vU = uv; P = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
+    vC = pow(col.rgb, vec3(2.2)) * (.82 + .36 * jit);
+    #ifndef TILE
+      vC = vC * 1.9 / (1. + vC * .9);
+    #endif
+    vU = vec2(uv.x, 1. - uv.y); P = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
 const PF = COMMON + /* glsl */`
   varying vec2 vU; varying vec3 vC, vS, P; uniform sampler2D leaf;
-  void main(){ if (P.y > cut) discard; vec4 t = texture2D(leaf, vU); float a = t.a;
+  void main(){ if (P.y > cut && abs(P.x) < 23.5 && P.z > -23. && P.z < 24.) discard; vec4 t = texture2D(leaf, vU); float a = t.a;
     #ifndef TILE
-      vec2 px = fwidth(vU) * vec2(1024., 512.); a *= 1. + max(0., log2(max(px.x, px.y))) * .28; a = (a - .45) / max(fwidth(a), .0001) + .5; if (a < .05) discard;
+      vec2 px = fwidth(vU) * vec2(1024., 512.); a *= 1. + log2(max(max(px.x, px.y), 1.)) * .28; a = (a - .45) / max(fwidth(a), .0001) + .5; if (a < .05) discard;
     #else
       a = 1.; float k = texture2D(noise, P.xz * .8).g; t.rgb = vec3(.75 + .5 * k);
     #endif
@@ -141,14 +146,14 @@ const SKY = COMMON + `varying vec3 D; void main(){ vec3 d = normalize(D); vec3 c
 
 // ---------- load ----------
 const NAMES = ['villa.json', 'villa.bin', 'leaf.webp', ...['floor', 'inside', 'outside', 'far'].flatMap(g => [g + '_a.webp', g + '_l.webp']), 'lawn_l.webp'];
-const SIZE = 24e6; let got = 0;
-const grab = async f => { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('bar').style.width = Math.min(97, got / (window.TOTAL || SIZE) * 100) + '%'; $('loadtext').textContent = `Loading the house, ${(got / 1e6).toFixed(0)} MB`; } return new Blob(parts, { type: f.endsWith('webp') ? 'image/webp' : '' }); };
+const SIZE = 19054353; let got = 0;
+const grab = async f => { const r = await fetch(f); if (!r.ok) throw Error(f + ' ' + r.status); const rd = r.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('bar').style.width = Math.min(97, got / SIZE * 100) + '%'; $('loadtext').textContent = `Loading the house, ${(got / 1e6).toFixed(0)} of ${(SIZE / 1e6).toFixed(0)} MB`; } return new Blob(parts, { type: f.endsWith('webp') ? 'image/webp' : '' }); };
 const tex = async (b, o = {}) => { const im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(lite && o.big ? { resizeWidth: 2048, resizeHeight: 2048, resizeQuality: 'high' } : {}) }); const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = lite ? 4 : 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 
 let man, nav = [], ready = false; const probes = [], bakedMats = [];
 async function boot() {
   const B = Object.fromEntries(await Promise.all(NAMES.map(async f => [f, await grab(f)])));
-  $('loadtext').textContent = 'Opening the doors'; man = JSON.parse(await B['villa.json'].text()); const buf = await B['villa.bin'].arrayBuffer();
+  $('loadtext').textContent = 'Opening the doors'; man = JSON.parse(await B['villa.json'].text()); const buf = await new Response(B['villa.bin'].stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const T = {}; for (const f of NAMES.slice(2)) T[f] = await tex(B[f], { big: f.endsWith('_a.webp') });
   const at = ([o, n], C) => new C(buf, o, n), geos = {};
   for (const m of man.meshes) {
@@ -186,7 +191,7 @@ const orbit = new OrbitControls(cam, canvas); orbit.enableDamping = !still; orbi
 const slug = s => s.toLowerCase().replace(/ /g, '-'), me = { x: 0, y: 0, lvl: 0, eye: 1.6, yaw: 0, pitch: 0, goal: null, h: 0 }; let walk = false, exp = .7, here = 0;
 const cell = (x, y, l) => { const n = man.nav, i = Math.floor((x - n.x0) / n.c), j = Math.floor((y - n.y0) / n.c); if (i < 0 || j < 0 || i >= n.n || j >= n.n) return l || Math.abs(x) > 55 || y < -96 || y > 74 ? null : -.36; const v = nav[l][j * n.n + i]; return v === 255 ? null : v / 200 - .6; };
 const free = (x, y, l) => { const h = cell(x, y, l); if (h === null) return null; for (const [a, b] of [[.17, 0], [-.17, 0], [0, .17], [0, -.17]]) if (cell(x + a, y + b, l) === null) return null; return h; };
-function step(dx, dy) { for (const [a, b] of [[dx, dy], [dx, 0], [0, dy]]) { if (!a && !b) continue; const h = free(me.x + a, me.y + b, me.lvl); if (h !== null) { me.x += a; me.y += b; me.h = h; return true; } } return false; }
+function step(dx, dy) { for (const [a, b] of [[dx, dy], [dx, 0], [0, dy]]) { if (!a && !b) continue; const h = free(me.x + a, me.y + b, me.lvl); if (h !== null && Math.abs(h - me.h) < .24) { me.x += a; me.y += b; me.h = h; return true; } } return false; }
 function inside() { const { x, y: z } = cam.position, y = -cam.position.z; return z < 8 && z > -.5 && ((Math.abs(x) < 21 && y > -4 && y < 12 && !(Math.abs(x) < 11 && y < 1.9)) || (Math.abs(x) < 11 && y > 1.9 && y < 14)); }
 function place(i, snap) {
   const p = PLACES[i]; here = i; walk = !p.orbit; document.body.classList.toggle('walk', walk); orbit.enabled = !walk; $('cut').hidden = walk; if (walk) setCut(0);
@@ -203,7 +208,7 @@ PLACES.forEach((p, i) => { const b = document.createElement('button'); b.id = 'g
 addEventListener('hashchange', () => { const i = PLACES.findIndex(p => slug(p.n) === location.hash.slice(1)); if (ready && i >= 0 && i !== here) go(i); });
 const CUTS = [['Whole house', 1e4], ['Ground floor', 2.7], ['Upstairs', 7.0]];
 CUTS.forEach(([n], i) => { const b = document.createElement('button'); b.id = 'cut-' + i; b.textContent = n; b.onclick = () => { setCut(i); if (i && ready) { orbit.autoRotate = false; cam.position.copy(w([6, -30, 40])); orbit.target.copy(w([0, 3, 0])); if (cam.aspect < 1) cam.position.sub(orbit.target).multiplyScalar(1.4).add(orbit.target); } }; $('cut').append(b); });
-function setCut(i) { U.cut.value = CUTS[i][1]; U.inBoost.value = i ? 4.5 : 1; [...$('cut').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); } setCut(0);
+function setCut(i) { U.cut.value = CUTS[i][1]; U.inBoost.value = i ? 4.2 : 1; [...$('cut').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); } setCut(0);
 const keys = {}; addEventListener('keydown', e => { if (e.target.tagName === 'BUTTON' && /Arrow|Enter| /.test(e.key) && !walk) return; keys[e.code] = 1; if (walk && /^Arrow/.test(e.code)) e.preventDefault(); }); addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 let drag = null; canvas.addEventListener('pointerdown', e => { orbit.autoRotate = false; canvas.focus({ preventScroll: true }); canvas.classList.add('drag'); if (walk && !drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; canvas.setPointerCapture(e.pointerId); } });
 canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = cam.fov / canvas.clientHeight * Math.PI / 180 * 1.25; me.yaw -= (e.clientX - drag.x) * k; me.pitch = Math.max(-1.3, Math.min(1.3, me.pitch + (e.clientY - drag.y) * k)); drag.x = e.clientX; drag.y = e.clientY; });
@@ -225,7 +230,7 @@ function tick(dt) {
     else if (me.goal) { const dx = me.goal[0] - me.x, dy = me.goal[1] - me.y, l = Math.hypot(dx, dy), q = Math.min(l, 3.4 * dt); if (l < .06 || !step(dx / l * q, dy / l * q)) me.goal = null; }
     const h = man.nav.z[me.lvl] + me.h; eyeH = exp === 0 ? h : eyeH + (h - eyeH) * Math.min(1, dt * 9); cam.position.set(me.x, eyeH + me.eye, -me.y); const c = Math.cos(me.pitch); cam.lookAt(me.x + Math.sin(me.yaw) * c, eyeH + me.eye + Math.sin(me.pitch), -(me.y + Math.cos(me.yaw) * c));
   } else orbit.update(dt);
-  const ins = inside(), want = (window.EXP || (ins ? 4.6 : .72)) / (U.inBoost.value > 1 ? 1.05 : 1), por = walk && !ins && Math.abs(me.x) < 11 && me.y > -2 && me.y < 2 && !me.lvl ? 1.7 : 1; exp = exp === 0 ? want * por : exp + (want * por - exp) * Math.min(1, dt * 2.2); R.toneMappingExposure = exp; U.probe.value = ins ? 1 : 0;
+  const ins = inside(), want = (ins ? 5.6 : 1.0) / (U.inBoost.value > 1 ? 1.05 : 1), por = walk && !ins && Math.abs(me.x) < 11 && me.y > -2 && me.y < 2 && !me.lvl ? 1.7 : 1; exp = exp === 0 ? want * por : exp + (want * por - exp) * Math.min(1, dt * 2.2); R.toneMappingExposure = exp; U.probe.value = ins ? 1 : 0; { const k = Math.min(1, Math.max(0, (exp - 1.7) / 3)); U.wb.value.set(1 - .07 * k, 1, 1 + .20 * k); }
   if (ins || U.inBoost.value > 1) { let b = 0, bd = 1e9; const c = ins ? cam.position : w([0, 6, 1.7]); PROBES.forEach((p, i) => { const d = w(p).distanceToSquared(c); if (d < bd) { bd = d; b = i; } }); U.envIn.value = probes[b]; }
   R.render(scene, cam);
 }

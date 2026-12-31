@@ -16,7 +16,7 @@ def arrays(me):
     return dict(V=g(me.vertices, 'co', 3), LV=g(me.loops, 'vertex_index', 1, 'i'), N=g(me.corner_normals, 'vector', 3), T=g(me.loop_triangles, 'loops', 3, 'i'), TM=g(me.loop_triangles, 'material_index', 1, 'i'))
 enc = lambda L: np.sqrt(np.clip(L, 0, 30)/(np.clip(L, 0, 30)+.25))          # HDR light → 8 bit; viewer: t=e²; L=.25t/(1-t)
 srgb = lambda c: np.clip(c, 0, 1)**(1/2.2)
-MR = dict(brass=(.28, 1), bronze=(.42, .85), chrome=(.12, 1), copper=(.35, 1), steel=(.34, 1), iron=(.5, .6), mirror=(.03, 1), calacatta=(.18, 0), nero=(.15, 0), viola=(.18, 0), emperador=(.18, 0), floor_stone=(.38, 0), stone_in=(.4, 0), oak_floor=(.38, 0), oak=(.5, 0), oak_z=(.5, 0), walnut=(.42, 0), walnut_z=(.42, 0), ceramic=(.14, 0), basin=(.3, 0), cab=(.45, 0), leather=(.42, 0), mosaic=(.15, 0), screen=(.08, 0), black=(.4, 0), white_lacq=(.35, 0), egg=(.5, 0), travertine=(.62, 0), limestone=(.75, 0))
+MR = dict(brass=(.28, 1), bronze=(.42, .85), chrome=(.12, 1), copper=(.5, 1), steel=(.48, 1), iron=(.5, .6), mirror=(.03, 1), calacatta=(.18, 0), nero=(.15, 0), viola=(.18, 0), emperador=(.18, 0), floor_stone=(.38, 0), stone_in=(.4, 0), oak_floor=(.38, 0), oak=(.5, 0), oak_z=(.5, 0), walnut=(.42, 0), walnut_z=(.42, 0), ceramic=(.14, 0), basin=(.3, 0), cab=(.45, 0), leather=(.42, 0), mosaic=(.15, 0), screen=(.08, 0), black=(.4, 0), white_lacq=(.35, 0), egg=(.5, 0), travertine=(.62, 0), limestone=(.75, 0))
 DET = dict(gravel_base=1, plaster=2, plaster_warm=2, boucle=3, terracotta=2, limestone=2, travertine=2, linen=3, linen_blue=3, linen_grey=3, linen_olive=3, linen_rust=3, linen_sand=3, linen_white=3, outdoor=3, throw=3, towel=3, rug=3, soil=1)
 def emit(name, P, N, T, extra, **info):
     """extra: dict attr -> (array, normalised). Weld identical corners, quantise."""
@@ -49,6 +49,12 @@ def stitch(P, N, T, ex, lim=.2):
         if not kill: break
         P = np.concatenate([P, np.array(add['P'], P.dtype)]); N = np.concatenate([N, np.array(add['N'], N.dtype)]); ex = {q: np.concatenate([ex[q], np.array(adx[q], ex[q].dtype)]) for q in ex}; m = np.ones(len(T), bool); m[kill] = False; T = np.concatenate([T[m], np.array(newT)]); log('  stitched', len(kill))
     return P, N, T, ex
+def chop(P, N, T, ex, lim=9.):
+    """Halve very long triangles (they rasterise badly edge-on)."""
+    while True:
+        L = np.stack([np.linalg.norm(P[T[:, i]]-P[T[:, (i+1) % 3]], axis=1) for i in range(3)], 1); k = np.where(L.max(1) > lim)[0]
+        if not len(k): return P, N, T, ex
+        j = L[k].argmax(1); a, b, c = T[k, j], T[k, (j+1) % 3], T[k, (j+2) % 3]; n = len(P)+np.arange(len(k)); P = np.concatenate([P, (P[a]+P[b])/2]); N = np.concatenate([N, (N[a]+N[b])/2]); ex = {q: np.concatenate([v, ((v[a].astype(float)+v[b])/2).round().astype(v.dtype) if q == 'uv' else v[a]]) for q, v in ex.items()}; T = np.concatenate([np.delete(T, k, 0), np.c_[a, n, c], np.c_[n, b, c]])
 def house(P):
     x, y, z = P.T; r = (np.abs(x) < 21) & (y > -4) & (y < 12) | (np.abs(x) < 11) & (y > 2) & (y < 14); r &= ~((np.abs(x) < 11.05) & (y < 1.75)); return r & (z > -.05) & (z < 8)
 soup = []; pts = None
@@ -64,7 +70,13 @@ for g in ('floor', 'inside', 'outside', 'far', 'verts'):
             i = np.argmax(np.ptp(P[A['T']][:, :, 0], axis=1)); a, b = A['T'][i][np.argmin(P[A['T'][i], 0])], A['T'][i][np.argmax(P[A['T'][i], 0])]; k = (uv[b, 0]-uv[a, 0])/(P[b, 0]-P[a, 0]); P = P.copy(); P[:, :2] += shift[A['LV']]; uv = uv+shift[A['LV']]*k; ex['uv'] = np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16)
         if g == 'floor': cen = P[A['T']].mean(1); inn = house(cen); parts = [('floor_in', inn), ('floor_out', ~inn)]
         N_, T_ = A['N'], A['T']
+        if g == 'outside':    # pendant leaves are smaller than a texel: give each vertical band one clean copper sample
+            ci = [i for i, x in enumerate(me.materials) if x.name == 'copper']; q = np.unique(T_[np.isin(A['TM'], ci)]); q = q[(np.abs(P[q, 1]-5.8) < .7) & (P[q, 2] > 2) & (P[q, 2] < 4.2)]; al, li = np.load(d+'/outside_albedo.npy', mmap_mode='r'), np.load(d+'/outside_light.npy', mmap_mode='r'); tx = lambda im, u: np.array(im[np.clip((u[:, 1]*im.shape[0]).astype(int), 0, im.shape[0]-1), np.clip((u[:, 0]*im.shape[1]).astype(int), 0, im.shape[1]-1)]).astype('f')
+            u0 = uv[q]; ca, cl = tx(al, u0), tx(li, u0); ok = np.abs(ca-(.62, .36, .23)).sum(1) < .15; lum = cl.sum(1); ok &= (lum > .25) & (lum < 1.6); good = u0[ok][np.argsort(lum[ok])]; print('copper loops', len(q), 'clean', ok.sum(), 'light', lum[ok].max() if ok.any() else None, np.median(ca, 0))
+            if len(good):
+                fl = np.zeros(len(P), bool); fl[q] = True; tr = T_[fl[T_].all(1)]; zc = P[tr].mean(1)[:, 2]; r = np.clip(1-(zc-zc.min())/(np.ptp(zc)+1e-6), 0, 1); k = np.clip((.35+.5*r+rg.uniform(-.12, .12, len(tr)))*(len(good)-1), 0, len(good)-1).astype(int); uv = uv.copy(); uv[tr] = good[k][:, None]; ex['uv'] = np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16); ex['rm'] = ex['rm'].copy(); ex['rm'][q] = (120, 0, 0, 0)
         if g in ('inside', 'outside'): P, N_, T_, ex = stitch(P, N_, T_, ex)
+        if g in ('far', 'outside'): P, N_, T_, ex = chop(P, N_, T_, ex)
         for n, s in parts: emit(n, yup(P), yup(N_), T_[s], ex, tex=g, indoor=n in ('inside', 'floor_in'))
     else:
         al, li = np.load(d+'/verts_albedo.npy').astype('f'), np.load(d+'/verts_light.npy').astype('f'); pts = (A['V'], li)
@@ -81,7 +93,7 @@ for k, os_ in gl.items():
         A = arrays(o.data); M = np.array(o.matrix_world); R = np.linalg.inv(M[:3, :3]).T; P = A['V'][A['LV']]@M[:3, :3].T+M[:3, 3]; N = A['N']@R.T; N /= np.linalg.norm(N, axis=1)[:, None]+1e-9; Ps.append(P); Ns.append(N); Ts.append(A['T']+off); off += len(P)
     P = np.concatenate(Ps); emit(k, yup(P), yup(np.concatenate(Ns)), np.concatenate(Ts), {}, kind=k)
 # lawn + hills
-me = bpy.data.objects['lawn_base'].data; A = arrays(me); P = A['V'][A['LV']]; V = A['V']; uv = (P[:, :2]-V[:, :2].min(0))/(V[:, 1].max()-V[:, 1].min()); P = P+np.array(bpy.data.objects['lawn_base'].matrix_world)[:3, 3]+(0, 0, .06); emit('lawn', yup(P), yup(A['N']), A['T'], {'uv': np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16)}, kind='lawn')
+me = bpy.data.objects['lawn_base'].data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < .5], context='FACES'); bmesh.ops.triangulate(bm, faces=bm.faces[:]); [bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 12], cuts=1, use_grid_fill=False) and bmesh.ops.triangulate(bm, faces=bm.faces[:]) for _ in range(6)]; bm.to_mesh(me); bm.free(); A = arrays(me); P = A['V'][A['LV']]; V = A['V']; uv = (P[:, :2]-V[:, :2].min(0))/(V[:, 1].max()-V[:, 1].min()); P = P+np.array(bpy.data.objects['lawn_base'].matrix_world)[:3, 3]; emit('lawn', yup(P), yup(A['N']), A['T'], {'uv': np.round(np.clip(uv, 0, 1)*65535).astype(np.uint16)}, kind='lawn')
 o = bpy.data.objects['terrain']; dm = o.modifiers.new('d', 'DECIMATE'); dm.ratio = .35; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); A = arrays(me); emit('hills', yup(A['V'][A['LV']]), yup(A['N']), A['T'], {}, kind='hills')
 # ---------- planting ----------
 TILE = dict(solid=0, broad=1, olive=2, cyp=3, boug=4, lav=5, rose=6, box=7)
@@ -163,8 +175,8 @@ for k, os_ in vg.items():
     proto(k, os_[0].data, **cf); Ms = [np.array(o.matrix_world) for o in os_]; L = np.full((len(Ms), 3), -1.)
     for i, (m, o) in enumerate(zip(Ms, os_)):
         c = np.array(o.matrix_world@Vector((sum((Vector(b) for b in o.bound_box), Vector())/8))); 
-        if abs(c[0]) < 24 and -24 < c[1] < 18 and c[2] < 5 and 'palm' not in k and 'tubes' not in k: ds, j = kd.query([c[0], c[1], max(.3, m[2, 3]+.3)], 60); L[i] = np.percentile(KL[j], 78, axis=0) if ds[20] < 1.6 else -1
-    inst(k, Ms, L)
+        if abs(c[0]) < 24 and -24 < c[1] < 18 and c[2] < 5 and 'palm' not in k and 'tubes' not in k: ds, j = kd.query([c[0], c[1], max(.3, m[2, 3]+.3)], 500); L[i] = np.percentile(KL[j], 90, axis=0)*1.25 if ds[20] < 1.6 else (.10, .09, .075) if house(c[None])[0] else -1
+    inst(k, Ms, L); print('light', k, L.round(2).tolist()[:3]) if k in ('W_bb', 'W_citrus1_l', 'W_fig_l') else None
 log('plants done')
 # ---------- walkable map ----------
 VV = np.concatenate([s[0] for s in soup]); off = np.cumsum([0]+[len(s[0]) for s in soup]); FF = np.concatenate([s[1]+o for s, o in zip(soup, off)]); bvh = BVHTree.FromPolygons(VV.tolist(), FF.tolist()); c = .15; x0, y0, n = -30, -30, 400; nav = []
@@ -178,11 +190,11 @@ for zf in (0, 4.615):
             if h[0] and h[1].z < 0: continue
             if -.6 < z < .42:
                 q = Vector((p.x, p.y, zf+.9)); s = bvh.ray_cast(q, Vector((1, .013, 0)), 3); s2 = bvh.ray_cast(q, Vector((.013, 1, 0)), 3)
-                if (s[0] is None or s[1].x < 0) and (s2[0] is None or s2[1].y < 0): H[j, i] = int((z+.6)*200)
+                if (s[0] is None or s[1].x < 0 or s[3] > .65) and (s2[0] is None or s2[1].y < 0 or s2[3] > .65): H[j, i] = int((z+.6)*200)
     for nm, dx, dy, dz, r in doors:
         if abs(dz-zf) > 1.2 and not (zf and 4 < dz < 6): continue
         X, Yy = np.meshgrid(x0+(np.arange(n)+.5)*c-dx, y0+(np.arange(n)+.5)*c-dy); a = X*math.cos(r)+Yy*math.sin(r); b = -X*math.sin(r)+Yy*math.cos(r); H[(np.abs(a) < .62) & (np.abs(b) < .75) & (H == 255)] = 120
     nav.append(H); log('nav', zf, 'free', int((H < 255).sum()))
 man['nav'] = dict(x0=x0, y0=y0, c=c, n=n, z=[0, 4.615], data=[put(h) for h in nav]); man['doors'] = doors
-open(out+'/villa.bin', 'wb').write(blob); json.dump(man, open(out+'/villa.json', 'w')); log('bytes', len(blob), 'mesh tris', sum(m['tris'] for m in man['meshes'] if m.get('kind') != 'plant'), 'plant tris', sum(i['n']*next(m['tris'] for m in man['meshes'] if m['name'] == i['mesh']) for i in man['inst']))
+import gzip; open(out+'/villa.bin', 'wb').write(gzip.compress(bytes(blob), 9, mtime=0)); json.dump(man, open(out+'/villa.json', 'w')); log('bytes', len(blob), 'mesh tris', sum(m['tris'] for m in man['meshes'] if m.get('kind') != 'plant'), 'plant tris', sum(i['n']*next(m['tris'] for m in man['meshes'] if m['name'] == i['mesh']) for i in man['inst']))
 np.savez_compressed(d+'/nav.npz', *nav)

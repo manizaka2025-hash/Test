@@ -15,7 +15,7 @@ button[aria-pressed=true],button[aria-current=true]{background:var(--blue);color
 button:focus-visible{outline:3px solid #e2437f;outline-offset:-3px}
 #cut{position:absolute;right:0;bottom:100%;display:flex;background:var(--paper)}
 #cut[hidden]{display:none}
-#hint{position:fixed;left:0;bottom:48px;margin:0;background:rgba(13,26,58,.82);color:#fff;padding:9px 14px;max-width:min(430px,100vw);font-size:16px;pointer-events:none}
+#hint{position:fixed;left:0;top:73px;margin:0;background:rgba(13,26,58,.82);color:#fff;padding:9px 14px;max-width:min(430px,100vw);font-size:16px;pointer-events:none}
 #hint[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--blue);color:#fff;font-size:20px;transition:opacity .6s;text-align:center;padding:24px}
 #load p{margin:0}

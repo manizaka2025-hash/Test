@@ -37,9 +37,9 @@ if not only or 'leaf' in only:
     def lav(D, S):
         for t in range(34):
             x = R.uniform(.12, .88)*S; h = R.uniform(.5, .97)*S; x0 = S/2+(x-S/2)*.45; D.line([(x0, S), (x, S-h)], fill=(118, 136, 88, 255), width=7)
-            for j in range(13): u = j/13*.24*S; c = R.uniform(.75, 1.1); D.ellipse((x-13+R.uniform(-5, 5), S-h+u-11, x+13+R.uniform(-5, 5), S-h+u+11), fill=(int(150*c), int(122*c), int(196*c), 255))
+            for j in range(13): u = j/13*.24*S; c = R.uniform(.75, 1.1); D.ellipse((x-13+R.uniform(-5, 5), S-h+u-11, x+13+R.uniform(-5, 5), S-h+u+11), fill=(int(132*c), int(84*c), int(208*c), 255))
         for t in range(60): D.polygon(leafpoly(S/2+R.uniform(-.2, .2)*S, S, R.uniform(.2, .42)*S, .02*S, -math.pi/2+R.uniform(-.6, .6)), fill=(110+int(R.uniform(0, 40)), 132, 88, 255))
-    tile(5, lav, (135, 120, 160))
+    tile(5, lav, (125, 95, 170))
     def rose(D, S):
         for t in range(9):
             x, y = R.uniform(.2, .8, 2)*S; r = R.uniform(.09, .14)*S

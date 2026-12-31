@@ -49,3 +49,19 @@ python grade.py out ../renders              # bloom, vignette, grain
 - `shots.py`: cameras, sun position, exposure, white balance
 - `build.py`: architecture, room layouts, landscape
 - `furn.py`, `veg.py`, `mats.py`: furniture, plants, materials
+
+## Interactive model
+
+`web/site/` is a browser version: orbit, cutaway by floor, and walking at eye level. Serve that folder with any static server (`python -m http.server`), since it won't run from `file://`.
+
+To rebuild it from `villa.blend`, run these from `web/`, with `W` as a scratch folder (needs scipy, pillow, and pyoidn with cffi on `PYTHONPATH`):
+
+```
+python 1_geometry.py ../villa.blend $W && python 2_uv.py $W
+for g in floor inside outside; do python 3_bake.py $W albedo $g 4096 4; python 3_bake.py $W light $g 2048 72; done
+python 3_bake.py $W albedo far 1024 4;  python 3_bake.py $W light far 1024 48;  python 3_bake.py $W light lawn 2048 24
+python 3_bake.py $W albedo verts 0 8;   python 3_bake.py $W light verts 0 160
+python 4_export.py ../villa.blend $W site && python 5_textures.py $W site
+```
+
+Baking takes about an hour on a 4-core CPU.
