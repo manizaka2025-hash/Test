@@ -26,7 +26,7 @@ const boards = (u, v, rows, W, Ht, joints, T) => { const r = Math.floor(v * rows
 
 export function makeMaterials(small) {
   const Q = small ? 512 : 1024, N = noise(7), { f, n, T } = N, M = {};
-  const mat = (name, color, roughness = .8, o = {}) => { const { uv, noShadow, ...p } = o; const m = new THREE.MeshStandardMaterial({ color, roughness, ...p }); m.name = name; if (uv) m.userData.uv = true; if (noShadow) m.userData.noShadow = true; return M[name] = m; };
+  const mat = (name, color, roughness = .8, o = {}) => { const { uv, noShadow, ...p } = o; const m = new THREE[p.sheen ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ color, roughness, ...p }); m.name = name; if (uv) m.userData.uv = true; if (noShadow) m.userData.noShadow = true; return M[name] = m; };
   const wood = (u, v, id, rows, warp = 1) => { const s = T[id] * 7; const g = f(u + s, v + s * 3, 5, rows * 5, 4), ring = Math.sin((v * rows * 9 + f(u + s, v, 4, rows * 2, 3) * 9 * warp + s * 20)) * .5 + .5, fine = f(u + s, v, 24, 512, 2); return g * .45 + ring * .28 + fine * .35; };
 
   // outside
@@ -66,11 +66,24 @@ export function makeMaterials(small) {
   const pl = surface(256, 256, 1, 1, (u, v) => { const a = f(u, v, 80, 80, 2); return [250, 250, 250, a * .25]; });
   mat('plaster', '#efebe3', .94, pl); mat('ceiling', '#f6f3ec', .96, pl); mat('lacquer', '#dedacf', .38); mat('sage', '#6b7164', .45); mat('porcelain', '#f6f5f1', .12);
   const weave = (s, c) => surface(256, 256, s, s, (u, v) => { const x = u * 32, y = v * 32, o = (Math.floor(x) + Math.floor(y)) % 2, p = Math.sin((x % 1) * Math.PI) * Math.sin((y % 1) * Math.PI), k = f(u, v, 40, 40, 2), l = 176 + p * 48 + o * 12 + k * 28; return [l, l, l, p * c + o * .3]; });
-  mat('fabric', '#cbbfa9', .96, weave(.12, .7)); mat('accent', '#8d5337', .96, weave(.1, .6)); mat('linen', '#efeae0', .95, weave(.08, .25)); mat('outdoor', '#d9d4c8', .95, weave(.12, .6));
+  const nap = c => ({ sheen: .55, sheenRoughness: .5, sheenColor: new THREE.Color(c) }); mat('fabric', '#cbbfa9', .96, { ...weave(.12, .7), ...nap('#8a8072') }); mat('accent', '#8d5337', .96, { ...weave(.1, .6), ...nap('#7a5a48') }); mat('linen', '#efeae0', .95, weave(.08, .25)); mat('outdoor', '#d9d4c8', .95, weave(.12, .6));
   const wool = surface(512, 512, 1, 1, (u, v) => { const a = f(u, v, 90, 90, 3), b = Math.sin(v * 6.2832 * 10) * .5 + .5, l = 176 + a * 74 - b * 12; return [l, l * .985, l * .95, a * 6 + b * 2]; });
   mat('rug', '#ddd3c1', 1, wool); mat('leather', '#7a4a2e', .42, surface(256, 256, .3, .3, (u, v) => { const a = f(u, v, 50, 50, 3), l = 205 + a * 50; return [l, l, l, a * .35]; }));
   mat('sheer', '#f5f1e8', 1, { transparent: true, opacity: .62, side: THREE.DoubleSide, depthWrite: false }); mat('mirror', '#ffffff', .02, { metalness: 1 });
   mat('dark', '#151515', .3); mat('white', '#f4f2ec', .55); mat('clay', '#a5694c', .8); mat('ceramic', '#d8cfc0', .5); mat('green', '#4c5f3a', .7, { side: THREE.DoubleSide }); mat('paper', '#e7dfd0', .9); mat('ink', '#33444a', .8); mat('ochre', '#b8863e', .85); mat('towel', '#e9e4da', 1, wool); mat('fruit', '#c98a2c', .5); mat('bark', '#6d5d4d', 1, surface(256, 256, .6, .6, (u, v) => { const a = f(u, v, 40, 6, 4), l = 150 + a * 100; return [l, l * .96, l * .9, a * 14]; })); mat('birch', '#d8d3c8', .9);
+
+  // chunky knit for throws: V-shaped stitches in columns
+  const knit = surface(512, 512, .24, .24, (u, v) => { const x = u * 12, y = v * 16, c = x - Math.floor(x) - .5, k = y + Math.abs(c) * 1.5, q = k - Math.floor(k), ply = Math.sin((k * 3 + c * 5) * 6.2832) * .5 + .5, h = Math.sin(q * Math.PI) * Math.pow(Math.max(0, Math.cos((Math.abs(c) - .25) * 5.6)), .7), l = 118 + h * 112 + ply * 14 * h + f(u, v, 60, 60, 2) * 22; return [l, l, l, h * 3.4 + ply * .35]; });
+  mat('knit', '#8d5337', 1, { ...knit, ...nap('#7a5a48') });
+  mat('bedding', '#efeae0', .92, { ...surface(1024, 1024, 1.1, 1.1, (u, v) => { const wx = f(u, v, 4, 4, 3), wy = f(u + .37, v + .61, 4, 4, 3), a = 1 - Math.abs(f(u + wx * .22, v + wy * .22, 5, 3, 3) * 2 - 1), b = 1 - Math.abs(f(u + wy * .2 + .5, v + wx * .2, 9, 14, 2) * 2 - 1), t = (Math.sin(u * 6.2832 * 170) + Math.sin(v * 6.2832 * 170)) * .5, l = 236 + t * 7 + a * 8; return [l, l * .995, l * .98, Math.pow(a, 5) * 9 + Math.pow(b, 6) * 3.5 + t * .16]; }), ...nap('#8a8478') });
+  mat('walnutH', '#7a6150', .45); mat('thread', '#d8b98d', .8); mat('glaze', '#cfc6b6', .32); mat('glazeDark', '#3a4142', .3); mat('crust', '#b57a3c', .8, surface(256, 256, .12, .12, (u, v) => { const a = f(u, v, 12, 12, 4), b = f(u, v, 40, 40, 2), l = 120 + a * 150; return [l, l * .93, l * .84, a * 3 + b * .8]; })); mat('glow', '#0c0f10', .2, { emissive: '#ffd9a8', emissiveIntensity: .9 }); mat('ovenglass', '#0b0c0d', .06, { metalness: .35 });
+  // wear: roughness maps for things people touch. Smudges on glossy surfaces, brushing on metal, specks in stoneware
+  const rough = (px, w, h, fn) => { const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), I = x.createImageData(px, px); for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) { const k = (j * px + i) * 4, q = clamp(fn((i + .5) / px, 1 - (j + .5) / px)) * 255; I.data[k] = I.data[k + 1] = I.data[k + 2] = q; I.data[k + 3] = 255; } x.putImageData(I, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / w, 1 / h); return t; };
+  const smudge = rough(512, .9, .9, (u, v) => { const a = f(u, v, 6, 6, 5), b = f(u + a * .2, v, 5, 60, 3), c = ss(.5, .72, f(u + .4, v + .1, 9, 9, 3)); return .34 + a * .3 + c * .34 + b * .14; }), brush = rough(512, .5, .5, (u, v) => .42 + f(u, v, 3, 256, 2) * .42 + f(u, v, 7, 7, 4) * .24);
+  const wear = (names, map, k) => names.forEach(n => { M[n].roughnessMap = map; M[n].roughness = Math.min(1, M[n].roughness * k); });
+  wear(['porcelain', 'marble', 'lacquer', 'dark', 'ovenglass', 'sage', 'glaze', 'glazeDark', 'mirror'], smudge, 1.75); wear(['steel', 'brass', 'black', 'zinc'], brush, 1.5);
+  const hair = surface(512, 512, .25, .25, (u, v) => { const a = f(u, v, 2, 256, 2), l = 226 + a * 29; return [l, l, l, a * .035]; }); for (const n of ['steel', 'brass']) { M[n].map = hair.map; M[n].normalMap = hair.normalMap; }
+  const fleck = surface(512, 512, .3, .3, (u, v) => { const a = f(u, v, 5, 5, 4), p = n(u, v, 90, 90) > .9 ? 1 : 0, l = 226 + a * 26 - p * 78; return [l, l * (1 - p * .06), l * (1 - p * .12), a * .3 - p * .12]; }); for (const n of ['ceramic', 'glaze', 'glazeDark', 'clay']) { M[n].map = fleck.map; M[n].normalMap = fleck.normalMap; }
 
   // light sources
   const glow = (name, c) => mat(name, '#fff4e2', .5, { emissive: c, emissiveIntensity: 0, noShadow: true });
@@ -89,17 +102,19 @@ export function makeMaterials(small) {
 }
 
 // Scanned surfaces from Poly Haven (CC0), evened out so the Style colours still tint them. If one fails to load, its procedural version stays.
-const SCANS = [ // file, metres per tile, materials, relief, turned to run vertically?
-  ['stone', 2, ['stone'], 1.3], ['timber', 1.1, ['timber'], 1], ['deck', 1.8, ['deck'], .9], ['oak', 1.2, ['oak'], .7], ['concrete', 2, ['concrete'], 1], ['linen', .3, ['fabric', 'accent', 'linen', 'outdoor'], 1], ['bark', 1, ['bark'], 1.4], ['veneer', 1, ['veneer', 'walnut'], .6, true]
+const SCANS = [ // file, metres per tile, materials, relief, turned to run vertically?, has a roughness scan?
+  ['stone', 2, ['stone'], 1.3], ['timber', 1.1, ['timber'], 1], ['deck', 1.8, ['deck'], .9], ['oak', 1.2, ['oak'], .7], ['concrete', 2, ['concrete'], 1], ['bark', 1, ['bark'], 1.4],
+  ['linen', .3, ['linen', 'outdoor'], 1.5], ['upholstery', .42, ['fabric'], 2], ['wool', .34, ['accent', 'ink'], 2.2], ['terry', .3, ['towel'], 2.2], ['carpet', .7, ['rug'], 1.1], ['plaster', 2, ['plaster'], .8],
+  ['leather', .42, ['leather'], 1.1, false, true], ['walnut', 1.1, ['walnut'], 1, true, true], ['walnut', 1.1, ['walnutH'], 1, false, true], ['veneer', 1.8, ['veneer'], 1, false, true]
 ];
-const WOODS = { oak: '#cfba94', walnut: '#6b4a30', veneer: '#a88355' };
+const WOODS = { oak: '#cfba94', walnut: '#7d5a3e', walnutH: '#7d5a3e', veneer: '#c2a27a' };
 export async function loadScans(M, tick) {
   const L = new THREE.TextureLoader(); let n = 0;
-  await Promise.all(SCANS.map(async ([f, m, names, relief, turn]) => {
+  await Promise.all(SCANS.map(async ([f, m, names, relief, turn, rgh]) => {
     try {
-      const [map, nor] = await Promise.all([L.loadAsync(`tex/${f}.jpg`), L.loadAsync(`tex/${f}_n.jpg`)]); map.colorSpace = THREE.SRGBColorSpace;
-      for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; t.repeat.setScalar(1 / m); if (turn) t.rotation = H; }
-      for (const k of names) { if (WOODS[k]) M[k].color.set(WOODS[k]); M[k].map = map; M[k].normalMap = nor; M[k].normalScale.setScalar(relief); }
+      const [map, nor, ro] = await Promise.all([L.loadAsync(`tex/${f}.jpg`), L.loadAsync(`tex/${f}_n.jpg`), rgh && L.loadAsync(`tex/${f}_r.jpg`)]); map.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [map, nor, ro]) { if (!t) continue; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; t.repeat.setScalar(1 / m); if (turn) t.rotation = H; }
+      for (const k of names) { if (WOODS[k]) M[k].color.set(WOODS[k]); M[k].map = map; M[k].normalMap = nor; M[k].normalScale.setScalar(relief); if (ro) { M[k].roughnessMap = ro; M[k].roughness = Math.min(1, M[k].roughness * 1.25); } }
     } catch (e) { console.warn('Texture not loaded: ' + f); } tick(++n, SCANS.length);
   }));
 }
