@@ -87,4 +87,20 @@ export function makeMaterials(small) {
       .replace('#include <map_fragment>', `#include <map_fragment>\nfloat dp=clamp(.22-wp.y,0.,2.);diffuseColor.rgb*=mix(vec3(1.),vec3(.5,.86,.9),dp*.6)*(1.+uC*1.1*min(cau(mod((wp.xz+wp.y*.4)*2.2,6.2832)-250.),2.));`); };
   return M;
 }
+
+// Scanned surfaces from Poly Haven (CC0), evened out so the Style colours still tint them. If one fails to load, its procedural version stays.
+const SCANS = [ // file, metres per tile, materials, relief, turned to run vertically?
+  ['stone', 2, ['stone'], 1.3], ['timber', 1.1, ['timber'], 1], ['deck', 1.8, ['deck'], .9], ['oak', 1.2, ['oak'], .7], ['concrete', 2, ['concrete'], 1], ['linen', .3, ['fabric', 'accent', 'linen', 'outdoor'], 1], ['bark', 1, ['bark'], 1.4], ['veneer', 1, ['veneer', 'walnut'], .6, true]
+];
+const WOODS = { oak: '#cfba94', walnut: '#6b4a30', veneer: '#a88355' };
+export async function loadScans(M, tick) {
+  const L = new THREE.TextureLoader(); let n = 0;
+  await Promise.all(SCANS.map(async ([f, m, names, relief, turn]) => {
+    try {
+      const [map, nor] = await Promise.all([L.loadAsync(`tex/${f}.jpg`), L.loadAsync(`tex/${f}_n.jpg`)]); map.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; t.repeat.setScalar(1 / m); if (turn) t.rotation = H; }
+      for (const k of names) { if (WOODS[k]) M[k].color.set(WOODS[k]); M[k].map = map; M[k].normalMap = nor; M[k].normalScale.setScalar(relief); }
+    } catch (e) { console.warn('Texture not loaded: ' + f); } tick(++n, SCANS.length);
+  }));
+}
 export { noise };

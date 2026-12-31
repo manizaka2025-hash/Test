@@ -6,7 +6,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { each } from './kit.js';
-import { makeMaterials } from './materials.js';
+import { makeMaterials, loadScans } from './materials.js';
 import { buildHouse } from './house.js';
 import { buildGarden, MOODS } from './garden.js';
 
@@ -57,7 +57,7 @@ const STYLE = {
   renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.AgXToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; stage.append(renderer.domElement);
   const cv = renderer.domElement; cv.tabIndex = 0; cv.setAttribute('aria-label', 'Interactive 3D view of the house. Drag to look around, scroll to zoom, tap a door to open it, tap a floor to walk there.');
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .06, 900), ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = .07; ctl.enablePan = false;
-  await say('Mixing materials'); const M = makeMaterials(small);
+  await say('Mixing materials'); const M = makeMaterials(small); await loadScans(M, (n, of) => $('step').textContent = `Loading surfaces, ${n} of ${of}`);
   await say('Building the house'); const H = buildHouse(M, scene);
   await say('Planting the garden'); const N = buildGarden(scene, renderer, M, H, small, lite); const T = H.T;
   const S = { mood: 'golden', view: 'front', set: 'land', lamps: 1, outdoor: 1, fire: 1, pool: 1, tv: 0, orbit: 0, tour: 0, water: 1, roof: 1, fine: 1, lift: 0, plan: '' };
