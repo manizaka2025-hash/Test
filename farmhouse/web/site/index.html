@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Farmhouse walkthrough</title>
+<meta name="claude:search" content="An interactive 3D model of a furnished Mediterranean farmhouse on five acres, with a pool, loggia, gardens and orchard. Orbit it from the air, slice it open like a dollhouse, or walk through the rooms at eye level. Also: virtual tour, 3D house walkthrough, architectural viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the farmhouse"></canvas>
+<header><h1>Farmhouse walkthrough</h1><p id="where">Loading</p></header>
+<div id="load" role="status"><p id="loadtext">Loading the house</p><div><i id="bar"></i></div></div>
+<p id="hint" hidden></p>
+<div id="stick" aria-hidden="true"><b></b></div>
+<footer>
+  <div id="cut" role="group" aria-label="Cutaway"></div>
+  <nav id="rooms" aria-label="Go to"></nav>
+</footer>
+<div id="fade"></div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

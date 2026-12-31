@@ -1,0 +1,29 @@
+:root{--blue:#123a94;--ink:#0d1a3a;--paper:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fb3dc;color:var(--ink);font:500 17px/1.35 "Alegreya Sans",system-ui,sans-serif;color-scheme:light}
+#view{position:fixed;left:0;top:0;width:100%;height:calc(100% - 48px);display:block;touch-action:none;outline:0;cursor:grab}
+#view.drag{cursor:grabbing}
+header{position:fixed;left:0;top:0;background:var(--blue);color:#fff;padding:12px 18px 13px;pointer-events:none}
+h1{font-size:23px;line-height:1.05;font-weight:800;margin:0}
+header p{margin:3px 0 0;font-size:16px}
+footer{position:fixed;height:48px;left:0;right:0;bottom:0;background:var(--paper)}
+#rooms{display:flex;overflow-x:auto;scrollbar-width:none}
+#rooms::-webkit-scrollbar{display:none}
+button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);min-height:48px;padding:0 16px;cursor:pointer;white-space:nowrap;flex:none}
+button:hover{background:#e6ecfa}
+button[aria-pressed=true],button[aria-current=true]{background:var(--blue);color:#fff}
+button:focus-visible{outline:3px solid #e2437f;outline-offset:-3px}
+#cut{position:absolute;right:0;bottom:100%;display:flex;background:var(--paper)}
+#cut[hidden]{display:none}
+#hint{position:fixed;left:0;bottom:48px;margin:0;background:rgba(13,26,58,.82);color:#fff;padding:9px 14px;max-width:min(430px,100vw);font-size:16px;pointer-events:none}
+#hint[hidden]{display:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--blue);color:#fff;font-size:20px;transition:opacity .6s;text-align:center;padding:24px}
+#load p{margin:0}
+#load div{width:min(320px,70vw);height:6px;background:#2f58b8}
+#bar{display:block;height:100%;width:0;background:#fff}
+#load.done{opacity:0;pointer-events:none}
+#fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .22s}
+#stick{position:fixed;right:22px;bottom:78px;width:112px;height:112px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8);display:none;touch-action:none}
+#stick b{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#fff}
+@media(pointer:coarse){.walk #stick{display:block}}
+@media(prefers-reduced-motion:reduce){#fade,#load{transition:none}}
