@@ -14,6 +14,7 @@ button:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
 #kmh{font-size:104px;font-weight:800;line-height:.85}#hud small{font-size:18px;font-weight:600}
 #rev{height:8px;width:230px;background:#0006;margin:12px 0 6px auto}#rev i{display:block;height:100%;width:0;background:#f2efe6}
 #top{position:fixed;left:16px;right:16px;top:14px;display:flex;gap:8px;flex-wrap:wrap}#top button{background:#1a1d17cc;color:#fff}
+#veh{display:flex}#top #veh button{min-width:58px;font-weight:700}#veh button:first-child{border-radius:4px 0 0 4px}#veh button:last-child{border-radius:0 4px 4px 0}#top #veh [aria-pressed=true]{background:#ffb35c;color:#1a1d17}
 #msg{position:fixed;left:0;right:0;top:19%;text-align:center;font-size:34px;font-weight:800;text-shadow:0 2px 16px #000a;pointer-events:none;opacity:0;transition:opacity .3s}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:max(24px,5vh) max(24px,5vw);background:linear-gradient(#1a1d1700 30%,#141a20e6)}
 h1{margin:0;font-size:52px;line-height:1;font-weight:800}#start p{margin:0;max-width:60ch}
@@ -29,11 +30,11 @@ h1{margin:0;font-size:52px;line-height:1;font-weight:800}#start p{margin:0;max-w
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<div id="top" hidden><button id="cam">Camera: chase</button><button id="veh">Bike</button><button id="place">Desert</button><button id="sky">Whiteout</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Reset</button></div>
+<div id="top" hidden><div id="veh" role="group" aria-label="Switch vehicle"><button data-v="suv" aria-pressed="true">Car</button><button data-v="bike" aria-pressed="false">Bike</button></div><button id="cam">Camera: chase</button><button id="place">Desert</button><button id="sky">Whiteout</button><button id="snd" aria-pressed="true">Sound on</button><button id="reset">Reset</button></div>
 <div id="msg" role="status"></div>
 <div id="hud" hidden><div id="kmh">0</div><small>km/h&ensp;<span id="gear">N</span></small><div id="rev"><i></i></div><small id="best"></small></div>
 <div id="pad" aria-label="Driving controls"><div id="wheel" aria-label="Steer: slide left or right"><i></i></div><button id="hand">Drift</button><button id="brake">Brake</button><button id="gas">Gas</button></div>
 <section id="start"><h1>Kodar drive</h1><p id="how">An open snow plain, a marked trail and a huge lake of clear ice. The limiter cuts in at 600 km/h.</p>
-<p class="keys">W A S D or arrows to drive, Space to drift, C for camera, R to reset, M for weather, P for snow or desert, V for SUV or bike. Drag to look around.</p><div id="picks"><div class="pick" role="group" aria-label="Choose a vehicle"><button data-v="suv" aria-pressed="true">Kodar SUV</button><button data-v="bike" aria-pressed="false">Saker bike</button></div><div class="pick" role="group" aria-label="Choose a place"><button data-p="snow" aria-pressed="true">Snowy plain</button><button data-p="desert" aria-pressed="false">Desert</button></div></div><button id="go" disabled>Loading</button></section>
+<p class="keys">W A S D or arrows to drive, Space to drift, C for camera, R to reset, M for weather, P for snow or desert, V for car or bike. Drag to look around.</p><div id="picks"><div class="pick" role="group" aria-label="Choose a vehicle"><button data-v="suv" aria-pressed="true">Car: Kodar</button><button data-v="bike" aria-pressed="false">Bike: Saker</button></div><div class="pick" role="group" aria-label="Choose a place"><button data-p="snow" aria-pressed="true">Snowy plain</button><button data-p="desert" aria-pressed="false">Desert</button></div></div><button id="go" disabled>Loading</button></section>
 <script type="module" src="drive.js"></script>
 </body></html>
