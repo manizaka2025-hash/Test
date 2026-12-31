@@ -35,6 +35,7 @@ def splat(rgb,Z,P,SP,lit,sh,sdx,sdy):
                     if al>.97:al=.97
                     gx=q1*ca+q2*sa;gy=-q1*sa+q2*ca;L=min(max(.5+sd-.75*(gx*sdx+gy*sdy),0.),1.)
                     for c in range(3):rgb[y,x,c]=rgb[y,x,c]*(1-al)+al*(sh[c]+(lit[c]-sh[c])*L)
+                    rgb[y,x,3]*=1-al
 @nb.njit(fastmath=True)
 def streaks(acc,Z,A,B,z,r,op):
     h,w=Z.shape
@@ -96,7 +97,7 @@ for f in FR:
     else:fg=(1-np.exp(-np.minimum(z,4000)/3600))*.85;fc=np.array([.20,.275,.36])
     fg=np.where(z>1e5,.35 if REEL=='A' else .25,fg)[...,None];c=c*(1-fg)+fc*fg
     # snow plume at half size, lit from the sun side
-    hw,hh=W//2,H//2;z=np.minimum(z,6000.);hz=median_filter(z[::2,::2],7);zs=median_filter(z,5);lay=np.ascontiguousarray(np.stack([gaussian_filter(c[...,i],.9)[::2,::2] for i in range(3)],-1).astype(np.float32));before=lay.copy()
+    hw,hh=W//2,H//2;z=np.minimum(z,6000.);hz=median_filter(z[::2,::2],7);zs=median_filter(z,5);lay=np.zeros((hh,hw,4),np.float32);lay[...,3]=1 # spray colour, and how much of the scene still shows through it
     Q=np.concatenate([np.column_stack([emit(f,'puff'),np.zeros(1)[:1].repeat(len(emit(f,'puff')))]),np.column_stack([emit(f,'mist'),np.ones(1).repeat(len(emit(f,'mist')))])]);X,Y,Zp=cam(Q[:,:3]);a=Q[:,3];U=Q[:,4:11];m=Q[:,11]
     rw=np.where(m>0,.45+3.0*a**.7,.14+2.1*a**.75)*(.65+.7*U[:,5]);op=np.where(m>0,.20*ss(0,.12,a)*(1-a)**1.3,.80*ss(0,.02,a)*(1-a)**1.6)*(.45+.75*U[:,6]);rp=rw*cam.f/np.maximum(Zp,.3)/2
     op=op*ss(.8,3.2,Zp)*np.clip(260/np.maximum(rp,1),0,1)**.5
@@ -104,7 +105,7 @@ for f in FR:
     PP=np.column_stack([X/2,Y/2,rp,Zp,op,(U[:,1]*997)%NS,np.cos(an),np.sin(an),rw,(U[:,0]-.5)*.35+.10*(Q[:,2]-.6).clip(-.6,1)])[ok];PP=PP[np.argsort(-PP[:,3])].astype(np.float32)
     sv=cam.R@SUN;n_=math.hypot(sv[0],sv[1])+1e-3;lit,sh=(np.array([.99,1.02,1.06]),np.array([.40,.455,.53])) if REEL=='A' else (np.array([1.52,1.47,1.38]),np.array([.38,.475,.60]))
     splat(lay,hz.astype(np.float32),PP,SP,lit.astype(np.float32),sh.astype(np.float32),float(sv[0]/n_)*.8,float(-sv[1]/n_)*.8)
-    d=lay-before;c=c+np.stack([rs(d[...,i],H,W,Image.BILINEAR) for i in range(3)],-1)
+    d=np.stack([rs(lay[...,i],H,W,Image.BILINEAR) for i in range(4)],-1);T=d[...,3:].clip(0,1);c=np.minimum(c,1+40*T**1.5)*T+d[...,:3] # glints scatter away in thick spray
     # thrown clumps and blowing flakes, drawn as streaks through half a frame
     acc=np.zeros((H,W),np.float32);hs=.25/24
     g=emit(f,'grain');c2=Cam((f+.45)/24,k)
