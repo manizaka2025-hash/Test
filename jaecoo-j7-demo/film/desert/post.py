@@ -79,6 +79,8 @@ for f in FR:
         Q=np.concatenate(B);Q=Q[Q[:,3]<1];X,Y,Zp=cs_(Q[:,:3]);a=Q[:,3];U=Q[:,4:11];m=Q[:,11]
         rw=np.where(m>0,.45+4.2*a**.7,.15+4.6*a**.72)*(.55+.9*U[:,5]);op=np.where(m>0,.24*ss(0,.10,a)*(1-a)**1.2,.80*ss(0,.012,a)*(1-a)**1.4*(.45+.55*ss(.16,.02,a)))*(.35+.9*U[:,6]**1.3)*np.clip(gust(ws-a*np.where(m>0,LIFE['mist'],LIFE['puff'])),.1,1.1);rp=rw*cam.f/np.maximum(Zp,.3)/2
         op=op*ss(.7,2.8,Zp)*np.clip(260/np.maximum(rp,1),0,1)**.5;op=1-(1-np.minimum(op,.97))**(1/len(subs))
+        # never lose the car: thin the dust that lies between it and the lens at speed
+        cq=cs_.a;cp=np.array([[*(cq['P']+cq['F']*-1.+Vector((0,0,1.05)))]]);cx_,cy_,cz_=(float(v[0]) for v in cs_(cp));pr=cs_.f/max(cz_,1.);dd=np.hypot((X-cx_)/(1.75*pr),(Y-cy_)/(1.25*pr));op=op*(1-.86*ss(.1,.6,rt)*(1-ss(.55,1.55,dd))*(Zp<cz_+.5))
         ok=(Zp>.7)&(op>.004)&(rp>.6)&(X/2+rp>0)&(X/2-rp<hw)&(Y/2+rp>0)&(Y/2-rp<hh);rp=np.minimum(rp,420);an=U[:,4]*6.28+a*(U[:,2]-.5)*3
         PL.append(np.column_stack([X/2,Y/2,rp,Zp,op,(U[:,1]*997)%NS,np.cos(an),np.sin(an),rw,(U[:,0]-.5)*.35+.10*(Q[:,2]-.6).clip(-.6,1)])[ok])
     PP=np.concatenate(PL);PP=PP[np.argsort(-PP[:,3],kind='stable')].astype(np.float32)
