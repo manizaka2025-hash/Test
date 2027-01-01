@@ -37,3 +37,6 @@ https://creativecommons.org/licenses/by/4.0/ (edited to fit the picture)
 ### Two arctic reels
 
 `film/arctic/` holds two 10-second path-traced reels (Blender Cycles through the `bpy` package, 1080×1920, 24 fps). `get.py` downloads the scanned rocks (Poly Haven, CC0), `exp.js` exports the car from the web demo, `scene.py` renders frames, `post.py` adds the snow plumes, haze and grade, and `snd.py` mixes the sound. The scripts use absolute scratch paths: change `D` before running them elsewhere. Music: "Impact Lento", Kevin MacLeod, CC BY 4.0, credit required.
+
+### Desert FPV, one 20-second take (`film/desert/`)
+A 300 km/h desert run chased by an FPV drone, ramped to 1000 fps (24 fps playback) for five seconds while the drone circles the car, then back to full speed. `shots.py` holds the drone path (`K`) and the speed ramp (`RAMP`, `SLOW`); `scene.py` renders with Blender Cycles, `post.py` adds dust, sand, haze and grade, `snd.py` builds the sound from the timing curves. Sky, rocks and shrubs: Poly Haven (CC0). Music: "Impact Lento", Kevin MacLeod, CC BY 4.0.
